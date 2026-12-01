@@ -223,7 +223,11 @@ describe("static, the badge", { skip: skipReason(fixture) ?? false }, () => {
   test("a pick made while the side panel slides in gets a screenshot of what it points at", async () => {
     await env.page.setViewport(null);
     await open(env);
+    const wide = await env.page.evaluate(() => innerWidth);
     await env.tab.handler("side-panel");
+    // On a busy machine the panel can open late, after a pick made at once
+    // has been captured: the pick would come before the slide, not during it.
+    await until(() => env.page.evaluate((w) => innerWidth < w, wide), { what: "the side panel's slide to begin" });
     const { n } = await sendTweak(env, { selector: "#save" }, "make the save button blue");
     const shot = await storedScreenshot(env, n);
     // The crop is of the element as the page now is, with the panel open.
