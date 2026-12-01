@@ -54,7 +54,8 @@ func TestAClaimWithNoExtensionEverConnectedSaysHowToInstallIt(t *testing.T) {
 	h, _ := downBridge(t)
 	w := claimWarnings(t, h)
 	folder := tilde(filepath.Join(h.cfg.StateDir, "extension"))
-	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose " + folder
+	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose " + folder +
+		". Working on Niptuck itself? Load the repo's extension/ folder instead"
 	if len(w) != 1 || w[0] != want {
 		t.Fatalf("warnings = %q, want %q", w, want)
 	}
@@ -64,7 +65,8 @@ func TestAClaimWithNoExtensionEverConnectedSaysHowToInstallIt(t *testing.T) {
 func TestTheInstallStepsSayHowToReachAHiddenFolder(t *testing.T) {
 	t.Parallel()
 	got := notInstalled("~/.local/state/niptuck/extension")
-	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose ~/.local/state/niptuck/extension (on macOS the file picker hides ~/.local: press ⌘⇧G and paste the path)"
+	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose ~/.local/state/niptuck/extension (on macOS the file picker hides ~/.local: press ⌘⇧G and paste the path)" +
+		". Working on Niptuck itself? Load the repo's extension/ folder instead"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}

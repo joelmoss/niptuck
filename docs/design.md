@@ -259,7 +259,8 @@ old one. An unstamped (`dev`) build rewrites it on every start.
 **First install**: `niptuck claim` warns `extension not connected` until an extension has ever said
 `hello`, with the steps: open `chrome://extensions`, turn on Developer mode, **Load unpacked**, and
 choose `~/.local/state/niptuck/extension` (on macOS the file picker hides `~/.local`: press ⌘⇧G
-and paste the path).
+and paste the path). It ends "Working on Niptuck itself? Load the repo's extension/ folder instead",
+since a developer loads that copy (see [Working on Niptuck itself](#working-on-niptuck-itself)).
 
 **The extension updates itself**: the bridge's reply to `hello` carries its version. If it differs from
 `chrome.runtime.getManifest().version`, the worker calls `chrome.runtime.reload()`, which reloads an
