@@ -188,6 +188,10 @@ func (b *Bridge) claimWarnings() []string {
 	return w
 }
 
+// devExtension ends the first-install warning: a developer loads the repo's
+// copy, which the state folder's falls behind (README § Trying your changes).
+const devExtension = ". Working on Niptuck itself? Load the repo's extension/ folder instead"
+
 // notInstalled is the first-install warning, with the steps. On macOS the
 // folder picker hides dot-folders such as ~/.local.
 func notInstalled(folder string) string {
@@ -199,7 +203,7 @@ func notInstalled(folder string) string {
 			break
 		}
 	}
-	return line
+	return line + devExtension
 }
 
 // ago is a time gone by, roughly: 45 s, 3 min, 2 h, 3 days.

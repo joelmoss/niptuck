@@ -232,7 +232,8 @@ func TestClaimWarnsWhenTheAllowRuleIsMissing(t *testing.T) {
 
 // notInstalled is the claim's warning while no extension has ever connected.
 func notInstalled(s *sandbox) string {
-	return "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose " + filepath.Join(s.state, "extension")
+	return "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose " + filepath.Join(s.state, "extension") +
+		". Working on Niptuck itself? Load the repo's extension/ folder instead"
 }
 
 // The warning names the user settings file to add the rule to: the skill
