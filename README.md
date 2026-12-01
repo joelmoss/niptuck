@@ -33,7 +33,8 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 3. Load the extension in Chrome: open `chrome://extensions`, turn on **Developer mode**, click
    **Load unpacked** and choose `~/.local/state/niptuck/extension` (on macOS the file picker
    hides `~/.local`: press ⌘⇧G and paste the path). It keeps itself at the bridge's version from then
-   on.
+   on. Working on Niptuck itself? Load the repo's `extension/` folder instead (see
+   [Trying your changes in your own apps](#trying-your-changes-in-your-own-apps)).
 
 4. Open the Niptuck side panel and click **Allow access**, once. Without site access ⌥-click
    does nothing.
@@ -95,7 +96,10 @@ every Claude Code session, with no environment variables and no new session. Set
 2. `make install`: builds the binary, stamped with the plugin's version, into the folder the
    launcher looks in before downloading.
 3. In Chrome, load the repo's `extension/` folder unpacked (Developer mode on), then click **Allow
-   access** in its side panel. Its port is already the default.
+   access** in its side panel. Its port is already the default. Load the repo's folder, not
+   `~/.local/state/niptuck/extension`: the bridge rewrites that copy only when its version changes,
+   and `make install` keeps the plugin's version, so the copy there falls behind your edits. If
+   Chrome already has the state folder's copy, remove it first.
 
 Then `/niptuck <url>` in any session, on any app. After a change:
 

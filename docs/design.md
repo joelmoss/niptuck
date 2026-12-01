@@ -47,7 +47,9 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 - Manifest V3, plain JavaScript and web platform features, no UI framework, no build step.
 - Loaded unpacked in v1, from `~/.local/state/niptuck/extension/`, which the bridge writes and
   keeps at its own version; the extension reloads itself when that changes (see
-  [Installation and updates](#installation-and-updates)). The Chrome Web Store comes later.
+  [Installation and updates](#installation-and-updates)). The Chrome Web Store comes later. A
+  developer working on Niptuck loads the repo's `extension/` instead (see
+  [Working on Niptuck itself](#working-on-niptuck-itself)).
 - Activates only on pages matching an active claim, learned from the bridge, by registering content
   scripts at runtime. Unclaimed pages are left untouched apart from the toolbar badge.
 
@@ -1644,7 +1646,10 @@ quarantine flag on macOS, and Go ad-hoc signs `darwin/arm64` binaries itself.
 
 - `claude --plugin-dir plugins/niptuck` loads the plugin in place.
 - `NIPTUCK_BIN=<path to a local build>` makes the launcher run that binary and skip the download.
-- The extension is loaded unpacked from the repo's `extension/`. A development bridge (`NIPTUCK_BIN`
+- The extension is loaded unpacked from the repo's `extension/`, never from
+  `~/.local/state/niptuck/extension/`: a stamped build rewrites that folder only when its version
+  changes, so under `make install` it keeps whatever was written first and misses later edits; a
+  development build writes its own under `NIPTUCK_STATE_DIR`. A development bridge (`NIPTUCK_BIN`
   set) still writes its extension folder, under `NIPTUCK_STATE_DIR`, but sends no version in its
   `hello` reply, so the repo copy never tries to update itself.
 - A development bridge must use its own `NIPTUCK_PORT` and `NIPTUCK_STATE_DIR` (which moves the whole
