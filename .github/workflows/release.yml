@@ -31,7 +31,7 @@ jobs:
           echo "::error::Run the release workflow on main, not $GITHUB_REF"
           exit 1
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Version is X.Y.Z and above the current one
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
