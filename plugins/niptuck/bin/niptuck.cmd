@@ -1,6 +1,6 @@
 @echo off
 rem Niptuck launcher for Windows: the counterpart of bin/niptuck (see
-rem docs/design.md, "The launcher"). It runs the tweak binary for this plugin
+rem docs/design.md, "The launcher"). It runs the niptuck binary for this plugin
 rem version, downloading it from the GitHub Release on first run with the
 rem PowerShell at the end of this file. The release workflow stamps VERSION.
 rem Build-only in v1: Windows is untested. Keep CRLF line endings (.gitattributes):
@@ -8,13 +8,13 @@ rem cmd misreads labels in a file with LF endings.
 setlocal
 set "VERSION=0.1.0"
 
-rem Working on Tweak itself: run a local build and skip any download.
+rem Working on Niptuck itself: run a local build and skip any download.
 if defined NIPTUCK_BIN goto local
 
 rem NIPTUCK_STATE_DIR moves the whole state folder.
 set "NIPTUCK_LAUNCH_STATE=%USERPROFILE%\.local\state\niptuck"
 if defined NIPTUCK_STATE_DIR set "NIPTUCK_LAUNCH_STATE=%NIPTUCK_STATE_DIR%"
-set "NIPTUCK_LAUNCH_KEPT=%NIPTUCK_LAUNCH_STATE%\bin\%VERSION%\tweak.exe"
+set "NIPTUCK_LAUNCH_KEPT=%NIPTUCK_LAUNCH_STATE%\bin\%VERSION%\niptuck.exe"
 if exist "%NIPTUCK_LAUNCH_KEPT%" goto run
 
 rem A hook before the first download has nothing to do: no bridge has run,
@@ -36,7 +36,7 @@ exit /b %ERRORLEVEL%
 exit /b %ERRORLEVEL%
 
 #============================== PowerShell
-# Downloads tweak-windows-amd64.exe into the version folder, checks its SHA-256
+# Downloads niptuck-windows-amd64.exe into the version folder, checks its SHA-256
 # against checksums.txt beside this launcher, and renames it into place. Prints
 # one line on stderr and exits 1 on any failure.
 $ErrorActionPreference = 'Stop'
@@ -46,11 +46,11 @@ $ProgressPreference = 'SilentlyContinue'
 $version = $env:NIPTUCK_LAUNCH_VERSION
 $kept = $env:NIPTUCK_LAUNCH_KEPT
 $dir = Split-Path -Parent $kept
-$name = 'tweak-windows-amd64.exe'
+$name = 'niptuck-windows-amd64.exe'
 $sums = Join-Path $env:NIPTUCK_LAUNCH_HERE 'checksums.txt'
 
 function Fail([string]$reason) {
-  [Console]::Error.WriteLine("couldn't download tweak $version ($reason): check your connection and run the command again")
+  [Console]::Error.WriteLine("couldn't download niptuck $version ($reason): check your connection and run the command again")
   exit 1
 }
 
@@ -70,7 +70,7 @@ try { New-Item -ItemType Directory -Force -Path $dir | Out-Null } catch { Fail "
 
 # Each launcher downloads to its own file in the same folder, so the rename into
 # place is atomic and two sessions fetching at once are safe.
-$tmp = Join-Path $dir ".tweak.$PID.download"
+$tmp = Join-Path $dir ".niptuck.$PID.download"
 # NIPTUCK_TEST_DOWNLOAD_URL is for the launchers' tests only: it stands in for the
 # GitHub Releases download URL.
 $base = if ($env:NIPTUCK_TEST_DOWNLOAD_URL) { $env:NIPTUCK_TEST_DOWNLOAD_URL } else { 'https://github.com/joelmoss/niptuck/releases/download' }

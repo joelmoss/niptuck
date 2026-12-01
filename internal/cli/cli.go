@@ -1,5 +1,5 @@
-// Package cli is the tweak command line: the commands the /tweak skill runs,
-// and `tweak bridge`, which runs the bridge itself.
+// Package cli is the niptuck command line: the commands the /niptuck skill runs,
+// and `niptuck bridge`, which runs the bridge itself.
 package cli
 
 import (
@@ -64,7 +64,7 @@ func Run(args []string, env Env) int {
 	}
 	f, ok := commands[cmd]
 	if !ok {
-		fmt.Fprintf(env.Stderr, "unknown command %q: run tweak with no arguments to list commands\n", cmd)
+		fmt.Fprintf(env.Stderr, "unknown command %q: run niptuck with no arguments to list commands\n", cmd)
 		return 2
 	}
 	cfg, err := config.Resolve(env.Getenv, env.Home)
@@ -93,7 +93,7 @@ type context struct {
 	// handedOver is whether this command has tried a handover (handover.go).
 	handedOver bool
 
-	// Test seams for tweak watch's backoff: nil is the real clock and
+	// Test seams for niptuck watch's backoff: nil is the real clock and
 	// startBridge.
 	sleep func(time.Duration)
 	now   func() time.Time
@@ -131,7 +131,7 @@ type usageError string
 
 func (u usageError) Error() string { return string(u) }
 
-var errNoSession = errors.New("no session ID: run tweak inside Claude Code (CLAUDE_CODE_SESSION_ID), or pass --session <id>")
+var errNoSession = errors.New("no session ID: run niptuck inside Claude Code (CLAUDE_CODE_SESSION_ID), or pass --session <id>")
 
 // sessionFlag takes --session <id> or --session=<id> from anywhere in args.
 func sessionFlag(args []string) (rest []string, session string) {
@@ -151,7 +151,7 @@ func sessionFlag(args []string) (rest []string, session string) {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprint(w, `usage: tweak <command> [--session <id>]
+	fmt.Fprint(w, `usage: niptuck <command> [--session <id>]
 
 commands:
   claim <url>        claim the pages matching a URL pattern for this session
@@ -178,7 +178,7 @@ argument of - reads the message from stdin.
 // bridge.json's port or the configured one. It never starts a bridge.
 func showVersion(c *context, args []string) error {
 	if len(args) != 0 {
-		return usageError("usage: tweak version")
+		return usageError("usage: niptuck version")
 	}
 	fmt.Fprintf(c.Stdout, "binary %s\nprotocol %d\n", version.Version, version.Protocol)
 	_, info, ok := c.find()

@@ -83,7 +83,7 @@
     }
     if (!copy) return "";
     // The overlay host lives inside an open modal dialog: it isn't the page's.
-    for (const host of copy.querySelectorAll("niptuck")) host.remove();
+    for (const host of copy.querySelectorAll("niptuck-overlay")) host.remove();
     for (const node of [copy, ...copy.querySelectorAll("*")]) {
       for (const attr of [...node.attributes]) {
         if (attr.value.length > ATTR_CAP) node.setAttribute(attr.name, cut(attr.value, ATTR_CAP));

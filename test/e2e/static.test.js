@@ -49,7 +49,7 @@ describe("static", { skip: skipReason(fixture) ?? false }, () => {
 
   // An Undo around a later edit on the same line conflicts: nothing is
   // written, and the session reverses it by hand.
-  test("an Undo that conflicts goes to Claude, which reverses it by hand with tweak undo and tweak undone", async () => {
+  test("an Undo that conflicts goes to Claude, which reverses it by hand with niptuck undo and niptuck undone", async () => {
     const c = fixture.cases.find((x) => x.edit);
     const path = join(env.app.folder, c.edit.file);
     const original = readFileSync(path);
@@ -75,10 +75,10 @@ describe("static", { skip: skipReason(fixture) ?? false }, () => {
     assert.equal(readFileSync(path, "utf8"), later, "nothing was written");
     await env.watcher.line(new RegExp(`^tweak ${n} undo-conflict: 1 of 1 files need resolving$`), { from });
 
-    const change = await env.claude.tweak("undo", String(n));
-    assert.ok(change.includes(`## \`${c.edit.file}\`: conflicts`), `tweak undo marks the conflict:\n${change}`);
+    const change = await env.claude.niptuck("undo", String(n));
+    assert.ok(change.includes(`## \`${c.edit.file}\`: conflicts`), `niptuck undo marks the conflict:\n${change}`);
     writeFileSync(path, original); // reversed by hand
-    assert.equal(await env.claude.tweak("undone", String(n), "put the label back"), `tweak ${n}: undone\n`);
+    assert.equal(await env.claude.niptuck("undone", String(n), "put the label back"), `tweak ${n}: undone\n`);
     await env.tab.until(`root.querySelector(".panel .undo .undo-note")?.textContent`, { is: (s) => s === "Undone", what: "the card to say Undone" });
     await env.page.keyboard.press("Escape");
   }

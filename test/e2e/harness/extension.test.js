@@ -25,7 +25,7 @@ test("with access to every site, the copy holds <all_urls>, as after Allow acces
 });
 
 test("a copy that would still name the live port is refused", () => {
-  const source = mkdtempSync(join(tmpdir(), "tweak-ext-src-"));
+  const source = mkdtempSync(join(tmpdir(), "niptuck-ext-src-"));
   cpSync(EXTENSION, source, { recursive: true });
   writeFileSync(join(source, "lib/extra.js"), "export const PORT = 47391;\n");
   assert.throws(() => testCopy({ bridgePort: 50123, source }), /lib\/extra.js still names port 47391/);
@@ -33,7 +33,7 @@ test("a copy that would still name the live port is refused", () => {
 });
 
 test("a worker without the handlers the test message calls is refused", () => {
-  const source = mkdtempSync(join(tmpdir(), "tweak-ext-src-"));
+  const source = mkdtempSync(join(tmpdir(), "niptuck-ext-src-"));
   cpSync(EXTENSION, source, { recursive: true });
   writeFileSync(join(source, "worker.js"), read(source, "worker.js").replaceAll("openSidePanel", "openPanel"));
   assert.throws(() => testCopy({ bridgePort: 50123, source }), /worker.js has no openSidePanel/);

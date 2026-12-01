@@ -7,7 +7,7 @@ import (
 )
 
 // The undo-conflict round from Claude's side, through the built binary:
-// the line, tweak undo, a declined undo, then tweak undone. Nothing was
+// the line, niptuck undo, a declined undo, then niptuck undone. Nothing was
 // recorded here (the folder isn't a git repo, and no edit passed the
 // hook), so the card's Ask Claude to undo is what sends it.
 func TestAnUndoConflictIsHandledFromTheCLI(t *testing.T) {
@@ -58,7 +58,7 @@ func TestUndoCommandsNeedTheirArguments(t *testing.T) {
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
 	for _, args := range [][]string{{"undo"}, {"undo", "x"}, {"undone", "1"}, {"undone", "x", "y"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: tweak "+args[0]) {
+		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
 			t.Errorf("%v: %d %q", args, r.code, r.stderr)
 		}
 	}

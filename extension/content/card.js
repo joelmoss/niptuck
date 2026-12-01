@@ -24,7 +24,7 @@
 // reload back. Both drafts are kept for the tab as you type (drafts.js), so
 // a reload opens them again; Send or esc clears them.
 // While the bridge is down the panel is faded and read-only: every action
-// that needs the bridge is disabled with "Not connected to Tweak", and what
+// that needs the bridge is disabled with "Not connected to Niptuck", and what
 // you type is kept until it can be sent.
 (() => {
   const ns = globalThis.niptuck;
@@ -157,7 +157,7 @@
       const connected = ns.worker.connection === "connected";
       send.disabled = mode.sending || !text.value.trim() || !connected;
       send.textContent = mode.sending ? "Sending…" : "Send";
-      const why = mode.error || (connected ? "" : "Not connected to Tweak");
+      const why = mode.error || (connected ? "" : "Not connected to Niptuck");
       error.textContent = why;
       error.hidden = !why;
     };
@@ -398,7 +398,7 @@
     thread.tabIndex = 0;
     thread.setAttribute("role", "region");
     thread.setAttribute("aria-label", "Conversation");
-    // New entries from Claude (or Tweak) are read out here, so a question
+    // New entries from Claude (or Niptuck) are read out here, so a question
     // that opens the card without taking the focus is still heard.
     const heard = el("div", "sr-only");
     heard.setAttribute("aria-live", "polite");
@@ -606,7 +606,7 @@
     if (actionButton.getAttribute("aria-disabled") !== busy) actionButton.setAttribute("aria-disabled", busy);
     const label = mode.finishing ? { withdraw: "Stopping and withdrawing…", resolve: "Resolving…" }[kind] : { withdraw: "Stop and withdraw", resolve: "Resolve" }[kind];
     iconLabel(actionButton, kind, label);
-    const why = mode.finishError || (connected ? "" : "Not connected to Tweak");
+    const why = mode.finishError || (connected ? "" : "Not connected to Niptuck");
     if (actionError.textContent !== why) actionError.textContent = why;
   }
 
@@ -635,7 +635,7 @@
     if (resend.disabled !== disabled) resend.disabled = disabled;
     const label = mode.resending ? "Sending…" : "Send again";
     if (resend.textContent !== label) resend.textContent = label;
-    const why = mode.resendError || (connected ? "" : "Not connected to Tweak");
+    const why = mode.resendError || (connected ? "" : "Not connected to Niptuck");
     if (retryError.textContent !== why) retryError.textContent = why;
   }
 
@@ -707,7 +707,7 @@
     const asking = u?.label === "Ask Claude to undo";
     const label = mode.undoing ? (asking ? "Asking Claude…" : "Undoing…") : (u?.label ?? "Undo");
     iconLabel(undoButton, "undo", label);
-    const why = u?.kind === "offer" ? mode.undoError || (connected ? "" : "Not connected to Tweak") : "";
+    const why = u?.kind === "offer" ? mode.undoError || (connected ? "" : "Not connected to Niptuck") : "";
     if (undoError.textContent !== why) undoError.textContent = why;
     if (undoError.hidden !== !why) undoError.hidden = !why;
     // The row says where an undo stands, or why Undo can't: with only a
@@ -752,7 +752,7 @@
     const label = mode.replying ? "Sending…" : "Reply";
     if (send.textContent !== label) send.textContent = label;
     if (box.readOnly !== Boolean(mode.replying)) box.readOnly = Boolean(mode.replying);
-    const why = mode.replyError || (connected ? "" : "Not connected to Tweak");
+    const why = mode.replyError || (connected ? "" : "Not connected to Niptuck");
     if (error.textContent !== why) error.textContent = why;
     if (error.hidden !== !why) error.hidden = !why;
   }

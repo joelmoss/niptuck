@@ -305,7 +305,7 @@ func undoConflictLine(tw store.Tweak) string {
 	return fmt.Sprintf("tweak %d undo-conflict: %d of %d files need resolving", tw.Number, c.Conflicts, len(c.Files))
 }
 
-// undoText is GET /tweaks/:n/undo, tweak undo: the change for Claude to
+// undoText is GET /tweaks/:n/undo, niptuck undo: the change for Claude to
 // reverse by hand, each file's diff with the conflicting ones marked; with
 // nothing recorded, Claude's summary and the files that changed. It starts
 // no capture and changes nothing.
@@ -326,7 +326,7 @@ func (b *Bridge) undoText(w http.ResponseWriter, r *http.Request) {
 	}
 	// Edits made now would be recorded into the tweak being captured.
 	if c, err := b.store.Capturing(session); err == nil {
-		refuse(w, 409, "still-capturing", fmt.Sprintf("you're working on tweak %d, and edits now would be recorded as part of it: finish it first (tweak done, ask or decline %d), then run tweak undo %d", c.Tweak, c.Tweak, n))
+		refuse(w, 409, "still-capturing", fmt.Sprintf("you're working on tweak %d, and edits now would be recorded as part of it: finish it first (niptuck done, ask or decline %d), then run niptuck undo %d", c.Tweak, c.Tweak, n))
 		return
 	}
 	files, err := b.store.ChangeFiles(n)
@@ -361,7 +361,7 @@ func (b *Bridge) notYours(tw store.Tweak) error {
 func renderUndo(tw store.Tweak, plans []filePlan, conflicts int) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "# Undo tweak %d by hand\n\n", tw.Number)
-	finish := fmt.Sprintf("Then run `tweak undone %d '<what you did>'`, or `tweak decline %d '<why not>'` to keep the change.\n", tw.Number, tw.Number)
+	finish := fmt.Sprintf("Then run `niptuck undone %d '<what you did>'`, or `niptuck decline %d '<why not>'` to keep the change.\n", tw.Number, tw.Number)
 	if len(plans) == 0 {
 		out.WriteString("No edits were recorded for this tweak, so its change has to be found and reversed by hand.\n\n")
 		if s, ok := tw.LastEntry(store.KindSummary); ok {
@@ -402,7 +402,7 @@ func renderUndo(tw store.Tweak, plans []filePlan, conflicts int) string {
 	return out.String()
 }
 
-// undone is POST /tweaks/:n/undone {message}, tweak undone: the session
+// undone is POST /tweaks/:n/undone {message}, niptuck undone: the session
 // reversed a conflicting undo by hand.
 func (b *Bridge) undone(w http.ResponseWriter, r *http.Request) {
 	session, n, ok := tweakNumber(w, r)

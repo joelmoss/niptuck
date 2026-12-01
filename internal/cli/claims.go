@@ -21,7 +21,7 @@ type claimOut struct {
 // claim registers the session and claims a pattern.
 func claim(c *context, args []string) error {
 	if len(args) != 1 {
-		return usageError("usage: tweak claim <url>, for example tweak claim https://ernie.localhost/*")
+		return usageError("usage: niptuck claim <url>, for example niptuck claim https://ernie.localhost/*")
 	}
 	if c.session == "" {
 		return errNoSession
@@ -44,19 +44,19 @@ func claim(c *context, args []string) error {
 		if rel, err := filepath.Rel(c.Home, file); err == nil && c.Home != "" && !strings.HasPrefix(rel, "..") {
 			file = "~/" + filepath.ToSlash(rel)
 		}
-		warnings = append(warnings, fmt.Sprintf("allow rule missing: add %q to permissions.allow in %s, or tweak commands may stop for permission", allowrule.Rule, file))
+		warnings = append(warnings, fmt.Sprintf("allow rule missing: add %q to permissions.allow in %s, or niptuck commands may stop for permission", allowrule.Rule, file))
 	}
 	for _, w := range warnings {
 		fmt.Fprintln(c.Stdout, w)
 	}
-	fmt.Fprintln(c.Stdout, "now run tweak watch")
+	fmt.Fprintln(c.Stdout, "now run niptuck watch")
 	return nil
 }
 
 // listClaims prints every claim: pattern, session and folder, one per line.
 func listClaims(c *context, args []string) error {
 	if len(args) != 0 {
-		return usageError("usage: tweak claims")
+		return usageError("usage: niptuck claims")
 	}
 	cl, err := c.connect()
 	if err != nil {
@@ -78,7 +78,7 @@ func listClaims(c *context, args []string) error {
 // release ends one of this session's claims, or all of them.
 func release(c *context, args []string) error {
 	if len(args) > 1 {
-		return usageError("usage: tweak release [pattern]")
+		return usageError("usage: niptuck release [pattern]")
 	}
 	if c.session == "" {
 		return errNoSession

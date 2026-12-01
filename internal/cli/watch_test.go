@@ -315,12 +315,12 @@ func refusingBridge(t *testing.T, v string, status int, body string) (string, er
 // that tells the session to reload its plugin and claim its pages again.
 func TestAProtocolRefusalEndsTheWatcherWithBridgeUpdated(t *testing.T) {
 	refusal := func(patterns string) string {
-		return `{"error":"protocol","message":"tweak speaks protocol 1; the bridge speaks 2: update the plugin, then /reload-plugins","patterns":` + patterns + `}`
+		return `{"error":"protocol","message":"niptuck speaks protocol 1; the bridge speaks 2: update the plugin, then /reload-plugins","patterns":` + patterns + `}`
 	}
 	for _, c := range []struct{ patterns, want string }{
-		{`["https://ernie.localhost/*"]`, "bridge updated: run /reload-plugins, then /tweak https://ernie.localhost/* again\n"},
-		{`["https://ernie.localhost/*","http://localhost:3000/*"]`, "bridge updated: run /reload-plugins, then /tweak https://ernie.localhost/* and /tweak http://localhost:3000/* again\n"},
-		{`[]`, "bridge updated: run /reload-plugins, then /tweak <url> again\n"},
+		{`["https://ernie.localhost/*"]`, "bridge updated: run /reload-plugins, then /niptuck https://ernie.localhost/* again\n"},
+		{`["https://ernie.localhost/*","http://localhost:3000/*"]`, "bridge updated: run /reload-plugins, then /niptuck https://ernie.localhost/* and /niptuck http://localhost:3000/* again\n"},
+		{`[]`, "bridge updated: run /reload-plugins, then /niptuck <url> again\n"},
 	} {
 		out, err := refusingBridge(t, "9.0.0", 400, refusal(c.patterns))
 		if err != nil || out != c.want {
@@ -335,7 +335,7 @@ func TestAnOlderBridgesProtocolRefusalIsNoUpdate(t *testing.T) {
 	was := version.Version
 	version.Version = "2.0.0"
 	t.Cleanup(func() { version.Version = was })
-	msg := "tweak speaks protocol 2; the bridge speaks 1: update the plugin, then /reload-plugins"
+	msg := "niptuck speaks protocol 2; the bridge speaks 1: update the plugin, then /reload-plugins"
 	out, err := refusingBridge(t, "1.0.0", 400, `{"error":"protocol","message":"`+msg+`","patterns":["https://ernie.localhost/*"]}`)
 	if out != "" || err == nil || err.Error() != msg {
 		t.Fatalf("stdout %q, err %v", out, err)
@@ -344,8 +344,8 @@ func TestAnOlderBridgesProtocolRefusalIsNoUpdate(t *testing.T) {
 
 // Any other refusal ends the watcher with the bridge's own line.
 func TestAnotherRefusalEndsTheWatcherWithItsMessage(t *testing.T) {
-	out, err := refusingBridge(t, "9.0.0", 404, `{"error":"no-session","message":"session s1 isn't registered: run tweak claim"}`)
-	if out != "" || err == nil || err.Error() != "session s1 isn't registered: run tweak claim" {
+	out, err := refusingBridge(t, "9.0.0", 404, `{"error":"no-session","message":"session s1 isn't registered: run niptuck claim"}`)
+	if out != "" || err == nil || err.Error() != "session s1 isn't registered: run niptuck claim" {
 		t.Fatalf("stdout %q, err %v", out, err)
 	}
 }

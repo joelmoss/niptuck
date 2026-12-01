@@ -26,7 +26,7 @@ import (
 var launcherSrc = filepath.Join("..", "..", "plugins", "niptuck", "bin", "niptuck")
 
 // fakeBinary stands in for a release binary: a script the launcher can exec.
-const fakeBinary = "#!/bin/sh\necho \"fake tweak: $*\"\n"
+const fakeBinary = "#!/bin/sh\necho \"fake niptuck: $*\"\n"
 
 func version(t *testing.T) string {
 	t.Helper()
@@ -140,7 +140,7 @@ func newInstall(t *testing.T, checksums string, downloadURL string) *install {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(in.bin, "tweak"), src, 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(in.bin, "niptuck"), src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if checksums != "" {
@@ -158,7 +158,7 @@ func newInstall(t *testing.T, checksums string, downloadURL string) *install {
 }
 
 func (in *install) kept(t *testing.T) string {
-	return filepath.Join(in.state, "bin", version(t), "tweak")
+	return filepath.Join(in.state, "bin", version(t), "niptuck")
 }
 
 // fakeUname puts a uname that reports the given system and machine first on PATH.
@@ -182,7 +182,7 @@ type result struct {
 
 func (in *install) run(t *testing.T, shell string, env []string, args ...string) result {
 	t.Helper()
-	cmd := exec.Command(shell, append([]string{filepath.Join(in.bin, "tweak")}, args...)...)
+	cmd := exec.Command(shell, append([]string{filepath.Join(in.bin, "niptuck")}, args...)...)
 	cmd.Env = append(append([]string{}, in.env...), env...)
 	var out, errOut strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errOut
@@ -197,7 +197,7 @@ func (in *install) run(t *testing.T, shell string, env []string, args ...string)
 }
 
 func failure(t *testing.T, reason string) string {
-	return fmt.Sprintf("couldn't download tweak %s (%s): check your connection and run the command again\n", version(t), reason)
+	return fmt.Sprintf("couldn't download niptuck %s (%s): check your connection and run the command again\n", version(t), reason)
 }
 
 func stateFiles(t *testing.T, in *install) []string {
@@ -221,11 +221,11 @@ func TestFirstRunDownloadsChecksAndRunsTheBinary(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			bin := []byte(fakeBinary)
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
-			in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
+			in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 
 			res := in.run(t, shell, nil, "claim", "localhost:3000")
-			if res.code != 0 || res.stdout != "fake tweak: claim localhost:3000\n" || res.stderr != "" {
+			if res.code != 0 || res.stdout != "fake niptuck: claim localhost:3000\n" || res.stderr != "" {
 				t.Fatalf("got %+v", res)
 			}
 			info, err := os.Stat(in.kept(t))
@@ -236,7 +236,7 @@ func TestFirstRunDownloadsChecksAndRunsTheBinary(t *testing.T) {
 				t.Fatalf("kept binary isn't executable: %v", info.Mode())
 			}
 			if got := stateFiles(t, in); len(got) != 1 {
-				t.Fatalf("version folder holds %v, want only tweak", got)
+				t.Fatalf("version folder holds %v, want only niptuck", got)
 			}
 		})
 	}
@@ -247,15 +247,15 @@ func TestKeptBinaryRunsWithoutTheNetwork(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			bin := []byte(fakeBinary)
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
-			in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
+			in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 			if res := in.run(t, shell, nil, "version"); res.code != 0 {
 				t.Fatalf("first run: %+v", res)
 			}
 			rel.srv.Close()
 
 			res := in.run(t, shell, nil, "watch", "--json")
-			if res.code != 0 || res.stdout != "fake tweak: watch --json\n" || res.stderr != "" {
+			if res.code != 0 || res.stdout != "fake niptuck: watch --json\n" || res.stderr != "" {
 				t.Fatalf("got %+v", res)
 			}
 			if n := rel.downloads.Load(); n != 1 {
@@ -273,8 +273,8 @@ func TestAHookBeforeTheFirstDownloadDoesNothing(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			bin := []byte(fakeBinary)
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
-			in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
+			in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 			if res := in.run(t, shell, nil, "hook", "pre-edit"); res.code != 0 || res.stdout != "" || res.stderr != "" {
 				t.Fatalf("got %+v", res)
 			}
@@ -282,7 +282,7 @@ func TestAHookBeforeTheFirstDownloadDoesNothing(t *testing.T) {
 				t.Fatalf("a hook downloaded the binary (%d downloads)", n)
 			}
 			in.run(t, shell, nil, "version")
-			if res := in.run(t, shell, nil, "hook", "pre-edit"); res.stdout != "fake tweak: hook pre-edit\n" {
+			if res := in.run(t, shell, nil, "hook", "pre-edit"); res.stdout != "fake niptuck: hook pre-edit\n" {
 				t.Fatalf("with the binary kept: %+v", res)
 			}
 		})
@@ -293,11 +293,11 @@ func TestChecksumMismatchDeletesTheDownload(t *testing.T) {
 	target := hostTarget(t)
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: []byte(fakeBinary + "# tampered\n")})
-			in := newInstall(t, sum([]byte(fakeBinary))+"  tweak-"+target+"\n", rel.srv.URL)
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: []byte(fakeBinary + "# tampered\n")})
+			in := newInstall(t, sum([]byte(fakeBinary))+"  niptuck-"+target+"\n", rel.srv.URL)
 
 			res := in.run(t, shell, nil, "version")
-			want := failure(t, "checksum mismatch for tweak-"+target+", download deleted")
+			want := failure(t, "checksum mismatch for niptuck-"+target+", download deleted")
 			if res.code != 1 || res.stdout != "" || res.stderr != want {
 				t.Fatalf("got %+v\nwant stderr %q", res, want)
 			}
@@ -313,11 +313,11 @@ func TestDownloadFailureIsOneLine(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			rel := newRelease(t, map[string][]byte{})
-			in := newInstall(t, sum([]byte(fakeBinary))+"  tweak-"+target+"\n", rel.srv.URL)
+			in := newInstall(t, sum([]byte(fakeBinary))+"  niptuck-"+target+"\n", rel.srv.URL)
 
 			res := in.run(t, shell, nil, "version")
-			url := rel.srv.URL + "/v" + version(t) + "/tweak-" + target
-			line := regexp.MustCompile(`^couldn't download tweak ` + regexp.QuoteMeta(version(t)) +
+			url := rel.srv.URL + "/v" + version(t) + "/niptuck-" + target
+			line := regexp.MustCompile(`^couldn't download niptuck ` + regexp.QuoteMeta(version(t)) +
 				` \([^\n]*404[^\n]* for ` + regexp.QuoteMeta(url) + `\): check your connection and run the command again\n$`)
 			if res.code != 1 || res.stdout != "" || !line.MatchString(res.stderr) {
 				t.Fatalf("got %+v", res)
@@ -333,12 +333,12 @@ func TestMissingChecksumFailsWithoutDownloading(t *testing.T) {
 	target := hostTarget(t)
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: []byte(fakeBinary)})
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: []byte(fakeBinary)})
 			// Only a name that merely contains the target's: an exact match is required.
-			in := newInstall(t, sum([]byte(fakeBinary))+"  tweak-"+target+".exe\n", rel.srv.URL)
+			in := newInstall(t, sum([]byte(fakeBinary))+"  niptuck-"+target+".exe\n", rel.srv.URL)
 
 			res := in.run(t, shell, nil, "version")
-			want := failure(t, "no checksum for tweak-"+target+" in "+in.bin+"/checksums.txt")
+			want := failure(t, "no checksum for niptuck-"+target+" in "+in.bin+"/checksums.txt")
 			if res.code != 1 || res.stderr != want {
 				t.Fatalf("got %+v\nwant stderr %q", res, want)
 			}
@@ -360,10 +360,10 @@ func TestPicksTheBinaryForTheMachine(t *testing.T) {
 		for _, c := range cases {
 			t.Run(filepath.Base(shell)+"/"+c.target, func(t *testing.T) {
 				bin := []byte(fakeBinary)
-				rel := newRelease(t, map[string][]byte{"tweak-" + c.target: bin})
-				in := newInstall(t, sum(bin)+"  tweak-"+c.target+"\n", rel.srv.URL)
+				rel := newRelease(t, map[string][]byte{"niptuck-" + c.target: bin})
+				in := newInstall(t, sum(bin)+"  niptuck-"+c.target+"\n", rel.srv.URL)
 				in.fakeUname(t, c.system, c.machine)
-				if res := in.run(t, shell, nil, "version"); res.code != 0 || res.stdout != "fake tweak: version\n" {
+				if res := in.run(t, shell, nil, "version"); res.code != 0 || res.stdout != "fake niptuck: version\n" {
 					t.Fatalf("got %+v", res)
 				}
 			})
@@ -376,8 +376,8 @@ func TestUnwritableStateFolderIsOneLine(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			bin := []byte(fakeBinary)
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
-			in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
+			in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 			// The state folder is a regular file, so nothing can be made inside it.
 			if err := os.WriteFile(in.state, nil, 0o644); err != nil {
 				t.Fatal(err)
@@ -410,9 +410,9 @@ func TestDownloadIsRenamedIntoPlace(t *testing.T) {
 	target := hostTarget(t)
 	shell := shells(t)[0]
 	bin := []byte(fakeBinary)
-	rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
+	rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
 	finish := rel.hold(t)
-	in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+	in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 
 	done := make(chan result, 1)
 	go func() { done <- in.run(t, shell, nil, "version") }()
@@ -420,15 +420,15 @@ func TestDownloadIsRenamedIntoPlace(t *testing.T) {
 	if _, err := os.Stat(in.kept(t)); !os.IsNotExist(err) {
 		t.Fatalf("kept path exists mid-download: %v", err)
 	}
-	if got := stateFiles(t, in); !strings.HasPrefix(got[0], ".tweak.") {
+	if got := stateFiles(t, in); !strings.HasPrefix(got[0], ".niptuck.") {
 		t.Fatalf("mid-download the version folder holds %v, want one temporary file", got)
 	}
 	finish()
-	if res := <-done; res.code != 0 || res.stdout != "fake tweak: version\n" {
+	if res := <-done; res.code != 0 || res.stdout != "fake niptuck: version\n" {
 		t.Fatalf("got %+v", res)
 	}
-	if got := stateFiles(t, in); len(got) != 1 || got[0] != "tweak" {
-		t.Fatalf("version folder holds %v, want only tweak", got)
+	if got := stateFiles(t, in); len(got) != 1 || got[0] != "niptuck" {
+		t.Fatalf("version folder holds %v, want only niptuck", got)
 	}
 }
 
@@ -437,9 +437,9 @@ func TestTwoLaunchersAtOnce(t *testing.T) {
 	for _, shell := range shells(t) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			bin := []byte(fakeBinary)
-			rel := newRelease(t, map[string][]byte{"tweak-" + target: bin})
+			rel := newRelease(t, map[string][]byte{"niptuck-" + target: bin})
 			finish := rel.hold(t)
-			in := newInstall(t, sum(bin)+"  tweak-"+target+"\n", rel.srv.URL)
+			in := newInstall(t, sum(bin)+"  niptuck-"+target+"\n", rel.srv.URL)
 
 			const n = 2
 			results := make(chan result, n)
@@ -450,12 +450,12 @@ func TestTwoLaunchersAtOnce(t *testing.T) {
 			waitFor(t, func() bool { return rel.downloads.Load() == n })
 			finish()
 			for range n {
-				if res := <-results; res.code != 0 || !strings.HasPrefix(res.stdout, "fake tweak: run ") || res.stderr != "" {
+				if res := <-results; res.code != 0 || !strings.HasPrefix(res.stdout, "fake niptuck: run ") || res.stderr != "" {
 					t.Fatalf("got %+v", res)
 				}
 			}
-			if got := stateFiles(t, in); len(got) != 1 || got[0] != "tweak" {
-				t.Fatalf("version folder holds %v, want only tweak", got)
+			if got := stateFiles(t, in); len(got) != 1 || got[0] != "niptuck" {
+				t.Fatalf("version folder holds %v, want only niptuck", got)
 			}
 		})
 	}
@@ -466,7 +466,7 @@ func TestTweakBinRunsALocalBuildWithoutDownloading(t *testing.T) {
 		t.Run(filepath.Base(shell), func(t *testing.T) {
 			rel := newRelease(t, map[string][]byte{})
 			in := newInstall(t, "", rel.srv.URL)
-			local := filepath.Join(in.home, "local-tweak")
+			local := filepath.Join(in.home, "local-niptuck")
 			if err := os.WriteFile(local, []byte("#!/bin/sh\necho \"local build: $*\"\n"), 0o755); err != nil {
 				t.Fatal(err)
 			}

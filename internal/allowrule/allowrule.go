@@ -1,5 +1,5 @@
-// Package allowrule tells whether Claude Code's settings allow `tweak`
-// commands without a prompt: the allow rule `Bash(tweak *)` that `tweak claim`
+// Package allowrule tells whether Claude Code's settings allow `niptuck`
+// commands without a prompt: the allow rule `Bash(niptuck *)` that `niptuck claim`
 // warns about (design.md § Claude's side). It only reads settings files.
 package allowrule
 
@@ -11,11 +11,11 @@ import (
 	"strings"
 )
 
-// Rule is the allow rule the /tweak skill offers to add.
-const Rule = "Bash(tweak *)"
+// Rule is the allow rule the /niptuck skill offers to add.
+const Rule = "Bash(niptuck *)"
 
 // Present reports whether any settings file Claude Code reads for a session
-// in dir allows every `tweak` command. home is the user's home folder.
+// in dir allows every `niptuck` command. home is the user's home folder.
 func Present(getenv func(string) string, home, dir string) bool {
 	for _, f := range files(getenv, home, dir) {
 		for _, r := range allowList(f) {
@@ -27,7 +27,7 @@ func Present(getenv func(string) string, home, dir string) bool {
 	return false
 }
 
-// UserFile is the user's settings file, where the /tweak skill adds the rule:
+// UserFile is the user's settings file, where the /niptuck skill adds the rule:
 // settings.json in CLAUDE_CONFIG_DIR, or in ~/.claude.
 func UserFile(getenv func(string) string, home string) string {
 	if d := getenv("CLAUDE_CONFIG_DIR"); d != "" {
@@ -100,12 +100,12 @@ func allowList(path string) []string {
 	return rules
 }
 
-// covers reports whether an allow rule matches every `tweak` command: the
+// covers reports whether an allow rule matches every `niptuck` command: the
 // rule itself, its `:*` spelling, or a rule allowing every Bash command.
 // Other wildcards aren't matched; the warning then asks for the plain rule.
 func covers(rule string) bool {
 	switch rule {
-	case Rule, "Bash(tweak:*)", "Bash", "Bash(*)":
+	case Rule, "Bash(niptuck:*)", "Bash", "Bash(*)":
 		return true
 	}
 	return false

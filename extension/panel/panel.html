@@ -16,7 +16,7 @@
       <h1 class="sr-only">Niptuck</h1>
       <p class="status" id="status" data-connection="connecting" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
-        <span id="status-text">Connecting to Tweak…</span>
+        <span id="status-text">Connecting to Niptuck…</span>
       </p>
       <p class="update-note" id="update-note" hidden></p>
     </header>
@@ -25,7 +25,7 @@
       <section class="access" id="access" hidden aria-labelledby="access-title">
         <h2 id="access-title">Allow access to your sites</h2>
         <p>
-          Tweak shows its tools only on pages a Claude Code session has claimed, and takes a screenshot of what you point
+          Niptuck shows its tools only on pages a Claude Code session has claimed, and takes a screenshot of what you point
           at. Chrome asks once, for all sites, so new dev domains need no further prompt.
         </p>
         <button type="button" id="allow">Allow access</button>
@@ -35,19 +35,19 @@
       <section class="another-folder" id="another-folder" hidden aria-labelledby="another-folder-title">
         <h2 id="another-folder-title">Loaded from another folder</h2>
         <p>
-          Chrome loads this copy of Niptuck from somewhere other than the folder Tweak keeps up to date, so it
+          Chrome loads this copy of Niptuck from somewhere other than the folder Niptuck keeps up to date, so it
           can't update itself. Remove it in <code>chrome://extensions</code> and load
           <code id="extension-folder">~/.local/state/niptuck/extension</code>.
         </p>
       </section>
 
       <section class="connection" id="not-connected" hidden aria-labelledby="not-connected-title">
-        <h2 id="not-connected-title">Not connected to Tweak</h2>
+        <h2 id="not-connected-title">Not connected to Niptuck</h2>
         <p id="refusal" hidden></p>
         <div id="start-hint">
           <p>Start it from Claude Code with</p>
           <div class="command">
-            <code id="command">/tweak &lt;your dev server's URL&gt;</code>
+            <code id="command">/niptuck &lt;your dev server's URL&gt;</code>
             <button type="button" class="copy" id="copy" aria-label="Copy the command">Copy</button>
           </div>
         </div>
@@ -87,7 +87,7 @@
           <span>Reload the page when it doesn't update itself</span>
         </label>
         <p class="note" id="reload-note">
-          Tweak waits about a second for your dev server's own update, and never reloads while you're in the middle
+          Niptuck waits about a second for your dev server's own update, and never reloads while you're in the middle
           of something.
         </p>
       </section>
@@ -95,7 +95,7 @@
       <section class="suggestion" id="rails-annotations" hidden aria-labelledby="rails-annotations-title">
         <h2 id="rails-annotations-title">Point Claude at the exact template</h2>
         <p>
-          This Rails app doesn't mark which template renders what, so Tweak can only give Claude search clues. To
+          This Rails app doesn't mark which template renders what, so Niptuck can only give Claude search clues. To
           name the template, uncomment this line in <code>config/environments/development.rb</code> and restart the
           server:
         </p>
@@ -103,7 +103,7 @@
           <code id="rails-annotations-line">config.action_view.annotate_rendered_view_with_filenames = true</code>
           <button type="button" class="copy" data-copy="rails-annotations-line" aria-label="Copy the setting">Copy</button>
         </div>
-        <p class="note">Optional. Tweak never changes your app.</p>
+        <p class="note">Optional. Niptuck never changes your app.</p>
         <button type="button" class="dismiss" data-dismiss="rails-annotations">Don't suggest this for this site</button>
       </section>
 
@@ -127,14 +127,14 @@
 
       <section class="resolved" id="resolved" hidden aria-labelledby="resolved-title">
         <h2 id="resolved-title">Resolved tweaks</h2>
-        <p class="note" id="resolved-access" hidden>Tweak needs site access to list this site's resolved tweaks.</p>
+        <p class="note" id="resolved-access" hidden>Niptuck needs site access to list this site's resolved tweaks.</p>
         <ul id="resolved-list" role="list"></ul>
       </section>
     </main>
 
     <footer>
       <form id="port-form" novalidate>
-        <label for="port">Tweak's port</label>
+        <label for="port">Niptuck's port</label>
         <div class="port-row">
           <input id="port" name="port" type="number" inputmode="numeric" min="1" max="65535" placeholder="47391" />
           <button type="submit" id="save-port">Save</button>

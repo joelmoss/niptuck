@@ -96,7 +96,7 @@ func TestLinesShowTheHomeFolderAsTilde(t *testing.T) {
 		t.Fatalf("notice %q", last.Text)
 	}
 	back, _ := s.Return("s1", restoreFor)
-	want := "claim lost: https://ernie.localhost/* is now claimed by the session in ~/dev/ernie-2: leave its tweaks to that session, or claim another page with /tweak <url>"
+	want := "claim lost: https://ernie.localhost/* is now claimed by the session in ~/dev/ernie-2: leave its tweaks to that session, or claim another page with /niptuck <url>"
 	if len(back.Lost) != 1 || s.LostLine(back.Lost[0]) != want {
 		t.Fatalf("lost %+v", back.Lost)
 	}

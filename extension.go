@@ -1,6 +1,6 @@
 // Package tweak embeds the Chrome extension, so the binary always carries the
 // extension that matches it. The bridge writes these files out for Chrome to load.
-package tweak
+package niptuck
 
 import "embed"
 

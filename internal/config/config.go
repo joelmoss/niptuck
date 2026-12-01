@@ -93,7 +93,7 @@ func (c Config) Database() string { return filepath.Join(c.StateDir, "tweak.db")
 func (c Config) ExtensionDir() string { return filepath.Join(c.StateDir, "extension") }
 
 // Marker is the file that says a session is capturing: while it exists,
-// tweak hook pre-edit tells the bridge about each file before it's edited.
+// niptuck hook pre-edit tells the bridge about each file before it's edited.
 // The session ID is encoded so it can only ever name a file in capturing/.
 func (c Config) Marker(session string) string {
 	return filepath.Join(c.MarkerDir(), markerName(session))
@@ -102,7 +102,7 @@ func (c Config) Marker(session string) string {
 // MarkerDir is the folder of capture markers.
 func (c Config) MarkerDir() string { return filepath.Join(c.StateDir, "capturing") }
 
-// Released is the file tweak hook session-end leaves when no bridge is
+// Released is the file niptuck hook session-end leaves when no bridge is
 // running: the next bridge to start ends the session it names.
 func (c Config) Released(session string) string {
 	return filepath.Join(c.ReleasedDir(), markerName(session))
@@ -128,7 +128,7 @@ func markerName(session string) string {
 }
 
 // Handover is the file a command leaves while it hands over to a newer
-// bridge, so tweak hook pre-edit waits for the new one.
+// bridge, so niptuck hook pre-edit waits for the new one.
 func (c Config) Handover() string { return filepath.Join(c.StateDir, "handover") }
 
 // Log is where a bridge started by the CLI writes its output.

@@ -47,10 +47,10 @@ const entryText = (kind) => text(`.panel .entry.kind-${kind} .entry-text`);
 // - app: the fixture on a free port, served as localhost (startFixture's
 //   app: folder, port, host, bootMs, url(path), output(), stop());
 // - bridge: the development bridge's port, state folder and env; the
-//   stand-in's first tweak claim starts it;
+//   stand-in's first niptuck claim starts it;
 // - extension: the test copy's folder;
 // - claude: the stand-in (standIn), which has claimed the app's origin;
-// - watcher: its running tweak watch;
+// - watcher: its running niptuck watch;
 // - browser, page: Chrome with the test copy, and the page tests drive;
 // - tab: the content script in that page (contentScript);
 // - serve(host): the same fixture again on another host, e.g. 127.0.0.1
@@ -258,7 +258,7 @@ export async function conversation(env, c, { request = `tweak the ${c.name}`, qu
     // Close the card: the question opens it again by itself.
     await env.page.keyboard.press("Escape");
     await env.tab.until(`!root.querySelector(${JSON.stringify(CARD)})`, { what: "esc to close the card" });
-    await env.claude.tweak("ask", String(n), question);
+    await env.claude.niptuck("ask", String(n), question);
     await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Claude has a question", what: "the question to open the card" });
     assert.equal(await env.tab.evaluate(entryText("question")), question);
     assert.equal(await env.tab.evaluate("root.activeElement"), null, "the question doesn't take the focus");
@@ -270,7 +270,7 @@ export async function conversation(env, c, { request = `tweak the ${c.name}`, qu
     assert.ok(brief.includes(`**Latest:** the developer replied to your question: "${answer}".`), "the brief leads with the reply");
     assert.ok(brief.includes("## Conversation"), "the brief has the conversation");
 
-    await env.claude.tweakWith(`${summary}\n`, "done", String(n), "-");
+    await env.claude.niptuckWith(`${summary}\n`, "done", String(n), "-");
     await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Change saved", what: "the card to show Done" });
     assert.equal(await env.tab.evaluate(text(CARD_SUMMARY)), summary);
     await env.page.keyboard.press("Escape");
@@ -286,7 +286,7 @@ export async function conversation(env, c, { request = `tweak the ${c.name}`, qu
 // the test that sent it, so a tweak left working (or asking) holds no later
 // test back. A test's own failure is what it reports.
 export async function strandNothing(env, n) {
-  await env.claude.tweakWith("finished after a failed test\n", "done", String(n), "-").catch(() => {});
+  await env.claude.niptuckWith("finished after a failed test\n", "done", String(n), "-").catch(() => {});
   await env.page.keyboard.press("Escape").catch(() => {});
 }
 
@@ -447,8 +447,8 @@ export async function tracer(env, c, { request = `tweak the ${c.name}`, summary 
       await env.claude.edit(edit);
     }
 
-    // The summary goes in on stdin, as `tweak done <n> -` reads it.
-    await env.claude.tweakWith(`${summary}\n`, "done", String(n), "-");
+    // The summary goes in on stdin, as `niptuck done <n> -` reads it.
+    await env.claude.niptuckWith(`${summary}\n`, "done", String(n), "-");
     await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Change saved", what: "the card to show Done" });
     assert.equal(await env.tab.evaluate(text(CARD_SUMMARY)), summary);
     if (edit) {

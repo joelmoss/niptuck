@@ -138,7 +138,7 @@ describe("static, picking and marks", { skip: skipReason(fixture) ?? false }, ()
       await env.tab.until(`${pinEl}?.getAttribute("aria-label")`, { is: (l) => l?.startsWith(`Tweak ${n}: `), what: `tweak ${n}'s pin, named` });
       assert.equal(await env.tab.evaluate(`${pinEl}.textContent`), "", "no number on the pin");
       assert.equal(await env.tab.evaluate(`root.querySelector(".panel .chip").hidden`), true, "the card has no chip: the composer's was enough");
-      await env.claude.tweakWith("done\n", "done", String(n), "-");
+      await env.claude.niptuckWith("done\n", "done", String(n), "-");
       await env.page.keyboard.press("Escape");
       await env.tab.until(noCard, { what: "esc to close the card" });
       assert.equal(await env.tab.evaluate(`root.querySelectorAll(".marks .mark").length`), 0, "no marks once the card closes");
@@ -194,7 +194,7 @@ describe("static, picking and marks", { skip: skipReason(fixture) ?? false }, ()
     await env.tab.until(`root.querySelector(".panel .title")?.textContent`, { is: (t) => t === `Tweak ${n}`, what: `the card of tweak ${n}` });
     await env.page.evaluate(`getSelection().removeAllRanges()`);
     await env.tab.until(`root.querySelectorAll(".marks .mark.kind-text").length`, { what: "the card marking the text, found again" });
-    await env.claude.tweakWith("done\n", "done", String(n), "-");
+    await env.claude.niptuckWith("done\n", "done", String(n), "-");
     await env.page.keyboard.press("Escape");
     await env.tab.until(noCard, { what: "esc to close the card" });
   });
@@ -228,7 +228,7 @@ describe("static, picking and marks", { skip: skipReason(fixture) ?? false }, ()
     await env.page.evaluate(`getSelection().removeAllRanges()`);
     await env.tab.evaluate(`ns.panel.show(${n})`); // a fresh card: found again from the targets alone
     await env.tab.until(marked, { is: (x) => Math.abs(x - at.left) < 1, what: "a reopened card finding the selected occurrence again" });
-    await env.claude.tweakWith("done\n", "done", String(n), "-");
+    await env.claude.niptuckWith("done\n", "done", String(n), "-");
     await env.page.keyboard.press("Escape");
     await env.tab.until(noCard, { what: "esc to close the card" });
   });

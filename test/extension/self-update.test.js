@@ -79,9 +79,9 @@ test("stuck after reloading, the panel names the bridge's folder", async () => {
   const published = [];
   const { createSelfUpdate } = await import("../../extension/self-update.js");
   const u = createSelfUpdate({ publish: (c) => published.push(c) });
-  u.bridgeVersion("1.2.0", "/tmp/tweak-state/extension");
+  u.bridgeVersion("1.2.0", "/tmp/niptuck-state/extension");
   await settle();
-  assert.deepEqual(published.at(-1), { update: { state: "stuck", version: "1.1.0", folder: "/tmp/tweak-state/extension" } });
+  assert.deepEqual(published.at(-1), { update: { state: "stuck", version: "1.1.0", folder: "/tmp/niptuck-state/extension" } });
   assert.equal(chrome.reloads, 0);
 });
 

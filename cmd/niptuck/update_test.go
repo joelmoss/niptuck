@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
-	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // extensionSaysHello connects to the sandbox's bridge as the extension, at
@@ -21,7 +21,7 @@ func (s *sandbox) extensionSaysHello(extensionVersion string) {
 	s.t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	hdr := http.Header{"Origin": {"chrome-extension://" + tweak.ExtensionID}}
+	hdr := http.Header{"Origin": {"chrome-extension://" + niptuck.ExtensionID}}
 	c, _, err := websocket.Dial(ctx, fmt.Sprintf("ws://127.0.0.1:%d/ws", s.port), &websocket.DialOptions{HTTPHeader: hdr})
 	if err != nil {
 		s.t.Fatal(err)
@@ -42,12 +42,12 @@ func claimAfterHello(t *testing.T, s *sandbox) result {
 	t.Helper()
 	dir := s.folder("app")
 	if r := s.tweak("", dir, "claims"); r.code != 0 { // starts the bridge
-		t.Fatalf("tweak claims: %+v", r)
+		t.Fatalf("niptuck claims: %+v", r)
 	}
 	s.extensionSaysHello("0.0.1")
 	r := s.tweak("s1", dir, "claim", "https://app.localhost")
 	if r.code != 0 {
-		t.Fatalf("tweak claim: %+v", r)
+		t.Fatalf("niptuck claim: %+v", r)
 	}
 	return r
 }

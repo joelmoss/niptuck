@@ -13,7 +13,7 @@ import (
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// A withdraw that lands while tweak work on the same capturing tweak runs
+// A withdraw that lands while niptuck work on the same capturing tweak runs
 // its git check still ends the capture: Claude is told to skip it.
 func TestAWithdrawDuringWorksGitCheckStillEndsTheCapture(t *testing.T) {
 	t.Parallel()
@@ -42,7 +42,7 @@ func TestAWithdrawDuringWorksGitCheckStillEndsTheCapture(t *testing.T) {
 		t.Fatalf("work: %d %q", got.code, got.body)
 	}
 	if h.marked("s1") {
-		t.Fatal("still capturing a withdrawn tweak after tweak work said skip it")
+		t.Fatal("still capturing a withdrawn tweak after niptuck work said skip it")
 	}
 	if tw, _ := h.b.store.Tweak(1); tw.Change == nil || tw.Change.Capturing {
 		t.Fatalf("change %+v: still capturing", tw.Change)
@@ -125,7 +125,7 @@ func TestAWithdrawWhileWorkingReachesClaudeAndKeepsTheChange(t *testing.T) {
 	}
 }
 
-// tweak work on a withdrawn tweak says to skip it, exits cleanly and starts
+// niptuck work on a withdrawn tweak says to skip it, exits cleanly and starts
 // no capture; one that was capturing ends.
 func TestWorkOnAWithdrawnTweakSaysSkipIt(t *testing.T) {
 	t.Parallel()
@@ -137,7 +137,7 @@ func TestWorkOnAWithdrawnTweakSaysSkipIt(t *testing.T) {
 		t.Fatalf("work: %d %q", resp.StatusCode, body)
 	}
 	if h.marked("s1") {
-		t.Fatal("still capturing a withdrawn tweak after tweak work")
+		t.Fatal("still capturing a withdrawn tweak after niptuck work")
 	}
 	if tw, _ := h.b.store.Tweak(1); tw.Status != store.StatusWithdrawn {
 		t.Fatalf("status %s", tw.Status)

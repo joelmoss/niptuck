@@ -45,7 +45,7 @@ describe("static, with access to every site", { skip: skipReason(fixture) ?? fal
   const env = setup(fixture, { allUrls: true, deviceScaleFactor: 2 });
   const held = () => inWorker(env.browser, "e2eHeldCaptures()");
 
-  test("with site access, tweak claim has no access warning", async () => {
+  test("with site access, niptuck claim has no access warning", async () => {
     await open(env);
     assert.doesNotMatch(await env.claude.claim(`${env.app.url("")}/*`), /site access/);
   });

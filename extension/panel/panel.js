@@ -11,10 +11,10 @@ const describe = globalThis.niptuck.describe;
 const $ = (id) => document.getElementById(id);
 
 const STATUS = {
-  connecting: "Connecting to Tweak…",
-  connected: "Connected to Tweak",
-  disconnected: "Not connected to Tweak",
-  refused: "Tweak refused this extension",
+  connecting: "Connecting to Niptuck…",
+  connected: "Connected to Niptuck",
+  disconnected: "Not connected to Niptuck",
+  refused: "Niptuck refused this extension",
 };
 
 // The panel follows its window's active tab: everything in it is about that
@@ -37,7 +37,7 @@ function render(state) {
   $("refusal").hidden = state.connection !== "refused";
   $("refusal").textContent = state.message;
   $("start-hint").hidden = state.connection === "refused";
-  $("command").textContent = `/tweak ${activeOrigin ?? "<your dev server's URL>"}`;
+  $("command").textContent = `/niptuck ${activeOrigin ?? "<your dev server's URL>"}`;
 
   $("claims").hidden = state.connection !== "connected" || state.claims.length === 0;
   $("claim-list").replaceChildren(
@@ -75,7 +75,7 @@ function render(state) {
   // tweaks whose pin has no element on the page.
   const kind = activeOrigin === null ? "none" : coverOf(state, activeURL).kind;
   $("unclaimed").hidden = state.connection !== "connected" || activeOrigin === null || kind !== "none";
-  $("unclaimed-command").textContent = `/tweak ${activeOrigin ?? ""}`;
+  $("unclaimed-command").textContent = `/niptuck ${activeOrigin ?? ""}`;
   $("pins-setting").hidden = kind === "none";
   $("pins-setting").dataset.origin = activeOrigin ?? "";
   $("pins-shown").checked = !pinsHidden[activeOrigin];
@@ -173,7 +173,7 @@ function resolvedRow(t, inFlight, connected, now, key) {
       button.addEventListener("click", () => undo(t, button));
       row.append(button);
       if (u.note) row.append(el("span", "note", u.note));
-      const why = inFlight?.error || (connected ? "" : "Not connected to Tweak");
+      const why = inFlight?.error || (connected ? "" : "Not connected to Niptuck");
       if (why) {
         const error = el("p", "error", why);
         error.setAttribute("role", "alert");
@@ -233,7 +233,7 @@ function renderCover(state) {
   if (!lapsed) return;
   $("lapsed-folder").textContent = cover.folder;
   $("lapsed-ago").textContent = describe.ago(cover.lapsedAt);
-  $("lapsed-command").textContent = `/tweak ${cover.pattern}`;
+  $("lapsed-command").textContent = `/niptuck ${cover.pattern}`;
 }
 setInterval(() => last && renderCover(last), 15_000);
 
@@ -278,14 +278,14 @@ function listen() {
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError; // expected when the worker restarts
     port = null;
-    for (const [number, u] of undos) if (!u.error) undos.set(number, { ...u, error: "Not connected to Tweak" });
+    for (const [number, u] of undos) if (!u.error) undos.set(number, { ...u, error: "Not connected to Niptuck" });
     setTimeout(listen, 100);
   });
 }
 listen();
 
-// The tab in front's origin, for the /tweak command: Chrome gives its URL
-// only where the extension has access, which a page with Tweak's tools has.
+// The tab in front's origin, for the /niptuck command: Chrome gives its URL
+// only where the extension has access, which a page with Niptuck's tools has.
 let activeOrigin = null;
 const originOf = (url) => {
   try {

@@ -59,4 +59,4 @@ End of page data.
 2. **You** (question): Solid green, or the outline variant?
 3. **Developer** (reply): yes, the outline variant
 
-When finished, run exactly one of `tweak done 12 '…'`, `tweak ask 12 '…'` or `tweak decline 12 '…'`.
+When finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.

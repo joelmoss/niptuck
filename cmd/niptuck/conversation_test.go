@@ -57,7 +57,7 @@ func TestQueueAndDecline(t *testing.T) {
 	if r := s.tweak("s1", ernie, "decline", fmt.Sprint(a), "it comes from the CMS"); r.code != 0 || r.stdout != fmt.Sprintf("tweak %d: declined\n", a) {
 		t.Fatalf("decline: %d %q %q", r.code, r.stdout, r.stderr)
 	}
-	if r := s.tweak("s1", ernie, "ask", fmt.Sprint(b), "which?"); r.code != 1 || r.stderr != fmt.Sprintf("tweak %d isn't being worked on: run tweak work %d first\n", b, b) {
+	if r := s.tweak("s1", ernie, "ask", fmt.Sprint(b), "which?"); r.code != 1 || r.stderr != fmt.Sprintf("tweak %d isn't being worked on: run niptuck work %d first\n", b, b) {
 		t.Fatalf("ask before work: %d %q", r.code, r.stderr)
 	}
 }
@@ -67,7 +67,7 @@ func TestConversationCommandsNeedTheirArguments(t *testing.T) {
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
 	for _, args := range [][]string{{"plan", "1"}, {"ask", "x", "y"}, {"decline", "1"}, {"queue"}, {"queue", "1", "x"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: tweak "+args[0]) {
+		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
 			t.Errorf("%v: %d %q", args, r.code, r.stderr)
 		}
 	}

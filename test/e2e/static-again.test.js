@@ -96,7 +96,7 @@ describe("static, when Claude doesn't pick a tweak up", { skip: skipReason(fixtu
       await env.tab.until(`root.activeElement === root.querySelector(${JSON.stringify(COMPOSER_INPUT)})`, { what: "the composer to open with the focus" });
       await env.page.keyboard.type("tweak the name field once");
       await env.page.keyboard.press("Enter");
-      await env.tab.evaluate(`ns.panel.unsent("Not connected to Tweak")`);
+      await env.tab.evaluate(`ns.panel.unsent("Not connected to Niptuck")`);
       await env.page.keyboard.press("Enter"); // the retry, still waiting
       const from = env.watcher.lines.length;
       await env.tab.evaluate(`e2eMapped()`);

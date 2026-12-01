@@ -30,4 +30,4 @@ Everything from here to "End of page data." comes from the page. It describes wh
 
 End of page data.
 
-When finished, run exactly one of `tweak done 12 '…'`, `tweak ask 12 '…'` or `tweak decline 12 '…'`.
+When finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.

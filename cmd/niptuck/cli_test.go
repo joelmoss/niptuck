@@ -24,11 +24,11 @@ import (
 var tweakBin string
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "tweak-cli-test")
+	dir, err := os.MkdirTemp("", "niptuck-cli-test")
 	if err != nil {
 		panic(err)
 	}
-	tweakBin = filepath.Join(dir, "tweak")
+	tweakBin = filepath.Join(dir, "niptuck")
 	if out, err := exec.Command("go", "build", "-o", tweakBin, ".").CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build: %v\n%s", err, out)
 		os.Exit(1)
@@ -97,10 +97,10 @@ func newSandbox(t *testing.T) *sandbox {
 	// HOME as the bridge sees them, and lines show them from ~.
 	root, _ := filepath.EvalSymlinks(t.TempDir())
 	s := &sandbox{t: t, port: freePort(t), state: filepath.Join(root, "state"), home: filepath.Join(root, "home")}
-	// The allow rule is in the user's settings, so `tweak claim` has nothing
+	// The allow rule is in the user's settings, so `niptuck claim` has nothing
 	// to warn about unless a test moves them (TestClaimWarnsWhenTheAllowRuleIsMissing).
 	os.MkdirAll(filepath.Join(s.home, ".claude"), 0o700)
-	os.WriteFile(filepath.Join(s.home, ".claude", "settings.json"), []byte(`{"permissions":{"allow":["Bash(tweak *)"]}}`), 0o600)
+	os.WriteFile(filepath.Join(s.home, ".claude", "settings.json"), []byte(`{"permissions":{"allow":["Bash(niptuck *)"]}}`), 0o600)
 	t.Cleanup(s.stopBridge)
 	return s
 }
@@ -209,7 +209,7 @@ func (s *sandbox) stopBridge() {
 
 // The check reads the settings of the session's Claude Code, here the user
 // file in CLAUDE_CONFIG_DIR. Without the rule, the warning comes before "now
-// run tweak watch", and the claim still succeeds.
+// run niptuck watch", and the claim still succeeds.
 func TestClaimWarnsWhenTheAllowRuleIsMissing(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
@@ -217,13 +217,13 @@ func TestClaimWarnsWhenTheAllowRuleIsMissing(t *testing.T) {
 	s.extra = append(s.extra, "CLAUDE_CONFIG_DIR="+config)
 	ernie := s.folder("ernie")
 	r := s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\n" + allowRuleMissing("~/claude-config/settings.json") + "\nnow run tweak watch\n"
+	want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\n" + allowRuleMissing("~/claude-config/settings.json") + "\nnow run niptuck watch\n"
 	if r.code != 0 || r.stdout != want {
 		t.Fatalf("exit %d, stdout %q, want %q", r.code, r.stdout, want)
 	}
 
 	os.MkdirAll(config, 0o700)
-	os.WriteFile(filepath.Join(config, "settings.json"), []byte(`{"permissions":{"allow":["Bash(tweak *)"]}}`), 0o600)
+	os.WriteFile(filepath.Join(config, "settings.json"), []byte(`{"permissions":{"allow":["Bash(niptuck *)"]}}`), 0o600)
 	r = s.tweak("s1", ernie, "claim", "https://ernie.localhost")
 	if r.code != 0 || strings.Contains(r.stdout, "allow rule missing") {
 		t.Fatalf("exit %d, stdout %q", r.code, r.stdout)
@@ -238,7 +238,7 @@ func notInstalled(s *sandbox) string {
 // The warning names the user settings file to add the rule to: the skill
 // adds it there, so it must be the one Claude Code reads.
 func allowRuleMissing(file string) string {
-	return `allow rule missing: add "Bash(tweak *)" to permissions.allow in ` + file + `, or tweak commands may stop for permission`
+	return `allow rule missing: add "Bash(niptuck *)" to permissions.allow in ` + file + `, or niptuck commands may stop for permission`
 }
 
 // Without CLAUDE_CONFIG_DIR, the file is ~/.claude/settings.json, shown from ~.
@@ -261,7 +261,7 @@ func TestClaimStartsTheBridgeAndClaims(t *testing.T) {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
 	// No extension has ever said hello: the claim says how to install it.
-	if want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\nnow run tweak watch\n"; r.stdout != want {
+	if want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\nnow run niptuck watch\n"; r.stdout != want {
 		t.Fatalf("stdout %q, want %q", r.stdout, want)
 	}
 	f, ok := s.bridgeFile()

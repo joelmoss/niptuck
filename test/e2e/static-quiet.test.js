@@ -97,7 +97,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
     const said = () => panel.evaluate(`document.getElementById("lapsed").hidden ? "" : document.querySelector("#lapsed p").textContent.replace(/\\s+/g, " ").trim()`);
     const status = await until(said, { what: "the side panel's claim status" });
     assert.match(status, /^The session in .+ stopped responding (just now|1 min ago)\. It gets this page back if it returns, or claim it from another session with:$/);
-    assert.equal(await panel.evaluate(`document.getElementById("lapsed-command").textContent`), `/tweak ${pattern()}`);
+    assert.equal(await panel.evaluate(`document.getElementById("lapsed-command").textContent`), `/niptuck ${pattern()}`);
     assert.match(await panel.evaluate(`document.getElementById("page-said").textContent`), /^The session in .+ stopped responding$/);
 
     // The session comes back: the claim, and the tweak, are as they were.
@@ -143,7 +143,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
       assert.match(brief, /The session in .+ stopped responding\. Files already changed: public\/index\.html\./);
       // The notice shows on the card too.
       await env.tab.until(text(".panel .entry.kind-notice .entry-text"), { is: (s) => /stopped responding\. Files already changed: public\/index\.html\.$/.test(s ?? ""), what: "the notice on the card" });
-      assert.equal(await env.tab.evaluate(text(".panel .entry.kind-notice .entry-label")), "Tweak");
+      assert.equal(await env.tab.evaluate(text(".panel .entry.kind-notice .entry-label")), "Niptuck");
       await second.done(n, "reworded the docs link");
       await env.tab.until(statusOf(n), { is: (s) => s === "done", what: "the second session to finish it" });
 

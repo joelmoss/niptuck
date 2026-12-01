@@ -126,7 +126,7 @@ func TestAMissingOrDisallowedLicenceFails(t *testing.T) {
 	}
 }
 
-// The same generation the release and CI run, against Tweak itself.
+// The same generation the release and CI run, against Niptuck itself.
 func TestNoticesForTweak(t *testing.T) {
 	var out bytes.Buffer
 	if err := run([]string{"-C", "../..", "-version", "0.9.0"}, &out); err != nil {

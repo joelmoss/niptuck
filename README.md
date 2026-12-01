@@ -5,8 +5,8 @@ session that claimed the page makes the change. You follow it in a card pinned t
 you can undo it. It works with any web app, without changes to the app.
 
 ```
-Chrome extension  ──HTTP (127.0.0.1)──>  tweak bridge (Go, SQLite)  <──CLI──  Claude Code session
-  overlay, pins,                           tweaks, claims, changes,           /tweak skill,
+Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──CLI──  Claude Code session
+  overlay, pins,                           tweaks, claims, changes,           /niptuck skill,
   card, side panel                         inbox, screenshots                 Monitor watcher,
                                                                               undo hook
 ```
@@ -24,10 +24,10 @@ Chrome extension  ──HTTP (127.0.0.1)──>  tweak bridge (Go, SQLite)  <─
    /plugin install niptuck@niptuck
    ```
 
-   The plugin's launcher downloads the `tweak` binary for your platform on first run (macOS arm64
+   The plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS arm64
    and Intel, Linux x64 and arm64; Windows x64 is untested) and checks its SHA-256.
 
-2. Run `/tweak <url>` once (below). The first run starts the bridge, which writes the Chrome
+2. Run `/niptuck <url>` once (below). The first run starts the bridge, which writes the Chrome
    extension to `~/.local/state/niptuck/extension/`.
 
 3. Load the extension in Chrome: open `chrome://extensions`, turn on **Developer mode**, click
@@ -38,7 +38,7 @@ Chrome extension  ──HTTP (127.0.0.1)──>  tweak bridge (Go, SQLite)  <─
 4. Open the Niptuck side panel and click **Allow access**, once. Without site access ⌥-click
    does nothing.
 
-When the skill offers to add `"Bash(tweak *)"` to your allow list, say yes: it stops later turns
+When the skill offers to add `"Bash(niptuck *)"` to your allow list, say yes: it stops later turns
 from waiting on a permission prompt.
 
 ## Use
@@ -47,9 +47,9 @@ In the Claude Code session working on your app:
 
 | Command | Does |
 |---|---|
-| `/tweak http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening |
-| `/tweak` | lists the current claims |
-| `/tweak release [pattern]` | releases one claim, or all of this session's |
+| `/niptuck http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening |
+| `/niptuck` | lists the current claims |
+| `/niptuck release [pattern]` | releases one claim, or all of this session's |
 
 Then, on a claimed page in Chrome:
 
@@ -71,7 +71,7 @@ stylesheets. Changes are never committed for you.
 `/plugin uninstall niptuck@niptuck` (and `/plugin marketplace remove niptuck`), remove the extension
 in `chrome://extensions`, and delete `~/.local/state/niptuck/`.
 
-## Working on Tweak
+## Working on Niptuck
 
 You need Go 1.27, Node 26 (`.nvmrc`) and Chrome for Testing
 (`npx puppeteer browsers install chrome`).
@@ -85,7 +85,7 @@ npm run check:consistency
 
 ### Trying your changes in your own apps
 
-`make install` makes your local build *your* Tweak: it runs on the usual port and state folder, in
+`make install` makes your local build *your* Niptuck: it runs on the usual port and state folder, in
 every Claude Code session, with no environment variables and no new session. Set it up once:
 
 1. In any Claude Code session: `/plugin marketplace add ~/dev/tweak`, then
@@ -97,14 +97,14 @@ every Claude Code session, with no environment variables and no new session. Set
 3. In Chrome, load the repo's `extension/` folder unpacked (Developer mode on), then click **Allow
    access** in its side panel. Its port is already the default.
 
-Then `/tweak <url>` in any session, on any app. After a change:
+Then `/niptuck <url>` in any session, on any app. After a change:
 
 - **Go**: `make install` again. It stops the running bridge; a watcher starts the new one within
   about 10 seconds, and claims carry over.
 - **Extension**: click reload on Niptuck in `chrome://extensions`.
 - **Skill or hooks**: `/reload-plugins` in the sessions using them.
 
-This is the live Tweak, not an isolated one. The launcher runs whatever is in
+This is the live Niptuck, not an isolated one. The launcher runs whatever is in
 `~/.local/state/niptuck/bin/<version>/` for its version and downloads nothing while it's
 there, so your build stays until you delete that folder; then the launcher downloads the release.
 To switch to the published plugin, `/plugin marketplace remove niptuck`, then follow
@@ -112,15 +112,15 @@ To switch to the published plugin, `/plugin marketplace remove niptuck`, then fo
 
 ### An isolated development bridge
 
-The e2e suite, and anything that must not touch your live Tweak, runs a development build
+The e2e suite, and anything that must not touch your live Niptuck, runs a development build
 (`make build`, which writes `dist/niptuck`) through `NIPTUCK_BIN`. It must have its own port and state
 folder, so it never reaches the live bridge:
 
 ```sh
-NIPTUCK_BIN="$PWD/dist/niptuck" NIPTUCK_PORT=47400 NIPTUCK_STATE_DIR=/tmp/tweak-state claude --plugin-dir plugins/niptuck
+NIPTUCK_BIN="$PWD/dist/niptuck" NIPTUCK_PORT=47400 NIPTUCK_STATE_DIR=/tmp/niptuck-state claude --plugin-dir plugins/niptuck
 ```
 
-Set **Tweak's port** in the extension's side panel to the `NIPTUCK_PORT` you chose.
+Set **Niptuck's port** in the extension's side panel to the `NIPTUCK_PORT` you chose.
 
 `AGENTS.md` has the full working notes; the agreed design is in [`docs/design.md`](docs/design.md),
 the vocabulary in [`GLOSSARY.md`](GLOSSARY.md), and decisions in [`docs/adr/`](docs/adr/).

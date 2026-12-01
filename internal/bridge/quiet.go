@@ -20,13 +20,13 @@ import (
 // lapsed claim comes back at the session's next check-in within RestoreFor,
 // unless another session has claimed an overlapping pattern since.
 //
-// A session ending (tweak hook session-end) releases everything at once;
+// A session ending (niptuck hook session-end) releases everything at once;
 // with no bridge running, the hook leaves released/<session> for the next
 // bridge to act on when it starts.
 
 // noWatcher is the warning a command prints when its session's watcher has
 // been gone for UnwatchedAfter.
-const noWatcher = "no watcher running: start a Monitor with tweak watch"
+const noWatcher = "no watcher running: start a Monitor with niptuck watch"
 
 // watching records a watcher's long-poll starting (on) or ending. A held
 // long-poll is a check-in for its whole length, so one ending checks in
@@ -175,7 +175,7 @@ func (b *Bridge) lapse() {
 	}
 }
 
-// endSession is POST /sessions/end: tweak hook session-end, on exit or
+// endSession is POST /sessions/end: niptuck hook session-end, on exit or
 // /clear. It releases the session's claims, forgets its lapsed ones and
 // ends its capture. It finishes even if the hook has given up waiting.
 func (b *Bridge) endSession(w http.ResponseWriter, r *http.Request) {

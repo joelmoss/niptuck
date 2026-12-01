@@ -1,5 +1,5 @@
 // Command notices writes the licence notices of the Go code compiled into the
-// tweak binary: the standard library and every module, for each release
+// niptuck binary: the standard library and every module, for each release
 // target, with each module's licence identified against an allowlist.
 //
 //	go run ./scripts/notices [-C dir] [-version X.Y.Z] [-o file] [package]
@@ -27,7 +27,7 @@ func main() {
 func run(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("notices", flag.ContinueOnError)
 	dir := flags.String("C", ".", "the module's folder")
-	version := flags.String("version", "", "the Tweak version the notices are for")
+	version := flags.String("version", "", "the Niptuck version the notices are for")
 	out := flags.String("o", "", "write the notices to this file instead of stdout")
 	if err := flags.Parse(args); err != nil {
 		return err

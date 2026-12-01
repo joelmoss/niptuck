@@ -38,7 +38,7 @@ func subagent(input string) string {
 	return string(raw)
 }
 
-// hook runs tweak hook pre-edit with stdin, checking the contract every
+// hook runs niptuck hook pre-edit with stdin, checking the contract every
 // time: exit 0, no output, well inside the 2-second timeout.
 func (s *sandbox) hook(folder, stdin string, args ...string) {
 	s.t.Helper()

@@ -24,8 +24,8 @@ func TestEveryStatusChangeIsGuarded(t *testing.T) {
 		StatusDone:     {StatusWorking, StatusDone},
 		StatusDeclined: {StatusDeclined},
 	}
-	const notWorking = "tweak 1 isn't being worked on: run tweak work 1 first"
-	const asked = "tweak 1 is waiting for the developer's reply to your question: their answer comes as a reply event; or decline it with tweak decline 1 '<why>'"
+	const notWorking = "tweak 1 isn't being worked on: run niptuck work 1 first"
+	const asked = "tweak 1 is waiting for the developer's reply to your question: their answer comes as a reply event; or decline it with niptuck decline 1 '<why>'"
 	const isDone = "tweak 1 is already done: there's nothing more to do"
 	const declined = "tweak 1 was declined: there's nothing more to do"
 	cases := []struct{ from, to, refusal string }{
@@ -45,7 +45,7 @@ func TestEveryStatusChangeIsGuarded(t *testing.T) {
 		{StatusQueued, StatusDone, notWorking},
 		{StatusQueued, StatusDeclined, ""},
 		{StatusWorking, StatusWorking, ""},
-		{StatusWorking, StatusQueued, "tweak 1 is being worked on: finish it with tweak done, ask or decline"},
+		{StatusWorking, StatusQueued, "tweak 1 is being worked on: finish it with niptuck done, ask or decline"},
 		{StatusWorking, StatusQuestion, ""},
 		{StatusWorking, StatusDone, ""},
 		{StatusWorking, StatusDeclined, ""},
@@ -150,7 +150,7 @@ func TestAPlanIsPostedWhileWorking(t *testing.T) {
 	tw, _ := s.CreateTweak(newTweak("https://ernie.localhost/", "make it green"))
 
 	var te *TransitionError
-	if _, err := s.Plan("s1", tw.Number, "edit buttons.css"); !errors.As(err, &te) || err.Error() != "tweak 1 isn't being worked on: run tweak work 1 first" {
+	if _, err := s.Plan("s1", tw.Number, "edit buttons.css"); !errors.As(err, &te) || err.Error() != "tweak 1 isn't being worked on: run niptuck work 1 first" {
 		t.Fatalf("plan before work: %v", err)
 	}
 	s.SetStatus("s1", tw.Number, StatusWorking, nil)

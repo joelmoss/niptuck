@@ -12,14 +12,14 @@ import (
 // Undo needs (Undoable), checks every file, then either writes them all and
 // marks the change undone (Undone), or writes nothing and asks the session
 // that claims the tweak's page now to reverse it by hand (RequestUndo). That
-// session resolves it (ResolveUndo, tweak undone) or declines it (a decline
+// session resolves it (ResolveUndo, niptuck undone) or declines it (a decline
 // of the tweak, which keeps the change). Undo is final: no Redo in v1.
 
 // ErrNotUndoable is matched (errors.Is) by every refusal to undo a change;
 // each says why, as the card shows it.
 var ErrNotUndoable = errors.New("this change can't be undone")
 
-// ErrNotUndoRequested refuses tweak undone on a change no undo was asked of.
+// ErrNotUndoRequested refuses niptuck undone on a change no undo was asked of.
 var ErrNotUndoRequested = errors.New("no undo was asked of this tweak's change")
 
 // UndoError is a refusal to undo a change, worded for the card.
@@ -88,7 +88,7 @@ func undoable(tx *eventTx, number int64) (Undoing, error) {
 }
 
 // ChangeFiles is tweak number's recorded files, as Undo reverses them,
-// whatever its change's state: what tweak undo shows.
+// whatever its change's state: what niptuck undo shows.
 func (s *Store) ChangeFiles(number int64) ([]UndoFile, error) { return undoFiles(s.db, number) }
 
 func undoFiles(q querier, number int64) ([]UndoFile, error) {
@@ -185,7 +185,7 @@ func (s *Store) RequestUndo(number int64, conflicts int) (Tweak, error) {
 	return tw, tx.commit()
 }
 
-// ResolveUndo is tweak undone: the session the undo went to reports it
+// ResolveUndo is niptuck undone: the session the undo went to reports it
 // reversed the change by hand. The change becomes undone, with Claude's
 // message as its undo entry, logged as tweak-undone.
 func (s *Store) ResolveUndo(sessionID string, number int64, text string) (Tweak, error) {
@@ -210,7 +210,7 @@ func (s *Store) ResolveUndo(sessionID string, number int64, text string) (Tweak,
 	return tw, tx.commit()
 }
 
-// declineUndo is tweak decline on an undo-requested change: the undo is
+// declineUndo is niptuck decline on an undo-requested change: the undo is
 // refused, and the change kept as it was, recorded or nothing-recorded,
 // with Claude's reason. The tweak's status stays.
 func (t *eventTx) declineUndo(tw Tweak, entry *Entry) (Tweak, error) {

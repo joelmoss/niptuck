@@ -22,7 +22,7 @@ const files = (req, res, otherwise) => {
 };
 `;
 function fakeFixture(script, extra = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "tweak-fake-fixture-"));
+  const dir = mkdtempSync(join(tmpdir(), "niptuck-fake-fixture-"));
   writeFileSync(join(dir, "app.mjs"), FILES + script);
   writeFileSync(join(dir, "fixture.json"), JSON.stringify({ start: [process.execPath, "app.mjs", "{port}"], ready: "/ready", public: "public", ...extra }));
   writeFileSync(join(dir, "expected.json"), "[]");

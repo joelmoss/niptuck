@@ -32,7 +32,7 @@ const stdKey = "std"
 type options struct {
 	Dir     string   // the main module's folder
 	Package string   // the main package, e.g. ./cmd/niptuck
-	Version string   // the Tweak version, for the heading
+	Version string   // the Niptuck version, for the heading
 	Targets []string // GOOS/GOARCH pairs
 }
 
@@ -243,7 +243,7 @@ func render(opts options, goVersion string, units map[string]*unit) string {
 		release += " " + opts.Version
 	}
 	fmt.Fprintf(&b, "# Go licence notices\n\n"+
-		"The licences of the Go code compiled into the `tweak` binary of %s, built with %s for %s. "+
+		"The licences of the Go code compiled into the `niptuck` binary of %s, built with %s for %s. "+
 		"Each release generates this file with `scripts/notices`: don't edit it by hand.\n",
 		release, goVersion, strings.Join(opts.Targets, ", "))
 

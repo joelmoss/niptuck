@@ -83,7 +83,7 @@ func TestCreateOnAnUnclaimedPageIsRefused(t *testing.T) {
 	_, s := tracer(t)
 	s.send(createMsg("r1", "http://localhost:3000/", "make it green"))
 	r := s.readUntil("result")
-	if r["error"] != "no-claim" || r["message"] != "No session claims this page. Claim it from Claude Code with /tweak http://localhost:3000" {
+	if r["error"] != "no-claim" || r["message"] != "No session claims this page. Claim it from Claude Code with /niptuck http://localhost:3000" {
 		t.Fatalf("result %v", r)
 	}
 }
@@ -257,7 +257,7 @@ func TestStatusRefusals(t *testing.T) {
 		{"no session ID", "", "/tweaks/1/work", nil, 400, "no-session-id", ""},
 		{"a status Claude doesn't set", "s1", "/tweaks/1/status", map[string]string{"status": "withdrawn", "message": "x"}, 400, "bad-request", ""},
 		{"done without a summary", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": " "}, 400, "bad-request", ""},
-		{"done before work", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": "x"}, 409, "wrong-status", "run tweak work 1 first"},
+		{"done before work", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": "x"}, 409, "wrong-status", "run niptuck work 1 first"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := req{method: "POST", path: c.path, body: c.body}

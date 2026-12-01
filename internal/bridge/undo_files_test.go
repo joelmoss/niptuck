@@ -32,7 +32,7 @@ func TestUndoKeepsEmptyFilesApartFromAbsentOnes(t *testing.T) {
 	}
 }
 
-// tweak undo shows paths from the folder of the session reading it, which
+// niptuck undo shows paths from the folder of the session reading it, which
 // may not be the one that made the change.
 func TestTweakUndoShowsPathsFromTheReadersFolder(t *testing.T) {
 	t.Parallel()
@@ -45,6 +45,6 @@ func TestTweakUndoShowsPathsFromTheReadersFolder(t *testing.T) {
 	_, body := h.do(as("s2", req{method: "GET", path: "/tweaks/1/undo"}))
 	out := string(body)
 	if !strings.Contains(out, "## `new.js`: created") || !strings.Contains(out, "## `"+filepath.Join(config.Canonical(dir), "app.css")+"`") {
-		t.Fatalf("tweak undo from web/:\n%s", out)
+		t.Fatalf("niptuck undo from web/:\n%s", out)
 	}
 }

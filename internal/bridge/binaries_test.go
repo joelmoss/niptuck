@@ -28,10 +28,10 @@ func TestAStartingBridgeKeepsTheTwoNewestBinaries(t *testing.T) {
 	state := t.TempDir()
 	for _, v := range []string{"1.2.0", "1.9.0", "1.10.0", "1.2.3", "notes"} {
 		os.MkdirAll(filepath.Join(state, "bin", v), 0o700)
-		os.WriteFile(filepath.Join(state, "bin", v, "tweak"), []byte("#!/bin/sh\n"), 0o700)
+		os.WriteFile(filepath.Join(state, "bin", v, "niptuck"), []byte("#!/bin/sh\n"), 0o700)
 	}
-	stale := filepath.Join(state, "bin", "1.10.0", ".tweak.123.download")
-	fresh := filepath.Join(state, "bin", "1.10.0", ".tweak.456.download")
+	stale := filepath.Join(state, "bin", "1.10.0", ".niptuck.123.download")
+	fresh := filepath.Join(state, "bin", "1.10.0", ".niptuck.456.download")
 	os.WriteFile(stale, nil, 0o600)
 	os.WriteFile(fresh, nil, 0o600)
 	old := time.Now().Add(-2 * time.Hour)

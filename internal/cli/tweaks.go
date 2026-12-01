@@ -13,7 +13,7 @@ import (
 
 // The commands Claude runs on tweaks: watch (the Monitor command), work,
 // plan, ask, done, decline and queue, and undo and undone after an undo
-// conflict. See docs/design.md, "The tweak CLI".
+// conflict. See docs/design.md, "The niptuck CLI".
 
 // inboxTimeout outlasts the bridge's long-poll hold.
 const inboxTimeout = 60 * time.Second
@@ -36,7 +36,7 @@ var watchBackoff = []time.Duration{time.Second, 2 * time.Second, 5 * time.Second
 // newer bridge for the port.
 const watchStartAfter = 10 * time.Second
 
-var errWatchNoClaims = errors.New("this session has no claims: run tweak claim <url> first, then tweak watch")
+var errWatchNoClaims = errors.New("this session has no claims: run niptuck claim <url> first, then niptuck watch")
 
 // watch long-polls the session's inbox and prints one line per event, at
 // most one every linePace, acknowledging each as soon as it is printed
@@ -51,7 +51,7 @@ var errWatchNoClaims = errors.New("this session has no claims: run tweak claim <
 // it otherwise.
 func watch(c *context, args []string) error {
 	if len(args) != 0 {
-		return usageError("usage: tweak watch")
+		return usageError("usage: niptuck watch")
 	}
 	if c.session == "" {
 		return errNoSession
@@ -163,9 +163,9 @@ func (r *refusal) updated() bool {
 // protocol, naming what to claim again once the plugin is reloaded. The
 // claims stay meanwhile, and the session ID survives /reload-plugins.
 func bridgeUpdated(patterns []string) string {
-	again := "/tweak <url>"
+	again := "/niptuck <url>"
 	if len(patterns) > 0 {
-		again = "/tweak " + strings.Join(patterns, " and /tweak ")
+		again = "/niptuck " + strings.Join(patterns, " and /niptuck ")
 	}
 	return "bridge updated: run /reload-plugins, then " + again + " again"
 }
@@ -181,7 +181,7 @@ func tweakArg(s, usage string) (int64, error) {
 
 // work prints the brief and sets working.
 func work(c *context, args []string) error {
-	const usage = "usage: tweak work <n>, for example tweak work 12"
+	const usage = "usage: niptuck work <n>, for example niptuck work 12"
 	if len(args) != 1 {
 		return usageError(usage)
 	}
@@ -213,7 +213,7 @@ var (
 )
 
 func withMessage(name, status, what string) func(*context, []string) error {
-	usage := fmt.Sprintf("usage: tweak %s <n> %s, or - to read it from stdin", name, what)
+	usage := fmt.Sprintf("usage: niptuck %s <n> %s, or - to read it from stdin", name, what)
 	return func(c *context, args []string) error {
 		if len(args) != 2 {
 			return usageError(usage)
@@ -238,7 +238,7 @@ func withMessage(name, status, what string) func(*context, []string) error {
 // doesn't stop the rest: the refusals are returned together, one line each
 // on stderr, and the exit is 1.
 func queue(c *context, args []string) error {
-	const usage = "usage: tweak queue <n>…, for example tweak queue 12 13"
+	const usage = "usage: niptuck queue <n>…, for example niptuck queue 12 13"
 	if len(args) == 0 {
 		return usageError(usage)
 	}
@@ -269,7 +269,7 @@ func queue(c *context, args []string) error {
 
 // plan posts Claude's optional plan on a tweak it's working on.
 func plan(c *context, args []string) error {
-	const usage = "usage: tweak plan <n> '<your plan, naming the file>', or - to read it from stdin"
+	const usage = "usage: niptuck plan <n> '<your plan, naming the file>', or - to read it from stdin"
 	if len(args) != 2 {
 		return usageError(usage)
 	}
@@ -331,7 +331,7 @@ func (c *context) post(cl *client, path string, body map[string]string) error {
 // undo prints the change to reverse by hand after an undo conflict. It
 // starts no capture and changes no status.
 func undo(c *context, args []string) error {
-	const usage = "usage: tweak undo <n>, for example tweak undo 12"
+	const usage = "usage: niptuck undo <n>, for example niptuck undo 12"
 	if len(args) != 1 {
 		return usageError(usage)
 	}
@@ -353,7 +353,7 @@ func undo(c *context, args []string) error {
 
 // undone reports a conflicting undo reversed by hand.
 func undone(c *context, args []string) error {
-	const usage = "usage: tweak undone <n> '<what you did>', or - to read it from stdin"
+	const usage = "usage: niptuck undone <n> '<what you did>', or - to read it from stdin"
 	if len(args) != 2 {
 		return usageError(usage)
 	}

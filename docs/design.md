@@ -24,8 +24,8 @@ can undo it. It works with any web application, without changes to that applicat
 |---|---|
 | Product and store listing | Niptuck |
 | Licence | MIT |
-| Repo | `~/dev/tweak` locally, `joelmoss/niptuck` on GitHub |
-| Claude Code plugin / skill | `codaset` / `tweak`, so `/niptuck:niptuck` and `/tweak` |
+| Repo | `joelmoss/niptuck` on GitHub |
+| Claude Code plugin / skill | `niptuck` / `niptuck`, so `/niptuck:niptuck` and `/niptuck` |
 | Local state | `~/.local/state/niptuck/` |
 | npm, if ever needed | `niptuck` |
 
@@ -36,8 +36,8 @@ block a public release.
 ## Pieces
 
 ```
-Chrome extension  ──HTTP (127.0.0.1)──>  tweak bridge (Go, SQLite)  <──CLI──  Claude Code session
-  overlay, pins,                           tweaks, claims, changes,           /tweak skill,
+Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──CLI──  Claude Code session
+  overlay, pins,                           tweaks, claims, changes,           /niptuck skill,
   card, side panel                         inbox, screenshots                 Monitor watcher,
                                                                               undo hook
 ```
@@ -66,7 +66,7 @@ needed", and the side panel shows **Allow access**. If
 access is removed in `chrome://extensions`, `permissions.onRemoved` returns the extension to that
 state. Registrations stay in place but don't inject until access is granted again. So that Claude
 can say why ⌥-click does nothing, the worker tells the bridge whether access is granted (in `hello`,
-and in an `access` message on each change), and `tweak claim` warns `site access not granted: open
+and in an `access` message on each change), and `niptuck claim` warns `site access not granted: open
 the Niptuck side panel and click Allow access, or ⌥-click won't work`.
 
 **What runs where**:
@@ -186,16 +186,16 @@ the extension's own parts are not in `schema/`, which is the bridge contract onl
 | Side panel to worker | `undo` | `{ref, number}`: Undo on a resolved tweak in its list, answered by `undid` (`ref`, and the `number` or an `error` and `message`) |
 | | `show` | `{tabId, number}`: Show on a gone pin, passed to that tab as `show` |
 
-### The `tweak` binary (Go)
+### The `niptuck` binary (Go)
 
 One binary, three roles:
 
 - **bridge**: an HTTP server on `127.0.0.1` with SQLite storage (pure-Go `modernc.org/sqlite`, no
   cgo). Holds tweaks, claims, changes, the inbox and screenshots.
 - **CLI**: the commands the skill runs (`claim`, `watch`, `work`, `done`, ...; see
-  [The tweak CLI](#the-tweak-cli)). Every command the skill uses goes through this binary, so one
-  permission rule, `Bash(tweak *)`, covers them all, including the Monitor running `tweak watch`.
-- **hooks**: `tweak hook pre-edit`, the undo hook (see Undo), and `tweak hook session-end`, which
+  [The niptuck CLI](#the-niptuck-cli)). Every command the skill uses goes through this binary, so one
+  permission rule, `Bash(niptuck *)`, covers them all, including the Monitor running `niptuck watch`.
+- **hooks**: `niptuck hook pre-edit`, the undo hook (see Undo), and `niptuck hook session-end`, which
   releases a session's claims when it ends.
 
 The request half (brief, statuses, questions) could be MCP tools, but delivery can't: an MCP server
@@ -213,14 +213,14 @@ have contract tests against it.
 
 ### Plugin
 
-The `codaset` plugin, from a marketplace in this repo, contains the `tweak` skill, the launcher (which
+The `niptuck` plugin, from a marketplace in this repo, contains the `niptuck` skill, the launcher (which
 fetches the binary) and the hook registration. The extension isn't in it: the binary carries it. Install with
 `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
 
 ### Delivery to Claude
 
 Only through the skill and Claude Code's **Monitor** tool. The skill starts a Monitor running
-`tweak watch`, which long-polls the bridge's inbox and prints one short line per event (see
+`niptuck watch`, which long-polls the bridge's inbox and prints one short line per event (see
 [Event lines](#event-lines)). Each line arrives in the session as a Monitor event, which starts a
 turn in an idle session: verified in the prototype in the terminal, and in a desktop-app Code session
 (Claude Code 2.1.332) with the app in front and in the background, waking about 2 seconds after the line. No
@@ -233,7 +233,7 @@ once Claude Code supports it. Claude Code 2.1.332 does not.
 
 ### Bridge lifetime
 
-The first `/tweak` starts the bridge in the background, detached from any session. Later sessions
+The first `/niptuck` starts the bridge in the background, detached from any session. Later sessions
 reuse it. Any later command that finds no bridge starts one too; the hooks never do. It quits after
 30 minutes with no claims and no browser connected, so with Chrome open a missing bridge means it
 crashed, the Mac restarted, or no session has started it yet. Nothing is lost, since state is in
@@ -254,7 +254,7 @@ manifest's, which a release stamps with the binary's); if they differ (or the fo
 writes `extension.new/`, renames the old folder aside, renames the new one into place and deletes the
 old one. An unstamped (`dev`) build rewrites it on every start.
 
-**First install**: `tweak claim` warns `extension not connected` until an extension has ever said
+**First install**: `niptuck claim` warns `extension not connected` until an extension has ever said
 `hello`, with the steps: open `chrome://extensions`, turn on Developer mode, **Load unpacked**, and
 choose `~/.local/state/niptuck/extension` (on macOS the file picker hides `~/.local`: press ⌘⇧G
 and paste the path).
@@ -280,12 +280,12 @@ files, fires `onInstalled` with reason `update`, wipes runtime registrations and
   version still differs after the reload, Chrome has a copy loaded from somewhere else (an old
   plugin-cache path, a repo checkout), so it stops trying. The side panel says "Loaded from another
   folder: remove it in `chrome://extensions` and load `~/.local/state/niptuck/extension`", and
-  `tweak claim` relays the same warning from the version the bridge recorded at `hello`. The
+  `niptuck claim` relays the same warning from the version the bridge recorded at `hello`. The
   `hello` also carries that stored version (`reloadedFor`), and the bridge warns only once it equals
   its own (or is absent, from an older extension): not while a busy tab holds the reload back or
   it is under way.
 
-**Handing over to a newer bridge**: any CLI command, not only `tweak claim`, that finds a bridge older
+**Handing over to a newer bridge**: any CLI command, not only `niptuck claim`, that finds a bridge older
 than itself (from `bridge.json`, or the `x-niptuck-version` header on every bridge response) replaces it
 and retries. This also covers an old session starting an old bridge after the newer one quit idle.
 Versions compare as numbers (1.10.0 is newer than 1.9.0); a development build (`dev`) never hands
@@ -306,7 +306,7 @@ after a failed one doesn't try again on every poll.
    PID it found, which any other bridge refuses (`not-this-bridge`), so it never stops one another
    handover has started since.
 
-Watchers and the extension reconnect by themselves. A hook gives up after 1 second, but `tweak hook
+Watchers and the extension reconnect by themselves. A hook gives up after 1 second, but `niptuck hook
 pre-edit` waits up to 3 more for a bridge mid-restart, so an edit made during a handover keeps its
 before copy; `hooks.json` gives it 5 seconds, so a slow start still fits. The handing-over CLI leaves
 a `handover` file in the state folder while it runs, which is how the hook tells a restart from a
@@ -314,27 +314,27 @@ bridge that's down; a file older than 30 seconds (its CLI died) doesn't count.
 
 **Older clients**: a bridge refuses a CLI or extension only when the protocol integer differs, not the
 version, so a session still on the previous plugin version keeps working through most releases. On a
-refusal `tweak watch` prints `bridge updated: run /reload-plugins, then /tweak <pattern> again` and
+refusal `niptuck watch` prints `bridge updated: run /reload-plugins, then /niptuck <pattern> again` and
 exits. The session's claims stay (the session ID survives `/reload-plugins`, so claiming again is the
 same session) and lapse after 10 minutes if it doesn't. The protocol refusal names the session's
 patterns (`patterns`, a field every protocol keeps), and a session with several gets
-`/tweak A and /tweak B again`; with none known, `/tweak <url> again`. A protocol refusal from an older
+`/niptuck A and /niptuck B again`; with none known, `/niptuck <url> again`. A protocol refusal from an older
 bridge (kept after a failed handover) isn't an update: the watcher exits with its message instead.
 
 **Old binaries**: a starting bridge keeps the two newest version folders under `bin/` (old sessions'
 launchers still point at the previous one until `/reload-plugins`), and its own, and deletes the rest,
 ignoring failures (Windows can't delete a running `.exe`) and trying again on the next start. A folder
-whose name isn't a version is left alone. It also deletes a launcher's `.tweak.<pid>.download` left in
+whose name isn't a version is left alone. It also deletes a launcher's `.niptuck.<pid>.download` left in
 a kept folder an hour or more without a write.
 
-**Removing Tweak**: `/plugin uninstall niptuck@niptuck`, remove the extension in `chrome://extensions`,
-and delete `~/.local/state/niptuck/`. There is no `tweak uninstall` in v1.
+**Removing Niptuck**: `/plugin uninstall niptuck@niptuck`, remove the extension in `chrome://extensions`,
+and delete `~/.local/state/niptuck/`. There is no `niptuck uninstall` in v1.
 
 ### When the bridge or extension is down
 
 Decided in [Failure states: bridge and extension not connected](https://github.com/joelmoss/niptuck/issues/22).
 The Claude side of the same question is in [When the session goes quiet](#when-the-session-goes-quiet).
-Browser text calls the bridge "Tweak"; CLI and skill text call it "the bridge".
+Browser text calls the bridge "Niptuck"; CLI and skill text call it "the bridge".
 
 **In the browser, while the bridge is down**:
 
@@ -343,10 +343,10 @@ Browser text calls the bridge "Tweak"; CLI and skill text call it "the bridge".
   accepted, so nothing flickers on each try.
 - The badge shows the grey `!` ("action needed").
 - Pick mode, ⌥-click and the toolbar button open the side panel instead, which says "Not connected to
-  Tweak. Start it from Claude Code with `/tweak <origin>`", with the command to copy, and the port
+  Niptuck. Start it from Claude Code with `/niptuck <origin>`", with the command to copy, and the port
   field where the port was changed.
 - Every action that needs the bridge is refused, not held: Send, Reply, Withdraw, Undo, Ask Claude to
-  undo, Send again and Resolve are disabled with "Not connected to Tweak". Drafts and half-written
+  undo, Send again and Resolve are disabled with "Not connected to Niptuck". Drafts and half-written
   replies are kept, and sending works again once connected. Hiding pins and the per-site reload
   setting are local and keep working.
 - On reconnect the snapshot replaces the cache, and registrations are corrected as usual. A tweak
@@ -355,8 +355,8 @@ Browser text calls the bridge "Tweak"; CLI and skill text call it "the bridge".
 
 **On the CLI side**:
 
-- Any command that finds no bridge starts one, as `tweak claim` does.
-- `tweak watch` reconnects with backoff (1, 2, 5 s, then every 10 s) and, after 10 seconds without an
+- Any command that finds no bridge starts one, as `niptuck claim` does.
+- `niptuck watch` reconnects with backoff (1, 2, 5 s, then every 10 s) and, after 10 seconds without an
   answer (longer than a handover takes), starts the bridge itself. It prints nothing about this. It
   exits only on `claim released`, `bridge updated`, or a bridge that can't be started. A bridge that
   answers with a failure (a 5xx) is asked again with the same backoff, and never replaced; any other
@@ -367,13 +367,13 @@ Browser text calls the bridge "Tweak"; CLI and skill text call it "the bridge".
   now, and moves each lapsed claim's lapse time on by the downtime (the sweep marks the bridge up),
   so the 10-minute lapse and the 24-hour restore window, which runs from the lapse, count only time
   the bridge was up. Lost claims are forgotten by the same clock.
-- **The hooks never start a bridge**. `tweak hook pre-edit` keeps its 1-second budget (the longer
+- **The hooks never start a bridge**. `niptuck hook pre-edit` keeps its 1-second budget (the longer
   wait is only for a handover in progress), so edits made while the bridge is down go unrecorded.
-  `tweak hook session-end`, finding no bridge, writes `~/.local/state/niptuck/released/<session-id>`,
+  `niptuck hook session-end`, finding no bridge, writes `~/.local/state/niptuck/released/<session-id>`,
   and the next bridge to start releases those claims at once.
 
 **The extension never connects**: the bridge records when the extension was last connected, and
-`tweak claim` (only that command) warns in one of two forms:
+`niptuck claim` (only that command) warns in one of two forms:
 
 - never connected: `extension not connected`, with the install steps (see
   [Installation and updates](#installation-and-updates));
@@ -401,12 +401,12 @@ one the launcher keeps in `bin/<version>/`.
 - Before migrating, the bridge copies the database to `tweak.db.bak-<old version>`, keeping only the
   newest copy.
 - The schema version is stored in the database, and a bridge refuses a newer one
-  (`database is from Tweak 1.4.0; this is 1.3.2`); a rollback then fails with both errors, naming the
+  (`database is from Niptuck 1.4.0; this is 1.3.2`); a rollback then fails with both errors, naming the
   backup.
 
 ### Storage
 
-SQLite at `~/.local/state/niptuck/tweak.db`, with screenshots beside it. Resolved tweaks, their
+SQLite at `~/.local/state/niptuck/niptuck.db`, with screenshots beside it. Resolved tweaks, their
 changes and screenshots are deleted 7 days after resolution: the bridge looks hourly, and at start. A
 tweak withdrawn while its change is still capturing waits for the capture to end. Its conversation and
 its events go too; the event log's end is kept in `sqlite_sequence`, so no client's cursor runs past
@@ -457,18 +457,18 @@ Decided in [Bridge contract: API, message schema and data model](https://github.
   `POST /tweaks/:n/status` (`{status, message}`: `done`, `question` or `declined` with Claude's
   summary, question or reason, or `queued` with none; it answers `{number, status}`),
   `POST /tweaks/:n/entries` (`{kind: "plan", text}`, answered the same way), `GET /tweaks/:n/undo`
-  (`tweak undo`: the change to reverse by hand, as text) and `POST /tweaks/:n/undone` (`{message}`,
+  (`niptuck undo`: the change to reverse by hand, as text) and `POST /tweaks/:n/undone` (`{message}`,
   answered like a status change with `undo: "undone"`; a decline of an undo-requested change answers
   with `undo: "declined"`), and `POST /edits/before` (`{path}`, absolute: the edit hook sends a file's path
   before an agent edits it; the bridge saves the before copy if the session is capturing, then
   answers 204 either way; see [Undo](#undo)). Every CLI request counts as the
   session checking in (an inbox long-poll for as long as it's held), and a reply may carry
   `x-niptuck-warning` lines (`no watcher running`, `claim lost: …`), which the CLI prints on stderr
-  once each; the watcher's inbox and the hooks get none. Command names and event lines are in [The tweak CLI](#the-tweak-cli),
-  decided in [The tweak CLI and the /tweak skill](https://github.com/joelmoss/niptuck/issues/10).
+  once each; the watcher's inbox and the hooks get none. Command names and event lines are in [The niptuck CLI](#the-niptuck-cli),
+  decided in [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10).
 - **WebSocket messages**: to the bridge `hello {protocol, lastSeq, version, reloadedFor?, granted?}` (the
   extension's version, and the version it last reloaded itself for or `""`, recorded by the bridge
-  for `tweak claim`'s reload warning; `granted`, whether it has site access, for its access warning),
+  for `niptuck claim`'s reload warning; `granted`, whether it has site access, for its access warning),
   `access {granted}` (site access granted or removed since the hello), `create`, `reply`, `again`, `undo`,
   `withdraw`, `resolve`; from the bridge a snapshot or events, and refusals. A request carries the worker's
   `ref`, which the bridge echoes in a `result` (`create`: the tweak's number, or why not); the
@@ -494,7 +494,7 @@ Decided in [Bridge contract: API, message schema and data model](https://github.
   shows every folder from `~`, as the card and side panel name it. And `tweak-created`, `tweak-handed` (passed to the session claiming its page now),
   `tweak-status`, `tweak-replied`, `tweak-again`, `tweak-undo-conflict`, `tweak-undone`, `tweak-withdrawn` and `tweak-resolved` events carry whole tweaks, entries included, and the tweak's `change` (state, whether the git check ran, recorded and unrecorded file paths, never contents) once capture has ended for it. Their shapes, with the `GET /inbox`
   reply `{seq, claims, lines: [{seq, text}]}` (`claims` is how many the session has left, which
-  `tweak watch` exits on), are in `schema/`.
+  `niptuck watch` exits on), are in `schema/`.
 - **Event log**: the bridge keeps current state plus an append-only event log with a monotonic
   sequence. Clients remember the last sequence seen and get everything newer on reconnect, or a
   fresh snapshot if too far behind. One event is for the watchers only and never reaches a socket:
@@ -521,7 +521,7 @@ the pin itself shows no number, which would read as a count), `12` in the CLI.
 | `sent` | bridge, on creation and after your reply | Waiting for a session |
 | `delivered` | bridge, when the watcher prints the event | Claude has it |
 | `queued` | Claude, when finishing other work or another tweak first | Queued |
-| `working` | Claude, by fetching the brief (`tweak work`); a plan is optional | Claude is working on it |
+| `working` | Claude, by fetching the brief (`niptuck work`); a plan is optional | Claude is working on it |
 | `question` | Claude | Claude has a question |
 | `done` | Claude, with its summary | Change saved |
 | `declined` | Claude, with its reason | Declined |
@@ -577,11 +577,11 @@ shaped as in [Finding the source](#finding-the-source), and in `schema/create.js
 The inbox is acknowledged in two stages, because a printed line isn't proof Claude got it (the
 Monitor research saw a burst lose one line and cut another):
 
-- `tweak watch` prints at most one line every 250 ms, outside Monitor's 200 ms batching window, and
+- `niptuck watch` prints at most one line every 250 ms, outside Monitor's 200 ms batching window, and
   acknowledges each line once printed (it asks for what comes after that line). That sets `delivered`,
   and the bridge redelivers anything unacknowledged when a watcher reconnects.
-- A printed tweak is confirmed only when Claude runs `tweak work` or `tweak queue` on it (or
-  `tweak decline`: anything that moves it on from `delivered`). Otherwise
+- A printed tweak is confirmed only when Claude runs `niptuck work` or `niptuck queue` on it (or
+  `niptuck decline`: anything that moves it on from `delivered`). Otherwise
   the bridge redelivers it as an `again:` line after 3 minutes, at most twice. Each wait runs from
   the ack of the line before, so a watcher that was away doesn't get both at once. After the second goes
   unanswered, the card says "Claude hasn't picked this up. The session may be busy." with a
@@ -593,7 +593,7 @@ Monitor research saw a burst lose one line and cut another):
   (or a release build the Go tests stamp with `cli.testBuild`, never a real release);
   `NIPTUCK_TEST_LAPSE_AFTER` and `NIPTUCK_TEST_UNWATCHED_AFTER` shorten the 10-minute lapse and the
   60-second no-watcher wait the same way, and `NIPTUCK_TEST_WATCH_START_AFTER`,
-  `NIPTUCK_TEST_HANDOVER_STOP` and `NIPTUCK_TEST_HANDOVER_START` the 10 seconds before `tweak watch`
+  `NIPTUCK_TEST_HANDOVER_STOP` and `NIPTUCK_TEST_HANDOVER_START` the 10 seconds before `niptuck watch`
   starts a bridge and the handover's two 5-second waits.
 
 ### When the session goes quiet
@@ -605,7 +605,7 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 
 - **No watcher**: after about 60 seconds without a connected watcher (counted from its last
   long-poll, its newest claim or the bridge starting), while the session still has
-  claims, every `tweak` command from it prints `no watcher running: start a Monitor with tweak watch`
+  claims, every `niptuck` command from it prints `no watcher running: start a Monitor with niptuck watch`
   on stderr (the skill re-arms), and the card of a tweak waiting on it says "Waiting for the session
   in `<folder>`, which isn't listening right now". The badge doesn't change.
 - **Tweaks follow the page, not the session**: when a session loses a claim (released, lapsed or
@@ -616,7 +616,7 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 - **A lapse ends capture**: the bridge deletes the marker file, reads the after contents and runs the
   git check, as at `done`. A crashed session can't leave its edit hook recording.
 - **Handed over part-way**: a `working` tweak that passes to another session keeps its one change.
-  The next `tweak work` extends it, keeping the first before copies. The bridge adds a `notice` entry
+  The next `niptuck work` extends it, keeping the first before copies. The bridge adds a `notice` entry
   to the conversation when the next session claims the page (so a restored session's conversation
   has none), shown on the card and in the brief: "The session in `~/dev/ernie` stopped
   responding. Files already changed: `app/views/x.rb`." (or "released this page", or "ended"). Every
@@ -626,30 +626,30 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
   finished). The page counts as unclaimed (grey `!` badge, no picker), though its pins and cards stay,
   also after a reload, and the side panel's claim status says
   "The session in `~/dev/ernie` stopped responding 3 min ago. It gets this page back if it returns,
-  or claim it from another session with `/tweak https://ernie.localhost/*`", with the command to copy.
+  or claim it from another session with `/niptuck https://ernie.localhost/*`", with the command to copy.
 - **The same session comes back**: a lapsed claim is kept for 24 hours from its lapse and restored at the session's
-  next check-in, unless another session has since claimed an overlapping pattern. `tweak watch`
+  next check-in, unless another session has since claimed an overlapping pattern. `niptuck watch`
   prints `claim restored: <pattern>`. The session's tweaks return to it with their status from before
   the lapse, with no `again:` line; a `working` tweak starts capture again, extending the same change.
   Edits made during the lapse passed the hook with no marker, so the git check (whose baseline is
   still the tree from when the tweak first entered `working`) lists them as unrecorded files.
 - **Someone else claimed it meanwhile**: the session's next command, or its watcher, says
   `claim lost: <pattern> is now claimed by the session in <folder>: leave its tweaks to that session,
-  or claim another page with /tweak <url>`, and its status commands on those
+  or claim another page with /niptuck <url>`, and its status commands on those
   tweaks are refused with the same message.
 - **Working with no end**: no timeout while the session is alive, since real changes can take long.
-  The card shows the time: "Claude is working on it · 6 min". Every length of time Tweak shows reads
+  The card shows the time: "Claude is working on it · 6 min". Every length of time Niptuck shows reads
   this way, in its largest whole unit: "12 s", "6 min", "5 h", then "3 days" from 2 days on.
 - **Withdraw**: the card of any open tweak has **Withdraw**. It sets `withdrawn` and resolves the
   tweak (shown with resolved tweaks, with Undo if edits were recorded). A `sent` tweak is simply
   resolved. One that already reached the session (`delivered`, `queued`, `question`, `working`) also
-  sends `tweak <n> withdrawn`; the skill stops and runs `tweak decline <n> 'withdrawn'`, which ends
+  sends `tweak <n> withdrawn`; the skill stops and runs `niptuck decline <n> 'withdrawn'`, which ends
   capture. Capture isn't ended at the click, which would lose edits Claude has started without
   flagging them. A later `done`, `ask` or `decline` on a withdrawn tweak ends capture, keeps the
-  change, exits 0 and prints `tweak 12: withdrawn, change kept for Undo`; `tweak work` on one prints
+  change, exits 0 and prints `tweak 12: withdrawn, change kept for Undo`; `niptuck work` on one prints
   `tweak 12: withdrawn, skip it` and starts no capture (ending the capture of that tweak, if it was
   still capturing). The status stays `withdrawn` throughout: Claude's `decline` doesn't make it
-  `declined`. If Claude runs nothing more on it, capture ends at the next `tweak work`, a lapse, or the
+  `declined`. If Claude runs nothing more on it, capture ends at the next `niptuck work`, a lapse, or the
   session ending. Any `new`, `reply` or `again:` line of a withdrawn tweak still waiting in the inbox
   isn't handed out. The card closes and says "Tweak 12 withdrawn. It's in the side panel.", as
   **Resolve** does with "resolved". **Withdraw** and **Resolve** share the card's foot: Withdraw while
@@ -659,7 +659,7 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 
 ## Claims
 
-- `/tweak <URL>` claims pages for this session. The URL is required.
+- `/niptuck <URL>` claims pages for this session. The URL is required.
 - Patterns use Chrome's **match pattern** syntax (scheme, a host with an optional leading `*.`, a
   path where `*` matches anything), e.g. `https://*.bert.localhost/*` or
   `https://ernie.localhost/admin/*`. A bare origin means the whole site (`/*`). The extension uses a
@@ -673,20 +673,20 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 - Overlapping claims are refused. If any URL could match both an existing claim and the new one, the
   new claim is rejected, and the message names the pattern and session holding it. Every page has
   exactly one owner.
-- A claim ends at once with `/tweak release`, or when its session ends: the plugin's `SessionEnd`
-  hook (`tweak hook session-end`) releases it on exit and on `/clear`. A `/clear` starts a new
+- A claim ends at once with `/niptuck release`, or when its session ends: the plugin's `SessionEnd`
+  hook (`niptuck hook session-end`) releases it on exit and on `/clear`. A `/clear` starts a new
   session without the skill's instructions, so claims are released, not re-keyed; run
-  `/tweak <URL>` again afterwards.
+  `/niptuck <URL>` again afterwards.
 - As a backstop for crashes and missed hooks, a claim lapses after 10 minutes with no check-in from
-  its session. Any `tweak` command, the watcher and the edit hook all count as checking in, so a
+  its session. Any `niptuck` command, the watcher and the edit hook all count as checking in, so a
   late re-arm after a long turn doesn't lose the claim. Tweaks sent in the gap wait in the inbox. A
   lapsed claim comes back if the same session returns within 24 hours and nobody has claimed those
   pages meanwhile (see [When the session goes quiet](#when-the-session-goes-quiet)).
-- `/tweak` with no URL lists current claims and their sessions, and claims nothing.
+- `/niptuck` with no URL lists current claims and their sessions, and claims nothing.
 - On an unclaimed page that looks like a dev server (`localhost`, `127.0.0.1`, `*.localhost`,
   `*.test`, `lvh.me`, or any origin claimed before), the toolbar badge shows a grey `!`. Other
   websites get no badge. The side panel says no session claims the page and offers the
-  `/tweak <this page's origin>` command to copy.
+  `/niptuck <this page's origin>` command to copy.
 
 ## Pointing at things
 
@@ -849,7 +849,7 @@ renders the brief from it and the conversation.
 
 ### The brief
 
-Rendered by the bridge (Go, tested with golden files) each time `tweak work <n>` runs; Markdown on
+Rendered by the bridge (Go, tested with golden files) each time `niptuck work <n>` runs; Markdown on
 stdout. After a reply, it is the same brief, re-rendered from the targets captured at pick time
 (the page isn't mapped again), plus a **Latest** line and the whole conversation, plans included.
 
@@ -904,7 +904,7 @@ End of page data.
 2. **You** (question): Solid green, or the outline variant?
 3. **Developer** (reply): yes, the outline variant
 
-When finished, run exactly one of `tweak done 12 '…'`, `tweak ask 12 '…'` or `tweak decline 12 '…'`.
+When finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.
 `````
 
 "Where to look" lists, for each element, the innermost location from each mapper, then the CSS
@@ -978,30 +978,30 @@ Captures queue in the worker to stay within Chrome's limit of two a second: each
 
 ## Claude's side
 
-Decided in [The tweak CLI and the /tweak skill](https://github.com/joelmoss/niptuck/issues/10).
+Decided in [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10).
 
 - The Monitor event is a short pointer, not the brief: Monitor caps a line at 500 characters and a
   notification at 3000 ([Monitor limits](https://github.com/joelmoss/niptuck/issues/3)). One command,
-  `tweak work <n>`, fetches the brief and marks the tweak as being worked on.
+  `niptuck work <n>`, fetches the brief and marks the tweak as being worked on.
 - The card shows "Claude has it" as soon as the watcher prints the tweak. A short plan from Claude
   naming the file it's editing is optional.
 - Statuses: **Sent** (waiting for a session) → **Queued** (delivered while Claude is busy) →
   **Working** → **Question** (waiting for your reply) / **Done** / **Declined** (with a reason, e.g.
   "this text comes from the CMS"). Declined is never shown as success.
 - At minimum, three Claude steps per tweak: fetch the brief, edit, done.
-- Nothing the skill runs causes a permission prompt once the allow rule `Bash(tweak *)` is in the
+- Nothing the skill runs causes a permission prompt once the allow rule `Bash(niptuck *)` is in the
   user's settings. A skill's `allowed-tools` grant lasts one turn, so it can't cover re-arms and
-  event turns; the first `/tweak` offers to add the rule. `tweak claim` only reads the settings
+  event turns; the first `/niptuck` offers to add the rule. `niptuck claim` only reads the settings
   files whose allow lists Claude Code merges: the user's (`$CLAUDE_CONFIG_DIR` or `~/.claude`),
   the project's `.claude/settings.json`, and its `.claude/settings.local.json`, which is also read
-  at the repo root (the main checkout's for a worktree). `Bash(tweak:*)`, `Bash` and `Bash(*)` count too.
+  at the repo root (the main checkout's for a worktree). `Bash(niptuck:*)`, `Bash` and `Bash(*)` count too.
   Managed settings, deny and ask rules aren't checked. The warning names the user's file, where
   the skill adds the rule.
 - If a tweak arrives mid-task, Claude finishes its current step, handles the tweak, then resumes.
   It queues the tweak instead only when its work can't be paused.
 - Changes are never committed automatically.
 
-### The tweak CLI
+### The niptuck CLI
 
 Output is plain text for Claude to read: the brief is Markdown on stdout, status commands print one
 confirmation line (`tweak 12: done`), and errors go to stderr with a non-zero exit and a line saying
@@ -1010,21 +1010,21 @@ to read it from stdin.
 
 | Command | Does | Prints |
 |---|---|---|
-| `tweak claim <url>` | starts the bridge, or restarts an older one; registers the session; checks versions and the allow rule; claims the pattern | the claim, any warnings (`allow rule missing`, `extension not connected`, extension loaded from another folder), "now run tweak watch" |
-| `tweak claims` | lists claims (`/tweak` with no URL) | pattern, session and folder, one per line |
-| `tweak release [pattern]` | releases one claim, or all of this session's | the released patterns |
-| `tweak watch` | the Monitor command: long-polls the inbox | event lines |
-| `tweak work <n>` | fetches the brief, sets `working`, starts undo capture | the brief |
-| `tweak plan <n> <msg>` | posts an optional plan entry | `tweak 12: plan posted` |
-| `tweak ask <n> <msg>` | sets `question` | `tweak 12: question` |
-| `tweak done <n> <msg>` | sets `done` with the summary | `tweak 12: done` |
-| `tweak decline <n> <msg>` | sets `declined` with the reason; on an `undo-requested` change, refuses the undo instead and keeps the change (back to `recorded`, or `nothing-recorded`) | `tweak 12: declined` (`tweak 12: undo declined, change kept`) |
-| `tweak queue <n>…` | sets `queued` on one or more tweaks | one line per tweak |
-| `tweak undo <n>` | prints the change to reverse by hand, conflicting files marked; with nothing recorded, Claude's summary and the unrecorded files instead; starts no capture, changes no status | each file's diff |
-| `tweak undone <n> <msg>` | reports a conflicting undo resolved by hand; the change becomes `undone` | `tweak 12: undone` |
-| `tweak version` | asks the running bridge (`GET /bridge`, which names the connected extension's version); starts none | binary, protocol, bridge and extension versions, or `bridge not running` and `extension not connected` |
+| `niptuck claim <url>` | starts the bridge, or restarts an older one; registers the session; checks versions and the allow rule; claims the pattern | the claim, any warnings (`allow rule missing`, `extension not connected`, extension loaded from another folder), "now run niptuck watch" |
+| `niptuck claims` | lists claims (`/niptuck` with no URL) | pattern, session and folder, one per line |
+| `niptuck release [pattern]` | releases one claim, or all of this session's | the released patterns |
+| `niptuck watch` | the Monitor command: long-polls the inbox | event lines |
+| `niptuck work <n>` | fetches the brief, sets `working`, starts undo capture | the brief |
+| `niptuck plan <n> <msg>` | posts an optional plan entry | `tweak 12: plan posted` |
+| `niptuck ask <n> <msg>` | sets `question` | `tweak 12: question` |
+| `niptuck done <n> <msg>` | sets `done` with the summary | `tweak 12: done` |
+| `niptuck decline <n> <msg>` | sets `declined` with the reason; on an `undo-requested` change, refuses the undo instead and keeps the change (back to `recorded`, or `nothing-recorded`) | `tweak 12: declined` (`tweak 12: undo declined, change kept`) |
+| `niptuck queue <n>…` | sets `queued` on one or more tweaks | one line per tweak |
+| `niptuck undo <n>` | prints the change to reverse by hand, conflicting files marked; with nothing recorded, Claude's summary and the unrecorded files instead; starts no capture, changes no status | each file's diff |
+| `niptuck undone <n> <msg>` | reports a conflicting undo resolved by hand; the change becomes `undone` | `tweak 12: undone` |
+| `niptuck version` | asks the running bridge (`GET /bridge`, which names the connected extension's version); starts none | binary, protocol, bridge and extension versions, or `bridge not running` and `extension not connected` |
 
-Internal: `tweak bridge` (the server), `tweak hook pre-edit`, `tweak hook session-end`.
+Internal: `niptuck bridge` (the server), `niptuck hook pre-edit`, `niptuck hook session-end`.
 
 **Versions**: any command that finds a running bridge older than itself replaces it (state is in
 SQLite; watchers and the extension reconnect). A bridge refuses a CLI only on a protocol mismatch,
@@ -1042,11 +1042,11 @@ tweak 12 undo-conflict: 2 of 3 files need resolving
 tweak 12 undo-conflict: no edits recorded, undo by hand
 tweak 12 again: <the line it repeats>
 claim released: https://ernie.localhost/*
-bridge updated: run /reload-plugins, then /tweak https://ernie.localhost/* again
+bridge updated: run /reload-plugins, then /niptuck https://ernie.localhost/* again
 tweak 12 withdrawn
 extension connected
 claim restored: https://ernie.localhost/*
-claim lost: https://ernie.localhost/* is now claimed by the session in ~/dev/ernie-2: leave its tweaks to that session, or claim another page with /tweak <url>
+claim lost: https://ernie.localhost/* is now claimed by the session in ~/dev/ernie-2: leave its tweaks to that session, or claim another page with /niptuck <url>
 ```
 
 An `again:` line repeats the whole line, `tweak 12 again: tweak 12 new: …`, or the `reply` line
@@ -1056,48 +1056,48 @@ visible text) never goes in the line; it stays in the brief, marked as data. The
 count come from the bridge. The watcher exits after `claim released` once its session has no claims
 left, and exits at once if started for a session with none.
 
-### The /tweak skill
+### The /niptuck skill
 
-The skill text, as agreed (frontmatter: `name: tweak`, so bare `/tweak` works alongside
+The skill text, as agreed (frontmatter: `name: niptuck`, so bare `/niptuck` works alongside
 `/niptuck:niptuck`; `disable-model-invocation: true`, so only the developer starts a claim):
 
 ````markdown
 ---
-name: tweak
+name: niptuck
 description: Claim pages of your running app for this session, so tweaks sent from the Niptuck Chrome extension arrive here and get made.
 disable-model-invocation: true
 argument-hint: "[<url> | release [<pattern>]]"
-allowed-tools: Bash(tweak *)
+allowed-tools: Bash(niptuck *)
 ---
 
-# /tweak
+# /niptuck
 
 The developer points at part of their running app in Chrome, writes a **tweak**, and it arrives
 here as a Monitor event. They are watching the browser, not this terminal. The status you set with
-`tweak` commands is what they see in the tweak's card, so report every tweak back.
+`niptuck` commands is what they see in the tweak's card, so report every tweak back.
 
-Every command is `tweak …`. Pass a message as one argument in single quotes. If the message
+Every command is `niptuck …`. Pass a message as one argument in single quotes. If the message
 contains a single quote, pass `-` and give the text on stdin.
 
 ## Arguments: $ARGUMENTS
 
 - **A URL or pattern**: claim it (Start, below).
-- **Nothing**: run `tweak claims`, show the result in a short list, and stop. Claim nothing.
-- **`release`, optionally with a pattern**: run `tweak release [<pattern>]`, say what was released,
+- **Nothing**: run `niptuck claims`, show the result in a short list, and stop. Claim nothing.
+- **`release`, optionally with a pattern**: run `niptuck release [<pattern>]`, say what was released,
   and stop.
 
 ## Start
 
-1. Run `tweak claim '<url>'`. It starts the bridge if needed and claims the pages.
+1. Run `niptuck claim '<url>'`. It starts the bridge if needed and claims the pages.
    - If it is refused because another session holds an overlapping claim, show the message and stop.
    - Relay any warning in one line: the Chrome extension isn't connected yet (give its install
      steps), it was connected before but isn't now (ask whether Chrome is open with Niptuck
      enabled), or it has no site access yet (they open the Niptuck side panel and click
      **Allow access**; until then ⌥-click does nothing).
-   - If it reports `allow rule missing`, ask the developer once whether to add `"Bash(tweak *)"` to
+   - If it reports `allow rule missing`, ask the developer once whether to add `"Bash(niptuck *)"` to
      `permissions.allow` in the settings file it names. Without it, later turns may stop for
      permission. Add it only on a yes. Then continue either way.
-2. Start a Monitor: command `tweak watch`, description `tweaks from the browser`,
+2. Start a Monitor: command `niptuck watch`, description `tweaks from the browser`,
    `timeout_ms: 1800000`.
 3. Tell the developer in one line which pages you're listening on, and that they can ⌥-click an
    element to send a tweak.
@@ -1107,37 +1107,37 @@ contains a single quote, pass `-` and give the text on stdin.
 Each Monitor line starts with `tweak <n>`. Handle one tweak at a time, lowest number first.
 
 - **`tweak <n> new: …`**
-  1. If other new tweaks are waiting, run `tweak queue <their numbers>` first.
-  2. `tweak work <n>`. This prints the brief and shows the developer you're on it.
+  1. If other new tweaks are waiting, run `niptuck queue <their numbers>` first.
+  2. `niptuck work <n>`. This prints the brief and shows the developer you're on it.
   3. Optional: if the change isn't obvious from the request, post a short plan naming the file with
-     `tweak plan <n> '…'`.
+     `niptuck plan <n> '…'`.
   4. Make the change. If the brief has a notice that an earlier session already changed files, check
      those files first and finish the work rather than starting over. Exact source locations, when the
      brief has them, are where to start. Otherwise
      search the project for the brief's search clues. View the screenshot when the request is about
      how something looks.
   5. Finish with exactly one of:
-     - `tweak done <n> '<one sentence: what you changed>'`. The page reloads by itself.
-     - `tweak ask <n> '<question>'`, when the request is ambiguous. Then move on to the next tweak;
+     - `niptuck done <n> '<one sentence: what you changed>'`. The page reloads by itself.
+     - `niptuck ask <n> '<question>'`, when the request is ambiguous. Then move on to the next tweak;
        the answer comes back as a `reply` event.
-     - `tweak decline <n> '<reason>'`, when it can't or shouldn't be done in this project (for
+     - `niptuck decline <n> '<reason>'`, when it can't or shouldn't be done in this project (for
        example, the text comes from a CMS). Never report a declined tweak as done.
-- **`tweak <n> reply: …`**: the developer answered. Run `tweak work <n>` again (the brief now
+- **`tweak <n> reply: …`**: the developer answered. Run `niptuck work <n>` again (the brief now
   includes the conversation) and carry on from step 3.
 - **`tweak <n> undo-conflict: …`**: the developer clicked Undo, but later edits get in the way.
-  Run `tweak undo <n>` (not `tweak work`) to see the change, then reverse all of it by hand with your
+  Run `niptuck undo <n>` (not `niptuck work`) to see the change, then reverse all of it by hand with your
   edit tools, keeping the later edits. Finish with exactly one of:
-  - `tweak undone <n> '<what you did>'`. The page reloads by itself.
-  - `tweak decline <n> '<reason>'`, when the change shouldn't be undone (for example, later work
+  - `niptuck undone <n> '<what you did>'`. The page reloads by itself.
+  - `niptuck decline <n> '<reason>'`, when the change shouldn't be undone (for example, later work
     depends on it). The change stays, and the developer sees the reason.
 - **`tweak <n> again: …`**: a repeat of an event you may not have received. If you're already
   handling tweak `<n>`, ignore it. Otherwise treat it as the event it repeats.
 - **`claim released: …`**: say so in one line. The watcher stops by itself.
-- **`bridge updated: …`**: a newer Tweak took over and this session's plugin is too old for it. Tell
-  the developer in one line to run `/reload-plugins`, then `/tweak` again. The watcher stops by
+- **`bridge updated: …`**: a newer Niptuck took over and this session's plugin is too old for it. Tell
+  the developer in one line to run `/reload-plugins`, then `/niptuck` again. The watcher stops by
   itself.
 - **`tweak <n> withdrawn`**: the developer took the tweak back. If you're working on it, stop and run
-  `tweak decline <n> 'withdrawn'`; any edits stay undoable. If you haven't started it, drop it.
+  `niptuck decline <n> 'withdrawn'`; any edits stay undoable. If you haven't started it, drop it.
 - **`claim restored: …`**: carry on without comment.
 - **`extension connected`**: say in one line that Chrome is connected and they can ⌥-click an
   element to send a tweak.
@@ -1148,21 +1148,21 @@ Each Monitor line starts with `tweak <n>`. Handle one tweak at a time, lowest nu
 
 If a tweak arrives while you're doing other work, finish the current step, handle the tweak, then
 go back to what you were doing. If the work can't be paused (tests running, a change half made
-across files), run `tweak queue <n>` and pick the tweak up as soon as that work ends. Keep each
+across files), run `niptuck queue <n>` and pick the tweak up as soon as that work ends. Keep each
 tweak's edits separate from other work.
 
 ## Staying on
 
-When the Monitor reports `[Monitor expired`, or a `tweak` command warns `no watcher running`, start
+When the Monitor reports `[Monitor expired`, or a `niptuck` command warns `no watcher running`, start
 the Monitor again with the same arguments, without comment. If it ends any other way (not after
 `claim released` or `bridge updated`), start it again once. If it ends again within a minute, tell
-the developer in one line with the error and stop restarting it. If `tweak watch` or another
+the developer in one line with the error and stop restarting it. If `niptuck watch` or another
 command says the bridge can't be started, tell the developer in one line with its reason and stop
 restarting the Monitor.
 
 ## Stopping
 
-When the developer says to stop, run `tweak release`. The watcher exits once nothing is claimed.
+When the developer says to stop, run `niptuck release`. The watcher exits once nothing is claimed.
 Don't stop the Monitor yourself.
 
 ## Rules
@@ -1198,7 +1198,7 @@ written is open.
 ### Toolbar button
 
 - Click toggles pick mode (same as ⌥⇧C) on a claimed page. On an unclaimed page there's nothing to
-  pick, so it opens the side panel, with the `/tweak <origin>` command to copy. (`sidePanel.open`
+  pick, so it opens the side panel, with the `/niptuck <origin>` command to copy. (`sidePanel.open`
   is called first in the handler, while the gesture lasts.) The worker decides from what it already
   knows, with no await: a claimed page whose scripts aren't running yet (where only the click's
   `activeTab` reaches) gets them injected at once, then picks. While the bridge is down, it opens
@@ -1227,10 +1227,10 @@ active tab: everything in it is about the tab in front.
 - show or hide pins, a switch for the front tab's site while a claim covers it
 - the tweaks whose pin has no element on the page, each with **Show**, which opens its card
 - resolved tweaks, newest first, with what each changed, Undo (or where its undo stands, with the
-  `/tweak <origin>` command to copy while it waits for a session) and how long it's kept; only the
+  `/niptuck <origin>` command to copy while it waits for a session) and how long it's kept; only the
   front tab's site's. Without site access to read its URL it lists none, and says it needs access
-- claim status, with the `/tweak` command to copy: "No session claims this page" with
-  `/tweak <origin>` on an unclaimed one, once the panel can read the tab's URL (site access, or the
+- claim status, with the `/niptuck` command to copy: "No session claims this page" with
+  `/niptuck <origin>` on an unclaimed one, once the panel can read the tab's URL (site access, or the
   toolbar click's `activeTab`)
 - the per-site reload setting
 - connection status, "updated to X.Y.Z" after a self-update, and the "loaded from another folder"
@@ -1253,7 +1253,7 @@ while any of these is true:
 
 How "hasn't already" is detected (decided in
 [Extension architecture](https://github.com/joelmoss/niptuck/issues/12)): a hot update usually lands
-before `tweak done` arrives, so the content script records update signals from the moment the tweak
+before `niptuck done` arrives, so the content script records update signals from the moment the tweak
 enters `working`:
 
 - a full reload (the open card is kept in `chrome.storage.session`, so it notices)
@@ -1282,21 +1282,21 @@ why the hook records and git only checks is in
 
 ### Capture
 
-- At most one tweak per session is **capturing**. `tweak work <n>` makes it tweak *n*, ending any
-  other first. Capture ends at `tweak done`, `ask` or `decline` of the capturing tweak (it is
+- At most one tweak per session is **capturing**. `niptuck work <n>` makes it tweak *n*, ending any
+  other first. Capture ends at `niptuck done`, `ask` or `decline` of the capturing tweak (it is
   `working`, which `queue` can't leave, so `queue`, like declining another tweak while you work,
   leaves it running), at a `release` that covers its page or leaves the session no claim (releasing
   another page's claim leaves it capturing, since Claude can still edit it), when the session
-  ends (exit or `/clear`, through `tweak hook session-end`), and when its claim lapses (the backstop
+  ends (exit or `/clear`, through `niptuck hook session-end`), and when its claim lapses (the backstop
   for a session that dies without its hook). Capture is kept in SQLite, so it survives a bridge restart.
-  `tweak work` switches capture all or nothing: if the previous capture can't end, the work is
-  refused (`run tweak work <n> again`) and nothing changes, so a tweak's edits never land in
+  `niptuck work` switches capture all or nothing: if the previous capture can't end, the work is
+  refused (`run niptuck work <n> again`) and nothing changes, so a tweak's edits never land in
   another's change. Git (the snapshot and the check) runs before the bridge takes its capture lock,
   so the hook's post never waits on it.
 - While a tweak is capturing, the bridge keeps a marker file at
   `~/.local/state/niptuck/capturing/<session-id>` (any character other than a letter, digit,
   `-` or `_` written as `%XX`, so an ID can only name a file there).
-- **The edit hook** (`tweak hook pre-edit`, a `PreToolUse` hook on `^(Edit|Write|NotebookEdit)$`)
+- **The edit hook** (`niptuck hook pre-edit`, a `PreToolUse` hook on `^(Edit|Write|NotebookEdit)$`)
   reads `session_id` from its input. With no marker it exits at once, without contacting the bridge.
   With one, it posts the file's path to `POST /edits/before`, and the bridge saves the file's
   current contents as the **before copy**, the first time each file is touched in this tweak only (a
@@ -1316,7 +1316,7 @@ why the hook records and git only checks is in
   5,000-file repo). When capture ends it compares that tree with the files on disk. Files that changed
   without passing through the hook (shell edits, or your own) are stored as **unrecorded files**.
   Undo never touches them. Outside a git repo the check is skipped. The check covers the whole repo
-  holding the session folder, and each round's `tweak work` takes a new tree, so your own edits
+  holding the session folder, and each round's `niptuck work` takes a new tree, so your own edits
   between a question and its reply aren't counted; the unrecorded files add up across rounds.
   Each before copy is also checked against the snapshot of the round it was recorded in, hashed
   through the repo's own filters (so a CRLF file stored as LF matches): a file
@@ -1325,7 +1325,7 @@ why the hook records and git only checks is in
 - The change on a tweak's events says whether the git check ran when capture last ended
   (`checked`): with nothing recorded and nothing unrecorded, that's "No files changed"; without
   it, "No edits recorded".
-- A reply followed by `tweak work` again extends the same change: the first before copies are kept,
+- A reply followed by `niptuck work` again extends the same change: the first before copies are kept,
   and the after contents are read again at the next end. A tweak has one change, however many rounds
   it takes. A tweak declined after partial edits keeps them as an undoable change.
 
@@ -1339,11 +1339,11 @@ before writing any:
 - **Already back to before**: nothing to do.
 - **Edited since**: a three-way merge in Go (base: after; one side: the file now; the other: before)
   reverses the change around the later edits. A clean merge counts as clean. The merge is
-  `internal/merge`, a small diff3 over lines written for Tweak: lines keep their endings (CRLF, a
+  `internal/merge`, a small diff3 over lines written for Niptuck: lines keep their endings (CRLF, a
   last line with no newline), and changes on both sides that overlap or touch conflict unless
   they're the same. (Chosen over a library: the maintained candidate, `epiclabs-io/diff3`, has no
   tagged release and its reader drops line endings, so it would mean a pseudo-version dependency, a
-  third-party notice and our own line handling anyway; `tweak undo` needs a unified diff from the same
+  third-party notice and our own line handling anyway; `niptuck undo` needs a unified diff from the same
   line diff.)
 - **Conflicting merge, or the file deleted or recreated since, edited since Claude created it, or now
   binary or over 2 MB**: the file conflicts.
@@ -1351,17 +1351,17 @@ before writing any:
 If every file is clean, the bridge writes them all (each file's old contents are moved aside first, so
 if a write fails the files already written are put back by renames, and the card says so; a file
 that is now a symlink, or has one on its path, conflicts), the change becomes `undone`, an `undo` entry from you goes in the
-conversation, and the page reloads as after a change (on the `tweak-undone` event, which `tweak undone`
+conversation, and the page reloads as after a change (on the `tweak-undone` event, which `niptuck undone`
 logs too). If any file conflicts, nothing
 is written and the change becomes `undo-requested`. It goes to the session that now claims the
 tweak's page as `tweak <n> undo-conflict: 2 of 3 files need resolving`, and the tweak passes to that
-session. Claude reverses it by hand (`tweak undo`, then `tweak undone` or `tweak decline`; see the
+session. Claude reverses it by hand (`niptuck undo`, then `niptuck undone` or `niptuck decline`; see the
 skill). If no session claims the page, the request waits, and the card says "Needs a session to
-resolve: run `/tweak <origin>`"; it is delivered as soon as a claim covers the page, and goes back to
+resolve: run `/niptuck <origin>`"; it is delivered as soon as a claim covers the page, and goes back to
 waiting if that session releases the page first. Undo work is never captured: the bridge's writes
 don't pass the edit hook, and the card's Undo is refused while a capturing tweak has recorded one
 of its files ("Claude is still working on tweak 13, which changed app.css: undo this once tweak 13 is
-finished"); `tweak undo` starts no capture, and it is refused (`still-capturing`) while the session
+finished"); `niptuck undo` starts no capture, and it is refused (`still-capturing`) while the session
 is capturing another tweak. Either way, that tweak's change would record the reversal.
 
 ### On the card
@@ -1378,7 +1378,7 @@ shows depends on what was recorded:
 - **Some unrecorded**: **Undo**, which says it reverts only the recorded files.
 - **Nothing recorded, but the git check found changes, or there's no repo to check**: **Ask Claude
   to undo**, which goes to the session as an undo conflict
-  (`tweak 12 undo-conflict: no edits recorded, undo by hand`). `tweak undo` then prints Claude's
+  (`tweak 12 undo-conflict: no edits recorded, undo by hand`). `niptuck undo` then prints Claude's
   summary and the unrecorded files, and a declined undo leaves the change `nothing-recorded`.
 - **Nothing changed**: no Undo.
 - While `undo-requested`: "Undo needs Claude: 1 of 2 files changed since" (or "no edits were
@@ -1477,7 +1477,7 @@ selection of that text inside the element `in`) or `{area}` (a box: `{x, y, widt
 CSS pixels, dragged; or `{around: [selectors], margin}`, the box around those elements). `brief`,
 optional, lists strings the brief must contain as written. `first`, optional, is `{click: selector}`: a page control clicked before the pick, such as the one that opens a dialog.
 Paths are project-relative.
-`edit` appears only on round-trip cases; its `text` is the picked element's text once the edit shows. Assertions are made against the **brief** that `tweak work`
+`edit` appears only on round-trip cases; its `text` is the picked element's text once the edit shows. Assertions are made against the **brief** that `niptuck work`
 prints, since that is what Claude reads, and it covers the bridge's path normalisation. The listed
 locations must be the first N under "Where to look", in order, matched on `` `file:line` `` and the
 role and `via` tokens. The listed clues must all be present. The rest of the brief's layout is
@@ -1487,7 +1487,7 @@ golden-tested in Go, not here.
 
 Puppeteer 25 (`enableExtensions`) from plain `node --test`, one test file per fixture in `test/e2e/` (split into `<fixture>-<topic>.test.js` files when long, since files run in parallel and a file's describes in series).
 A test can stop the development bridge mid-test (`bridge.shutdown()` keeps its state folder) and
-start it again with the next `tweak claim`, as `static`'s bridge-down tests do.
+start it again with the next `niptuck claim`, as `static`'s bridge-down tests do.
 Files run concurrently (node's default), each with its own Chrome. For each fixture the runner:
 
 1. copies the fixture to a temporary folder (round trips edit files), with `node_modules` and
@@ -1528,11 +1528,11 @@ and a temporary `NIPTUCK_STATE_DIR` (the CLI enforces these for development buil
 reaches a live bridge). A **scripted stand-in for Claude**, a Node helper with a made-up
 `CLAUDE_CODE_SESSION_ID` and the fixture copy as its working folder:
 
-1. runs `tweak claim <url>`, then `tweak watch` as a child process, reading its lines;
-2. on `tweak <n> new`, runs `tweak work <n>` and checks the brief;
-3. runs `tweak hook pre-edit` with Claude-Code-shaped hook JSON on stdin, then applies the case's
+1. runs `niptuck claim <url>`, then `niptuck watch` as a child process, reading its lines;
+2. on `tweak <n> new`, runs `niptuck work <n>` and checks the brief;
+3. runs `niptuck hook pre-edit` with Claude-Code-shaped hook JSON on stdin, then applies the case's
    `edit`;
-4. runs `tweak done <n> "…"`.
+4. runs `niptuck done <n> "…"`.
 
 The test then asserts that the card shows Done, the page updates, Undo restores the file byte for
 byte and the page as it was, and the card shows the change undone. Auto-reload starts off for the
@@ -1566,9 +1566,9 @@ cache is under `plugins/niptuck/`; sources, tests and fixtures stay outside it, 
 small.
 
 ```
-.claude-plugin/marketplace.json     marketplace "codaset"; one entry, source ./plugins/niptuck
+.claude-plugin/marketplace.json     marketplace "niptuck"; one entry, source ./plugins/niptuck
 plugins/niptuck/
-  .claude-plugin/plugin.json        name "codaset", pinned version
+  .claude-plugin/plugin.json        name "niptuck", pinned version
   bin/niptuck                         launcher, POSIX sh
   bin/niptuck.cmd                     launcher, Windows (PowerShell)
   bin/checksums.txt                 SHA-256 of each release binary
@@ -1612,19 +1612,19 @@ bridge contract changes (see [Bridge contract](#bridge-contract)).
 release stamps `VERSION=X.Y.Z` into it, and `checksums.txt` sits beside it. On every run it:
 
 1. picks `<os>-<arch>` from `uname` (`darwin-arm64`, `darwin-amd64`, `linux-amd64`, `linux-arm64`);
-2. if `~/.local/state/niptuck/bin/X.Y.Z/tweak` exists (under `NIPTUCK_STATE_DIR` when that is set),
+2. if `~/.local/state/niptuck/bin/X.Y.Z/niptuck` exists (under `NIPTUCK_STATE_DIR` when that is set),
    `exec`s it with the same arguments;
 3. otherwise downloads the bare binary (no archive) from
-   `https://github.com/joelmoss/niptuck/releases/download/vX.Y.Z/tweak-<os>-<arch>` with `curl -fsSL`
+   `https://github.com/joelmoss/niptuck/releases/download/vX.Y.Z/niptuck-<os>-<arch>` with `curl -fsSL`
    (a 20-second connect timeout, so a hook can't hang) into
    a temporary file in that folder, checks its SHA-256 against `checksums.txt` (`shasum -a 256` or
    `sha256sum`), makes it executable and renames it into place, then `exec`s it. The rename is atomic,
    so two sessions fetching at once is safe.
 
 On failure it prints one line on stderr and exits 1:
-`couldn't download tweak X.Y.Z (<reason>): check your connection and run the command again`. A
+`couldn't download niptuck X.Y.Z (<reason>): check your connection and run the command again`. A
 checksum mismatch deletes the download and says so. `bin/niptuck.cmd` does the same on Windows with
-PowerShell (`Invoke-WebRequest`, `Get-FileHash`), for `windows-amd64`, keeping `bin\X.Y.Z\tweak.exe`.
+PowerShell (`Invoke-WebRequest`, `Get-FileHash`), for `windows-amd64`, keeping `bin\X.Y.Z\niptuck.exe`.
 Tests point both launchers at a local server with `NIPTUCK_TEST_DOWNLOAD_URL`, which replaces the
 release download URL and is for tests only. Until the first release there is no `bin/checksums.txt`,
 so only `NIPTUCK_BIN` runs work.
@@ -1637,10 +1637,10 @@ running bridge handing over to a newer one, are in
 ### Building
 
 Cross-compiled with `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X <version var>=X.Y.Z"` for
-the five targets, named `tweak-<os>-<arch>` (`.exe` on Windows). No signing: `curl` downloads carry no
+the five targets, named `niptuck-<os>-<arch>` (`.exe` on Windows). No signing: `curl` downloads carry no
 quarantine flag on macOS, and Go ad-hoc signs `darwin/arm64` binaries itself.
 
-### Working on Tweak itself
+### Working on Niptuck itself
 
 - `claude --plugin-dir plugins/niptuck` loads the plugin in place.
 - `NIPTUCK_BIN=<path to a local build>` makes the launcher run that binary and skip the download.
@@ -1651,7 +1651,7 @@ quarantine flag on macOS, and Go ad-hoc signs `darwin/arm64` binaries itself.
   state folder: database, screenshots, `bridge.json`, capture markers). When `NIPTUCK_BIN` is set, the
   CLI refuses to run on the default port or state folder, so a development build never reaches the
   live bridge or its sessions.
-- To use a local build as your own Tweak, in existing sessions and without environment variables,
+- To use a local build as your own Niptuck, in existing sessions and without environment variables,
   `make install` builds it stamped with the plugin's version into `bin/X.Y.Z/` in the live state
   folder (renamed into place, like the launcher's download), which the launcher runs instead of
   downloading, and sends the running bridge `POST /shutdown`; a watcher starts the new one after
@@ -1738,7 +1738,7 @@ Status after the build. Each item is done (with where), or left for the manual c
 - **Agentation.** Done: read for ideas only, no code copied.
 - **Proscenium and Rails reload.** Done: neither reloads the page (`research/dev-reload`), which is why
   [Reloading after a change](#reloading-after-a-change) has the extension reload it.
-- **A plain `/tweak`.** Done: the skill sets `name: tweak`, so `/tweak` and `/niptuck:niptuck` both work
+- **A plain `/niptuck`.** Done: the skill sets `name: niptuck`, so `/niptuck` and `/niptuck:niptuck` both work
   (`plugins/niptuck/skills/niptuck/SKILL.md`; `research/claude-plugins`). Left for #51: confirm on a real
   install.
 - **Vue 3, Svelte and React 19 metadata.** Done: the mappers run over metadata captured from real dev
@@ -1747,8 +1747,8 @@ Status after the build. Each item is done (with where), or left for the manual c
   the old one, so claims are released on `/clear` rather than re-keyed (see [Claims](#claims)). Left for
   #51: whether a skill's `allowed-tools` grant holds in a turn a Monitor event starts.
 - **The launcher.** Done: `bin/niptuck` is committed with its exec bit, and the skill starts the watcher
-  as `tweak watch`. Left for #51: that the exec bit survives Claude Code's copy into the plugin cache,
-  and that a Monitor finds `tweak` on `PATH`.
+  as `niptuck watch`. Left for #51: that the exec bit survives Claude Code's copy into the plugin cache,
+  and that a Monitor finds `niptuck` on `PATH`.
 - **`darwin/arm64` over `curl`.** Done: no quarantine flag, and Go ad-hoc signs it (see
   [Building](#building)).
 - **Extension self-update.** Done: `chrome.runtime.reload()` re-reads the unpacked files and clears

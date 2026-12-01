@@ -50,7 +50,7 @@ func (b *Bridge) pruneBinaries() {
 			os.RemoveAll(folder)
 			continue
 		}
-		downloads, _ := filepath.Glob(filepath.Join(folder, ".tweak.*.download"))
+		downloads, _ := filepath.Glob(filepath.Join(folder, ".niptuck.*.download"))
 		for _, d := range downloads {
 			if info, err := os.Stat(d); err == nil && time.Since(info.ModTime()) >= staleDownload {
 				os.Remove(d)

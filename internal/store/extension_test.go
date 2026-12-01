@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// When the extension was last connected, for tweak claim's warning, and the
+// When the extension was last connected, for niptuck claim's warning, and the
 // extension connecting, for the watchers (docs/design.md, "The extension
 // never connects").
 

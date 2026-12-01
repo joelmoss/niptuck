@@ -195,7 +195,7 @@ const (
 	lineAlready     = "already running"
 )
 
-// startBridge starts `tweak bridge` detached from this process and its
+// startBridge starts `niptuck bridge` detached from this process and its
 // session, with its output going to bridge.log, and waits for its first line:
 // the port it listens on, "already running" (another CLI won the race), or
 // the reason it couldn't start.
