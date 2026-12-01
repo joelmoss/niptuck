@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // The conversation's parts of the brief (docs/design.md, "The brief"): the

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/undone-request.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/undone-request.json",
   "title": "undone-request",
   "description": "POST /tweaks/:n/undone from the CLI: tweak undone, Claude's report that it reversed an undo-requested change by hand. Answered like a status change, with undo: undone.",
   "type": "object",

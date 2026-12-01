@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 
@@ -63,8 +63,8 @@ func TestAClaimWithNoExtensionEverConnectedSaysHowToInstallIt(t *testing.T) {
 // On macOS the folder picker hides dot-folders such as ~/.local.
 func TestTheInstallStepsSayHowToReachAHiddenFolder(t *testing.T) {
 	t.Parallel()
-	got := notInstalled("~/.local/state/codaset-tweak/extension")
-	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose ~/.local/state/codaset-tweak/extension (on macOS the file picker hides ~/.local: press ⌘⇧G and paste the path)"
+	got := notInstalled("~/.local/state/niptuck/extension")
+	want := "extension not connected: to install it, open chrome://extensions, turn on Developer mode, click Load unpacked and choose ~/.local/state/niptuck/extension (on macOS the file picker hides ~/.local: press ⌘⇧G and paste the path)"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
@@ -76,7 +76,7 @@ func TestAClaimSaysWhenTheExtensionWasLastSeen(t *testing.T) {
 	h.extensionConnects().leaves(h)
 	c.advance(2 * time.Hour)
 	w := claimWarnings(t, h)
-	want := "Chrome extension not connected (last seen 2 h ago): is Chrome open with Codaset Tweak enabled?"
+	want := "Chrome extension not connected (last seen 2 h ago): is Chrome open with Niptuck enabled?"
 	if len(w) != 1 || w[0] != want {
 		t.Fatalf("warnings = %q, want %q", w, want)
 	}
@@ -271,7 +271,7 @@ func TestAClaimWithoutSiteAccessSaysHowToAllowIt(t *testing.T) {
 	t.Parallel()
 	h, _ := downBridge(t)
 	s := h.extensionConnects(map[string]any{"version": embeddedVersion(t), "granted": false})
-	want := "site access not granted: open the Codaset Tweak side panel and click Allow access, or ⌥-click won't work"
+	want := "site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work"
 	if w := claimWarnings(t, h); len(w) != 1 || w[0] != want {
 		t.Fatalf("warnings = %q, want %q", w, want)
 	}

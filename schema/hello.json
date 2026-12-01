@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/hello.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/hello.json",
   "title": "hello",
   "description": "The first message the extension's service worker sends on the bridge WebSocket. The bridge accepts only its own protocol version.",
   "type": "object",

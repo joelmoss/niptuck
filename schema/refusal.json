@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/refusal.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/refusal.json",
   "title": "refusal",
   "description": "The bridge refusing a WebSocket message. The bridge closes the socket after a refusal of hello. message is shown to the user as-is.",
   "type": "object",

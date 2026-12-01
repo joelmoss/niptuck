@@ -80,11 +80,11 @@ jobs:
             os=${target%/*}; arch=${target#*/}
             ext=""; [ "$os" = windows ] && ext=.exe
             GOOS=$os GOARCH=$arch go build -trimpath \
-              -ldflags "-s -w -X github.com/codaset/tweak/internal/version.Version=$VERSION" \
-              -o "dist/tweak-$os-$arch$ext" ./cmd/tweak
+              -ldflags "-s -w -X github.com/joelmoss/niptuck/internal/version.Version=$VERSION" \
+              -o "dist/niptuck-$os-$arch$ext" ./cmd/niptuck
           done
           ls -l dist
-          dist/tweak-linux-amd64 version | grep -qx "binary $VERSION"
+          dist/niptuck-linux-amd64 version | grep -qx "binary $VERSION"
 
       - name: Write checksums.txt
         run: node scripts/release.js checksums dist
@@ -92,8 +92,8 @@ jobs:
       # Fails the release if a module's licence is missing or not allowlisted.
       - name: Write the Go licence notices
         run: |
-          go run ./scripts/notices -version "$VERSION" -o plugins/codaset/THIRD_PARTY_NOTICES_GO.md
-          cp plugins/codaset/THIRD_PARTY_NOTICES_GO.md dist/
+          go run ./scripts/notices -version "$VERSION" -o plugins/niptuck/THIRD_PARTY_NOTICES_GO.md
+          cp plugins/niptuck/THIRD_PARTY_NOTICES_GO.md dist/
 
       - name: Versions agree
         run: node scripts/check-consistency.js
@@ -102,11 +102,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins/codaset/.claude-plugin/plugin.json extension/manifest.json \
-            plugins/codaset/bin/tweak plugins/codaset/bin/tweak.cmd plugins/codaset/bin/checksums.txt \
-            plugins/codaset/THIRD_PARTY_NOTICES_GO.md
+          git add plugins/niptuck/.claude-plugin/plugin.json extension/manifest.json \
+            plugins/niptuck/bin/niptuck plugins/niptuck/bin/niptuck.cmd plugins/niptuck/bin/checksums.txt \
+            plugins/niptuck/THIRD_PARTY_NOTICES_GO.md
           git commit -m "Release v$VERSION"
-          git tag -a "v$VERSION" -m "Codaset Tweak v$VERSION"
+          git tag -a "v$VERSION" -m "Niptuck v$VERSION"
 
       - name: Main hasn't moved since CI
         run: |

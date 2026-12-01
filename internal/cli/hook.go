@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/codaset/tweak/internal/atomicfile"
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/config"
+	"github.com/joelmoss/niptuck/internal/atomicfile"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/config"
 )
 
 // The hooks Claude Code runs (docs/design.md, "Capture" and "Claims"):

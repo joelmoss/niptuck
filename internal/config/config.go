@@ -1,5 +1,5 @@
 // Package config resolves where the bridge listens and where state lives,
-// from TWEAK_PORT, TWEAK_STATE_DIR and TWEAK_BIN.
+// from NIPTUCK_PORT, NIPTUCK_STATE_DIR and NIPTUCK_BIN.
 package config
 
 import (
@@ -21,31 +21,31 @@ type Config struct {
 }
 
 // Resolve reads the environment through getenv. home is the user's home
-// folder. When TWEAK_BIN is set (a development build), the live bridge's port
+// folder. When NIPTUCK_BIN is set (a development build), the live bridge's port
 // and state folder are refused, even when set explicitly.
 func Resolve(getenv func(string) string, home string) (Config, error) {
 	c := Config{Port: DefaultPort, StateDir: DefaultStateDir(home)}
-	if p := getenv("TWEAK_PORT"); p != "" {
+	if p := getenv("NIPTUCK_PORT"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 1 || n > 65535 {
-			return c, fmt.Errorf("TWEAK_PORT=%s isn't a port: use a number from 1 to 65535", p)
+			return c, fmt.Errorf("NIPTUCK_PORT=%s isn't a port: use a number from 1 to 65535", p)
 		}
 		c.Port = n
 	}
-	if d := getenv("TWEAK_STATE_DIR"); d != "" {
+	if d := getenv("NIPTUCK_STATE_DIR"); d != "" {
 		// Absolute, so a bridge started detached in another folder finds it.
 		abs, err := filepath.Abs(d)
 		if err != nil {
-			return c, fmt.Errorf("TWEAK_STATE_DIR=%s: %v", d, err)
+			return c, fmt.Errorf("NIPTUCK_STATE_DIR=%s: %v", d, err)
 		}
 		c.StateDir = abs
 	}
-	if getenv("TWEAK_BIN") != "" {
+	if getenv("NIPTUCK_BIN") != "" {
 		if c.Port == DefaultPort {
-			return c, fmt.Errorf("TWEAK_BIN is set, so this is a development build: set TWEAK_PORT to a port other than %d", DefaultPort)
+			return c, fmt.Errorf("NIPTUCK_BIN is set, so this is a development build: set NIPTUCK_PORT to a port other than %d", DefaultPort)
 		}
 		if sameFolder(c.StateDir, DefaultStateDir(home)) {
-			return c, fmt.Errorf("TWEAK_BIN is set, so this is a development build: set TWEAK_STATE_DIR to a folder other than %s", c.StateDir)
+			return c, fmt.Errorf("NIPTUCK_BIN is set, so this is a development build: set NIPTUCK_STATE_DIR to a folder other than %s", c.StateDir)
 		}
 	}
 	return c, nil
@@ -79,7 +79,7 @@ func Canonical(path string) string {
 
 // DefaultStateDir is the live state folder.
 func DefaultStateDir(home string) string {
-	return filepath.Join(home, ".local", "state", "codaset-tweak")
+	return filepath.Join(home, ".local", "state", "niptuck")
 }
 
 // BridgeFile is bridge.json: the running bridge's port, PID and version.

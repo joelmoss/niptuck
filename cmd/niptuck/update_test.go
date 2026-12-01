@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 
@@ -57,13 +57,13 @@ func TestClaimRelaysTheAnotherFolderWarning(t *testing.T) {
 	s := newSandbox(t)
 	s.installed = true
 	r := claimAfterHello(t, s)
-	want := "Chrome has Codaset Tweak 0.0.1 loaded from another folder: remove it in chrome://extensions and load " + filepath.Join(s.state, "extension")
+	want := "Chrome has Niptuck 0.0.1 loaded from another folder: remove it in chrome://extensions and load " + filepath.Join(s.state, "extension")
 	if !strings.Contains(r.stdout, want) {
 		t.Fatalf("stdout = %q, want %q", r.stdout, want)
 	}
 }
 
-// A development bridge (TWEAK_BIN) never asks the extension to update, so it
+// A development bridge (NIPTUCK_BIN) never asks the extension to update, so it
 // has nothing to warn about.
 func TestADevelopmentClaimGivesNoFolderWarning(t *testing.T) {
 	t.Parallel()

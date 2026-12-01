@@ -23,7 +23,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // Notice and End mark off what came from the page from the developer's

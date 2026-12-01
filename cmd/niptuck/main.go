@@ -1,4 +1,4 @@
-// Command tweak is the Codaset Tweak binary: the bridge, the CLI the /tweak
+// Command tweak is the Niptuck binary: the bridge, the CLI the /tweak
 // skill runs, and the plugin's hooks.
 package main
 
@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/codaset/tweak/internal/cli"
+	"github.com/joelmoss/niptuck/internal/cli"
 )
 
 func main() {

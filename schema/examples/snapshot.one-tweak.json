@@ -2,7 +2,7 @@
   "type": "snapshot",
   "seq": 9,
   "version": "1.4.0",
-  "folder": "~/.local/state/codaset-tweak/extension",
+  "folder": "~/.local/state/niptuck/extension",
   "claims": [
     {
       "id": 1,

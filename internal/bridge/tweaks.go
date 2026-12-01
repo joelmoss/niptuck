@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/brief"
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/brief"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // Tweaks over HTTP, for the CLI: the inbox the watcher long-polls, the brief

@@ -17,25 +17,25 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/codaset/tweak/internal/atomicfile"
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/atomicfile"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 
 // Options configure a bridge.
 type Options struct {
 	Config  config.Config // Port 0 takes a free port (tests)
-	Version string        // the Tweak version, for bridge.json and x-tweak-version
+	Version string        // the Tweak version, for bridge.json and x-niptuck-version
 	// IdleTimeout is how long the bridge stays up with no claims and no
 	// browser connected (30 minutes when zero); IdleCheck is how often it looks.
 	IdleTimeout, IdleCheck time.Duration
 	// SocketIdle is how long an extension socket may stay silent before the
 	// bridge drops it (60 seconds when zero: three missed keepalives).
 	SocketIdle time.Duration
-	// Development is a TWEAK_BIN build: its hello reply carries no version,
+	// Development is a NIPTUCK_BIN build: its hello reply carries no version,
 	// so the extension never updates itself from it.
 	Development bool
 	// InboxWait is how long GET /inbox holds a long-poll with nothing to
@@ -234,17 +234,17 @@ func Start(o Options) (*Bridge, error) {
 func whyNotListening(port int, err error) error {
 	client := &http.Client{Timeout: 5 * time.Second}
 	r, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/bridge", port), nil) // the winner may still be migrating
-	r.Header.Set("x-tweak", "1")
+	r.Header.Set("x-niptuck", "1")
 	if resp, herr := client.Do(r); herr == nil {
 		resp.Body.Close()
-		if resp.Header.Get("x-tweak-version") != "" {
+		if resp.Header.Get("x-niptuck-version") != "" {
 			return ErrAlreadyRunning
 		}
-		return fmt.Errorf("port %d is in use by another program: set TWEAK_PORT", port)
+		return fmt.Errorf("port %d is in use by another program: set NIPTUCK_PORT", port)
 	}
 	if c, derr := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), time.Second); derr == nil {
 		c.Close()
-		return fmt.Errorf("port %d is in use by another program: set TWEAK_PORT", port)
+		return fmt.Errorf("port %d is in use by another program: set NIPTUCK_PORT", port)
 	}
 	return fmt.Errorf("can't listen on 127.0.0.1:%d: %v", port, err)
 }

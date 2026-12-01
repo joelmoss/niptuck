@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // A stand-in bridge that answers GET /inbox from a script, and a log of what
@@ -238,9 +238,9 @@ func TestWatchStartsTheBridgeAfterTenSecondsWithoutAnAnswer(t *testing.T) {
 
 // A bridge that can't be started ends the watcher with the one line saying why.
 func TestWatchExitsWhenTheBridgeCantBeStarted(t *testing.T) {
-	d := &downBridge{startErr: errors.New("port 47391 is in use by another program: set TWEAK_PORT")}
+	d := &downBridge{startErr: errors.New("port 47391 is in use by another program: set NIPTUCK_PORT")}
 	err := d.watch(t)
-	if err == nil || err.Error() != "port 47391 is in use by another program: set TWEAK_PORT" {
+	if err == nil || err.Error() != "port 47391 is in use by another program: set NIPTUCK_PORT" {
 		t.Fatalf("err = %v", err)
 	}
 	if fmt.Sprint(d.started) != fmt.Sprint([]time.Duration{10 * time.Second}) {

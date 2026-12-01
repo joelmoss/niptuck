@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/codaset/tweak/internal/allowrule"
+	"github.com/joelmoss/niptuck/internal/allowrule"
 )
 
 type claimOut struct {

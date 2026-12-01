@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/config"
+	"github.com/joelmoss/niptuck/internal/config"
 )
 
 func binFolders(t *testing.T, state string) []string {

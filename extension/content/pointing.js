@@ -9,7 +9,7 @@
 // viewport CSS pixels, for the screenshot's outlines. The geometry and the
 // text cuts are pure, and tested in node.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
   const { cut, clamp } = ns.util;
 

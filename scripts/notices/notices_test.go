@@ -64,7 +64,7 @@ func TestNoticesCoverEveryModuleCompiledForAnyTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(notices, "Codaset Tweak 1.4.0") {
+	if !strings.Contains(notices, "Niptuck 1.4.0") {
 		t.Errorf("notices don't name the release:\n%s", notices[:200])
 	}
 	if strings.Contains(notices, "example.com/app") {

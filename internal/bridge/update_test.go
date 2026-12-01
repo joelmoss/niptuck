@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/extfolder"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/extfolder"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // The extension's self-update, the bridge's half (docs/design.md, "The

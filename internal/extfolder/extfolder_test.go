@@ -9,7 +9,7 @@ import (
 
 func extension(version, worker string) fstest.MapFS {
 	return fstest.MapFS{
-		"manifest.json":  {Data: []byte(`{"name": "Codaset Tweak", "version": "` + version + `"}`)},
+		"manifest.json":  {Data: []byte(`{"name": "Niptuck", "version": "` + version + `"}`)},
 		"worker.js":      {Data: []byte(worker)},
 		"lib/claims.js":  {Data: []byte("export {};")},
 		"panel/panel.js": {Data: []byte("// panel")},

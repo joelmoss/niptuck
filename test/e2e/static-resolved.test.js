@@ -149,7 +149,7 @@ describe("static, a resolved tweak's undo with no session", { skip: skipReason(f
 });
 
 // Retention (design.md § Storage): its bridge keeps a resolved tweak 1.5 s
-// instead of 7 days (TWEAK_TEST_KEEP_RESOLVED).
+// instead of 7 days (NIPTUCK_TEST_KEEP_RESOLVED).
 describe("static, resolved tweaks are deleted after they're kept", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture, { keepResolved: "1.5s" });
 

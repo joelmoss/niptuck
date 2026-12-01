@@ -121,13 +121,13 @@ test("in an @scope, :scope is the scope root: rules gathered from the captured s
   card.querySelectorAll = (s) => ({ ":scope > button": [child], "& > .x": [x] })[s] ?? [];
   card.contains = (n) => [child, deeper, x].includes(n);
 
-  const page = { codasetTweak: { ready: false, teardowns: [] } };
+  const page = { niptuck: { ready: false, teardowns: [] } };
   Object.assign(page, {
     globalThis: page, CSSScopeRule, CSSSupportsRule: class {}, CSSContainerRule: class {},
     document: { styleSheets: [sheet], adoptedStyleSheets: [] }, matchMedia: () => ({ matches: true }),
   });
   runScripts(["context.js"], page);
-  const selectors = (el) => page.codasetTweak.context.rules(el).map((r) => r.selector);
+  const selectors = (el) => page.niptuck.context.rules(el).map((r) => r.selector);
   assert.deepEqual(JSON.parse(JSON.stringify({
     child: selectors(child), deeper: selectors(deeper), root: selectors(card), amp: selectors(x), outside: selectors(outside),
   })), {

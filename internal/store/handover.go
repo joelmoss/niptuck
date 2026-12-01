@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/pattern"
 )
 
 // Claims when sessions end, lapse or come back (docs/design.md, "Claims"

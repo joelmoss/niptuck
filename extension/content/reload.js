@@ -11,7 +11,7 @@
 // "Change saved · Reload" with the reason, and the reload happens by itself
 // once nothing holds it.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const WAIT_MS = 1000; // after done, for a hot update to land

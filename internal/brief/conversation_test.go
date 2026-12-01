@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 func asked(entries ...store.Entry) store.Tweak {

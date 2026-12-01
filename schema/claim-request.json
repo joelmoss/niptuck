@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/claim-request.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/claim-request.json",
   "title": "claim-request",
-  "description": "POST /claims: claim the pages matching a Chrome match pattern for the session in x-tweak-session. A bare origin means the whole site.",
+  "description": "POST /claims: claim the pages matching a Chrome match pattern for the session in x-niptuck-session. A bare origin means the whole site.",
   "type": "object",
   "properties": {
     "pattern": {

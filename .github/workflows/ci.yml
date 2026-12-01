@@ -49,7 +49,7 @@ jobs:
             os=${target%/*}; arch=${target#*/}
             ext=""; [ "$os" = windows ] && ext=.exe
             GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w" \
-              -o "dist/tweak-$os-$arch$ext" ./cmd/tweak
+              -o "dist/niptuck-$os-$arch$ext" ./cmd/niptuck
           done
           ls -l dist
       # The release's licence check, so a new dependency's licence fails here
@@ -124,10 +124,10 @@ jobs:
       - name: Versions agree
         run: node scripts/check-consistency.js
       - name: Launcher is executable
-        run: test -x plugins/codaset/bin/tweak
+        run: test -x plugins/niptuck/bin/niptuck
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.332
       - name: Validate the plugin and marketplace
         run: |
-          claude plugin validate plugins/codaset
+          claude plugin validate plugins/niptuck
           claude plugin validate .

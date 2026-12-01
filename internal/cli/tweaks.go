@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // The commands Claude runs on tweaks: watch (the Monitor command), work,
@@ -60,7 +60,7 @@ func watch(c *context, args []string) error {
 	first, attempt := true, 0
 	var printed time.Time // when the last line went out
 	var down time.Time    // since when no bridge has answered; zero while one does
-	startAfter := c.knob("TWEAK_TEST_WATCH_START_AFTER", watchStartAfter)
+	startAfter := c.knob("NIPTUCK_TEST_WATCH_START_AFTER", watchStartAfter)
 	retry := func() {
 		d := watchBackoff[min(attempt, len(watchBackoff)-1)]
 		attempt++

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // Handing over to a newer bridge (docs/design.md, "Installation and
@@ -55,7 +55,7 @@ func (c *context) handover(old *client, info bridge.Info) (*client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("couldn't start bridge %s (%v)", version.Version, err)
 	}
-	cl, newErr := c.startedFrom(exe, c.knob("TWEAK_TEST_HANDOVER_START", handoverStart), false)
+	cl, newErr := c.startedFrom(exe, c.knob("NIPTUCK_TEST_HANDOVER_START", handoverStart), false)
 	if newErr == nil {
 		return cl, nil
 	}
@@ -73,7 +73,7 @@ func (c *context) handover(old *client, info bridge.Info) (*client, error) {
 // meanwhile is another command's handover having won: it returns a client
 // for it.
 func (c *context) awaitFreePort(port, pid int) *client {
-	deadline := time.Now().Add(c.knob("TWEAK_TEST_HANDOVER_STOP", handoverStop))
+	deadline := time.Now().Add(c.knob("NIPTUCK_TEST_HANDOVER_STOP", handoverStop))
 	for {
 		if portFree(port) {
 			return nil

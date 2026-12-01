@@ -18,7 +18,7 @@
 // (until its comments change), and each sheet's text, source map and rule
 // preludes (per sheet object, so a replaced sheet is read again).
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const TIMEOUT = 300;

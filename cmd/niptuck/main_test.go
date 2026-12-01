@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // tweak version names the bridge only when one is running, and never
@@ -42,7 +42,7 @@ func TestReleaseVersionIsSetWithLdflags(t *testing.T) {
 	}
 	bin := filepath.Join(t.TempDir(), "tweak")
 	build := exec.Command("go", "build", "-trimpath",
-		"-ldflags", "-X github.com/codaset/tweak/internal/version.Version=1.2.3",
+		"-ldflags", "-X github.com/joelmoss/niptuck/internal/version.Version=1.2.3",
 		"-o", bin, ".")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)

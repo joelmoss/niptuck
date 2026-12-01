@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/pattern"
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // Undo capture (docs/design.md, "Capture"): tweak work starts it for the

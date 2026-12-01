@@ -46,10 +46,10 @@ func release(t *testing.T, name string) string {
 		for name, broken := range builds {
 			wg.Go(func() {
 				v, _, _ := strings.Cut(name, "-")
-				// testBuild: these builds read the TWEAK_TEST_* knobs without TWEAK_BIN.
-				flags := "-X github.com/codaset/tweak/internal/version.Version=" + v + " -X github.com/codaset/tweak/internal/cli.testBuild=1"
+				// testBuild: these builds read the NIPTUCK_TEST_* knobs without NIPTUCK_BIN.
+				flags := "-X github.com/joelmoss/niptuck/internal/version.Version=" + v + " -X github.com/joelmoss/niptuck/internal/cli.testBuild=1"
 				if broken != "" {
-					flags += " -X github.com/codaset/tweak/internal/cli.testBridge=" + broken
+					flags += " -X github.com/joelmoss/niptuck/internal/cli.testBridge=" + broken
 				}
 				bin := filepath.Join(filepath.Dir(tweakBin), "release-"+name, "tweak")
 				out, err := exec.Command("go", "build", "-ldflags", flags, "-o", bin, ".").CombinedOutput()
@@ -89,7 +89,7 @@ func (s *sandbox) install(name string) string {
 	return dest
 }
 
-// releaseSandbox runs installed release builds, without TWEAK_BIN.
+// releaseSandbox runs installed release builds, without NIPTUCK_BIN.
 func releaseSandbox(t *testing.T) *sandbox {
 	s := newSandbox(t)
 	s.installed = true
@@ -163,12 +163,12 @@ func TestANewerCommandHandsOverFromAnOlderBridge(t *testing.T) {
 // An old bridge slow to leave (an extension socket that doesn't answer its
 // close, a watcher's long-poll) is waited out: the new bridge takes over,
 // and the old watcher carries on against it. The wait is 5 seconds; here 1
-// (TWEAK_TEST_HANDOVER_STOP), shorter than the socket's 5 s close.
+// (NIPTUCK_TEST_HANDOVER_STOP), shorter than the socket's 5 s close.
 func TestAHandoverWaitsOutASlowOldBridge(t *testing.T) {
 	t.Parallel()
 	s := releaseSandbox(t)
 	const stop = time.Second
-	s.extra = append(s.extra, "TWEAK_TEST_HANDOVER_STOP="+stop.String())
+	s.extra = append(s.extra, "NIPTUCK_TEST_HANDOVER_STOP="+stop.String())
 	ernie := s.folder("ernie")
 	s.bin = s.install(oldVersion)
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost")
@@ -207,7 +207,7 @@ func TestSIGTERMEndsABridgeAlreadyShuttingDown(t *testing.T) {
 	stale := s.extension() // never answers the bridge's close
 	defer stale.c.CloseNow()
 	r, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/shutdown", s.port), nil)
-	r.Header.Set("x-tweak", "1")
+	r.Header.Set("x-niptuck", "1")
 	if resp, err := http.DefaultClient.Do(r); err == nil {
 		resp.Body.Close()
 	}
@@ -227,7 +227,7 @@ func TestSIGTERMEndsABridgeAlreadyShuttingDown(t *testing.T) {
 }
 
 // A new bridge that can't start (it exits at once, or doesn't answer
-// within 5 seconds, here 1: TWEAK_TEST_HANDOVER_START) is rolled back: the
+// within 5 seconds, here 1: NIPTUCK_TEST_HANDOVER_START) is rolled back: the
 // previous version starts again, the command says so and carries on against
 // it, and the next command tries again.
 func TestAHandoverThatFailsKeepsTheOldBridge(t *testing.T) {
@@ -238,7 +238,7 @@ func TestAHandoverThatFailsKeepsTheOldBridge(t *testing.T) {
 	} {
 		t.Run(c.build, func(t *testing.T) {
 			s := releaseSandbox(t)
-			s.extra = append(s.extra, "TWEAK_TEST_HANDOVER_START=1s")
+			s.extra = append(s.extra, "NIPTUCK_TEST_HANDOVER_START=1s")
 			ernie := s.folder("ernie")
 			s.bin = s.install(oldVersion)
 			s.tweak("s1", ernie, "claim", "https://ernie.localhost")

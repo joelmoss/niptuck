@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/error.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/error.json",
   "title": "error",
   "description": "Every refusal from the bridge's HTTP API. message is one line for the CLI to print as-is.",
   "type": "object",

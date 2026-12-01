@@ -145,7 +145,7 @@ function page({ onReload } = {}) {
     querySelectorAll: () => [],
   };
   const context = {
-    codasetTweak: ns,
+    niptuck: ns,
     document,
     location: {
       origin: "http://localhost:3000",

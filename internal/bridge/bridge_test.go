@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -70,8 +70,8 @@ func (h *harness) do(r req) (*http.Response, []byte) {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	hr.Header.Set("x-tweak", "1")
-	hr.Header.Set("x-tweak-protocol", fmt.Sprint(version.Protocol))
+	hr.Header.Set("x-niptuck", "1")
+	hr.Header.Set("x-niptuck-protocol", fmt.Sprint(version.Protocol))
 	for k, v := range r.header {
 		if v == "" {
 			hr.Header.Del(k)
@@ -96,7 +96,7 @@ func as(session string, r req) req {
 	if r.header == nil {
 		r.header = map[string]string{}
 	}
-	r.header["x-tweak-session"] = session
+	r.header["x-niptuck-session"] = session
 	return r
 }
 
@@ -186,8 +186,8 @@ func TestBridgeInfo(t *testing.T) {
 		t.Fatalf("%d %s", resp.StatusCode, body)
 	}
 	conforms(t, "bridge-info", body)
-	if resp.Header.Get("x-tweak-version") != "1.2.3" {
-		t.Fatalf("x-tweak-version %q", resp.Header.Get("x-tweak-version"))
+	if resp.Header.Get("x-niptuck-version") != "1.2.3" {
+		t.Fatalf("x-niptuck-version %q", resp.Header.Get("x-niptuck-version"))
 	}
 }
 
@@ -231,22 +231,22 @@ func TestSecurityRefusals(t *testing.T) {
 		{"null origin", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "null"}}},
 		{"another extension", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh"}}},
 		{"our ID with a suffix", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://" + tweak.ExtensionID + "x"}}},
-		{"no x-tweak header", req{method: "GET", path: "/claims", header: map[string]string{"x-tweak": ""}}},
-		{"wrong x-tweak header", req{method: "GET", path: "/claims", header: map[string]string{"x-tweak": "yes"}}},
+		{"no x-niptuck header", req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck": ""}}},
+		{"wrong x-niptuck header", req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck": "yes"}}},
 		{"preflight", req{method: "OPTIONS", path: "/claims", header: map[string]string{
-			"x-tweak": "", "Origin": "https://evil.example", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "x-tweak"}}},
+			"x-niptuck": "", "Origin": "https://evil.example", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "x-niptuck"}}},
 		{"rebinding host", req{method: "GET", path: "/claims", host: fmt.Sprintf("evil.example:%d", port)}},
 		{"host on another port", req{method: "GET", path: "/claims", host: fmt.Sprintf("127.0.0.1:%d", port+1)}},
 		{"host without a port", req{method: "GET", path: "/claims", host: "localhost"}},
 		{"bridge info with a web origin", req{method: "GET", path: "/bridge", header: map[string]string{"Origin": "https://evil.example"}}},
-		{"shutdown without x-tweak", req{method: "POST", path: "/shutdown", header: map[string]string{"x-tweak": ""}}},
+		{"shutdown without x-niptuck", req{method: "POST", path: "/shutdown", header: map[string]string{"x-niptuck": ""}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			resp, body := h.do(c.r)
 			refused(t, resp, body, 403, "forbidden")
-			if resp.Header.Get("x-tweak-version") != "1.2.3" {
-				t.Fatal("refusal without x-tweak-version")
+			if resp.Header.Get("x-niptuck-version") != "1.2.3" {
+				t.Fatal("refusal without x-niptuck-version")
 			}
 		})
 	}
@@ -275,7 +275,7 @@ func TestProtocolMismatchIsRefused(t *testing.T) {
 	t.Parallel()
 	h := start(t)
 	other := fmt.Sprint(version.Protocol + 1)
-	resp, body := h.do(req{method: "GET", path: "/claims", header: map[string]string{"x-tweak-protocol": other}})
+	resp, body := h.do(req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck-protocol": other}})
 	refused(t, resp, body, 400, "protocol")
 	var e struct{ Message string }
 	json.Unmarshal(body, &e)
@@ -284,11 +284,11 @@ func TestProtocolMismatchIsRefused(t *testing.T) {
 		t.Fatalf("message %q\nwant    %q", e.Message, want)
 	}
 
-	resp, body = h.do(req{method: "GET", path: "/claims", header: map[string]string{"x-tweak-protocol": ""}})
+	resp, body = h.do(req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck-protocol": ""}})
 	refused(t, resp, body, 400, "protocol")
 
 	// Finding and replacing a bridge works across protocols.
-	if resp, _ := h.do(req{method: "GET", path: "/bridge", header: map[string]string{"x-tweak-protocol": other}}); resp.StatusCode != 200 {
+	if resp, _ := h.do(req{method: "GET", path: "/bridge", header: map[string]string{"x-niptuck-protocol": other}}); resp.StatusCode != 200 {
 		t.Fatal("GET /bridge should answer any protocol")
 	}
 }
@@ -305,7 +305,7 @@ func TestAProtocolRefusalNamesTheSessionsClaims(t *testing.T) {
 	h.claim("s2", "https://other.localhost/*")
 
 	other := fmt.Sprint(version.Protocol + 1)
-	resp, body := h.do(as("s1", req{method: "GET", path: "/inbox", header: map[string]string{"x-tweak-protocol": other}}))
+	resp, body := h.do(as("s1", req{method: "GET", path: "/inbox", header: map[string]string{"x-niptuck-protocol": other}}))
 	refused(t, resp, body, 400, "protocol")
 	var e struct{ Patterns []string }
 	json.Unmarshal(body, &e)
@@ -522,7 +522,7 @@ func TestPortInUseByAnotherProgram(t *testing.T) {
 	}()
 	port := l.Addr().(*net.TCPAddr).Port
 	_, err = Start(Options{Config: config.Config{Port: port, StateDir: t.TempDir()}, Version: "1.2.3", Log: io.Discard})
-	want := fmt.Sprintf("port %d is in use by another program: set TWEAK_PORT", port)
+	want := fmt.Sprintf("port %d is in use by another program: set NIPTUCK_PORT", port)
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %q", err, want)
 	}

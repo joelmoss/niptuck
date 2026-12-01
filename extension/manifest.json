@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Codaset Tweak",
+  "name": "Niptuck",
   "version": "0.1.0",
   "description": "Point at any element on your dev server, describe a tweak, and the Claude Code session that claimed the page makes the change.",
   "minimum_chrome_version": "116",
@@ -8,7 +8,7 @@
   "permissions": ["activeTab", "alarms", "scripting", "sidePanel", "storage"],
   "optional_host_permissions": ["<all_urls>"],
   "background": { "service_worker": "worker.js", "type": "module" },
-  "action": { "default_title": "Codaset Tweak" },
+  "action": { "default_title": "Niptuck" },
   "side_panel": { "default_path": "panel/panel.html" },
   "commands": {
     "pick-mode": { "suggested_key": { "default": "Alt+Shift+C" }, "description": "Pick an element to tweak" },

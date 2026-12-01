@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/config"
+	"github.com/joelmoss/niptuck/internal/config"
 )
 
 // MaxText is the largest file recorded: anything bigger counts as unrecorded.

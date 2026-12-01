@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/codaset/tweak/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/pattern"
 )
 
 // Reversing a change (docs/design.md, "Reversing"). The bridge reads what

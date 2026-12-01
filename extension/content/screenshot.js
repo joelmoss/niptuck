@@ -6,7 +6,7 @@
 // cancel. A capture that fails or takes too long is no screenshot: the pick
 // goes on, and the brief says so.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   // Long enough for a capture queued behind another (two a second), short

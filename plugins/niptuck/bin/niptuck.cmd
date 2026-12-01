@@ -1,5 +1,5 @@
 @echo off
-rem Codaset Tweak launcher for Windows: the counterpart of bin/tweak (see
+rem Niptuck launcher for Windows: the counterpart of bin/niptuck (see
 rem docs/design.md, "The launcher"). It runs the tweak binary for this plugin
 rem version, downloading it from the GitHub Release on first run with the
 rem PowerShell at the end of this file. The release workflow stamps VERSION.
@@ -9,30 +9,30 @@ setlocal
 set "VERSION=0.1.0"
 
 rem Working on Tweak itself: run a local build and skip any download.
-if defined TWEAK_BIN goto local
+if defined NIPTUCK_BIN goto local
 
-rem TWEAK_STATE_DIR moves the whole state folder.
-set "TWEAK_LAUNCH_STATE=%USERPROFILE%\.local\state\codaset-tweak"
-if defined TWEAK_STATE_DIR set "TWEAK_LAUNCH_STATE=%TWEAK_STATE_DIR%"
-set "TWEAK_LAUNCH_KEPT=%TWEAK_LAUNCH_STATE%\bin\%VERSION%\tweak.exe"
-if exist "%TWEAK_LAUNCH_KEPT%" goto run
+rem NIPTUCK_STATE_DIR moves the whole state folder.
+set "NIPTUCK_LAUNCH_STATE=%USERPROFILE%\.local\state\niptuck"
+if defined NIPTUCK_STATE_DIR set "NIPTUCK_LAUNCH_STATE=%NIPTUCK_STATE_DIR%"
+set "NIPTUCK_LAUNCH_KEPT=%NIPTUCK_LAUNCH_STATE%\bin\%VERSION%\tweak.exe"
+if exist "%NIPTUCK_LAUNCH_KEPT%" goto run
 
 rem A hook before the first download has nothing to do: no bridge has run,
 rem so nothing is capturing. It never downloads, prints or fails an edit.
 if /i "%~1"=="hook" exit /b 0
 
-set "TWEAK_LAUNCH_SELF=%~f0"
-set "TWEAK_LAUNCH_HERE=%~dp0"
-set "TWEAK_LAUNCH_VERSION=%VERSION%"
-powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$s = Get-Content -LiteralPath $env:TWEAK_LAUNCH_SELF -Raw; Invoke-Expression ($s -split '(?m)^#=+ PowerShell\r?$')[1]"
+set "NIPTUCK_LAUNCH_SELF=%~f0"
+set "NIPTUCK_LAUNCH_HERE=%~dp0"
+set "NIPTUCK_LAUNCH_VERSION=%VERSION%"
+powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$s = Get-Content -LiteralPath $env:NIPTUCK_LAUNCH_SELF -Raw; Invoke-Expression ($s -split '(?m)^#=+ PowerShell\r?$')[1]"
 if errorlevel 1 exit /b 1
 
 :run
-"%TWEAK_LAUNCH_KEPT%" %*
+"%NIPTUCK_LAUNCH_KEPT%" %*
 exit /b %ERRORLEVEL%
 
 :local
-"%TWEAK_BIN%" %*
+"%NIPTUCK_BIN%" %*
 exit /b %ERRORLEVEL%
 
 #============================== PowerShell
@@ -43,11 +43,11 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 # Windows PowerShell 5.1 may not offer TLS 1.2, which github.com requires.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$version = $env:TWEAK_LAUNCH_VERSION
-$kept = $env:TWEAK_LAUNCH_KEPT
+$version = $env:NIPTUCK_LAUNCH_VERSION
+$kept = $env:NIPTUCK_LAUNCH_KEPT
 $dir = Split-Path -Parent $kept
 $name = 'tweak-windows-amd64.exe'
-$sums = Join-Path $env:TWEAK_LAUNCH_HERE 'checksums.txt'
+$sums = Join-Path $env:NIPTUCK_LAUNCH_HERE 'checksums.txt'
 
 function Fail([string]$reason) {
   [Console]::Error.WriteLine("couldn't download tweak $version ($reason): check your connection and run the command again")
@@ -71,9 +71,9 @@ try { New-Item -ItemType Directory -Force -Path $dir | Out-Null } catch { Fail "
 # Each launcher downloads to its own file in the same folder, so the rename into
 # place is atomic and two sessions fetching at once are safe.
 $tmp = Join-Path $dir ".tweak.$PID.download"
-# TWEAK_TEST_DOWNLOAD_URL is for the launchers' tests only: it stands in for the
+# NIPTUCK_TEST_DOWNLOAD_URL is for the launchers' tests only: it stands in for the
 # GitHub Releases download URL.
-$base = if ($env:TWEAK_TEST_DOWNLOAD_URL) { $env:TWEAK_TEST_DOWNLOAD_URL } else { 'https://github.com/codaset/tweak/releases/download' }
+$base = if ($env:NIPTUCK_TEST_DOWNLOAD_URL) { $env:NIPTUCK_TEST_DOWNLOAD_URL } else { 'https://github.com/joelmoss/niptuck/releases/download' }
 $url = "$base/v$version/$name"
 try {
   Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tmp

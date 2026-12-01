@@ -9,9 +9,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // tweak version prints what GET /bridge says: the bridge's version, its

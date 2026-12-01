@@ -217,7 +217,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
   test("without site access, tweak claim says to click Allow access", async () => {
     await open(env);
     const out = await env.claude.claim(`${env.app.url("")}/*`);
-    assert.match(out, /^site access not granted: open the Codaset Tweak side panel and click Allow access, or ⌥-click won't work$/m);
+    assert.match(out, /^site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work$/m);
   });
 
   test("after a navigation the content script handle reaches the new page, never the old one", async () => {

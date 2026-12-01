@@ -6,10 +6,10 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const problems = [];
 
 const versions = {
-  "plugins/codaset/.claude-plugin/plugin.json": JSON.parse(read("plugins/codaset/.claude-plugin/plugin.json")).version,
+  "plugins/niptuck/.claude-plugin/plugin.json": JSON.parse(read("plugins/niptuck/.claude-plugin/plugin.json")).version,
   "extension/manifest.json": JSON.parse(read("extension/manifest.json")).version,
-  "plugins/codaset/bin/tweak": read("plugins/codaset/bin/tweak").match(/^VERSION=(.*)$/m)?.[1],
-  "plugins/codaset/bin/tweak.cmd": read("plugins/codaset/bin/tweak.cmd").match(/^set "VERSION=(.*)"\r?$/m)?.[1],
+  "plugins/niptuck/bin/niptuck": read("plugins/niptuck/bin/niptuck").match(/^VERSION=(.*)$/m)?.[1],
+  "plugins/niptuck/bin/niptuck.cmd": read("plugins/niptuck/bin/niptuck.cmd").match(/^set "VERSION=(.*)"\r?$/m)?.[1],
 };
 
 for (const [file, v] of Object.entries(versions)) {
@@ -26,8 +26,8 @@ if (marketplace.plugins.some((p) => "version" in p)) {
   problems.push(".claude-plugin/marketplace.json: set the version only in plugin.json");
 }
 
-if (read("LICENSE") !== read("plugins/codaset/LICENSE")) {
-  problems.push("plugins/codaset/LICENSE differs from LICENSE");
+if (read("LICENSE") !== read("plugins/niptuck/LICENSE")) {
+  problems.push("plugins/niptuck/LICENSE differs from LICENSE");
 }
 
 // The shipped skill is design.md's agreed text, byte for byte: the
@@ -35,8 +35,8 @@ if (read("LICENSE") !== read("plugins/codaset/LICENSE")) {
 const skill = read("docs/design.md").match(/^### The \/tweak skill\n[\s\S]*?^````markdown\n([\s\S]*?)^````$/m)?.[1];
 if (skill === undefined) {
   problems.push("docs/design.md: no ````markdown block under ### The /tweak skill");
-} else if (read("plugins/codaset/skills/tweak/SKILL.md") !== skill) {
-  problems.push("plugins/codaset/skills/tweak/SKILL.md differs from the skill text in docs/design.md § The /tweak skill");
+} else if (read("plugins/niptuck/skills/niptuck/SKILL.md") !== skill) {
+  problems.push("plugins/niptuck/skills/niptuck/SKILL.md differs from the skill text in docs/design.md § The /tweak skill");
 }
 
 if (problems.length) {

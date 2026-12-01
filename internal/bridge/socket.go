@@ -9,10 +9,10 @@ import (
 	"net/url"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/brief"
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/brief"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 

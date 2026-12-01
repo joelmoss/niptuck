@@ -3,7 +3,7 @@
 // element, then turn what it gives into locations. They go ahead of the DOM
 // mappers in mappers.js, in priority order: React, Vue, Svelte.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   let asked = 0;

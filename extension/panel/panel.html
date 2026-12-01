@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Codaset Tweak</title>
+    <title>Niptuck</title>
     <link rel="stylesheet" href="panel.css" />
     <!-- How the card describes a tweak, shared with the content script -->
     <script src="../content/namespace.js"></script>
@@ -13,7 +13,7 @@
   <body>
     <header>
       <!-- Chrome's own side panel header shows the name: this is for screen readers only. -->
-      <h1 class="sr-only">Codaset Tweak</h1>
+      <h1 class="sr-only">Niptuck</h1>
       <p class="status" id="status" data-connection="connecting" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="status-text">Connecting to Tweak…</span>
@@ -35,9 +35,9 @@
       <section class="another-folder" id="another-folder" hidden aria-labelledby="another-folder-title">
         <h2 id="another-folder-title">Loaded from another folder</h2>
         <p>
-          Chrome loads this copy of Codaset Tweak from somewhere other than the folder Tweak keeps up to date, so it
+          Chrome loads this copy of Niptuck from somewhere other than the folder Tweak keeps up to date, so it
           can't update itself. Remove it in <code>chrome://extensions</code> and load
-          <code id="extension-folder">~/.local/state/codaset-tweak/extension</code>.
+          <code id="extension-folder">~/.local/state/niptuck/extension</code>.
         </p>
       </section>
 
@@ -139,7 +139,7 @@
           <input id="port" name="port" type="number" inputmode="numeric" min="1" max="65535" placeholder="47391" />
           <button type="submit" id="save-port">Save</button>
         </div>
-        <p class="note" id="port-note">Only if you've set <code>TWEAK_PORT</code>.</p>
+        <p class="note" id="port-note">Only if you've set <code>NIPTUCK_PORT</code>.</p>
       </form>
     </footer>
   </body>

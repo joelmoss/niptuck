@@ -8,8 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // testBridge breaks `tweak bridge` in a test build, for the handover's
@@ -18,14 +18,14 @@ import (
 var testBridge string
 
 // testBuild, set with -ldflags -X by the CLI tests' release builds (which run
-// without TWEAK_BIN), lets those builds read the TWEAK_TEST_* knobs too. A
+// without NIPTUCK_BIN), lets those builds read the NIPTUCK_TEST_* knobs too. A
 // release never sets it.
 var testBuild string
 
 // runBridge is `tweak bridge`: it runs the bridge in the foreground until it
 // is shut down, idles out, or gets SIGINT or SIGTERM.
 //
-// Started by the CLI (TWEAK_STARTED_BY_CLI), stdout is a pipe to the CLI that
+// Started by the CLI (NIPTUCK_STARTED_BY_CLI), stdout is a pipe to the CLI that
 // started it: the first line says how the start went, then stdout is closed,
 // so the CLI, and the agent's shell above it, don't wait on the bridge.
 func runBridge(c *context, args []string) error {
@@ -47,11 +47,11 @@ func runBridge(c *context, args []string) error {
 		}
 	}
 
-	b, err := bridge.Start(bridge.Options{Config: c.cfg, Version: version.Version, Development: c.Getenv("TWEAK_BIN") != "",
-		AgainAfter:     testDuration(c.Getenv, "TWEAK_TEST_AGAIN_AFTER"),
-		LapseAfter:     testDuration(c.Getenv, "TWEAK_TEST_LAPSE_AFTER"),
-		UnwatchedAfter: testDuration(c.Getenv, "TWEAK_TEST_UNWATCHED_AFTER"),
-		KeepResolved:   testDuration(c.Getenv, "TWEAK_TEST_KEEP_RESOLVED"),
+	b, err := bridge.Start(bridge.Options{Config: c.cfg, Version: version.Version, Development: c.Getenv("NIPTUCK_BIN") != "",
+		AgainAfter:     testDuration(c.Getenv, "NIPTUCK_TEST_AGAIN_AFTER"),
+		LapseAfter:     testDuration(c.Getenv, "NIPTUCK_TEST_LAPSE_AFTER"),
+		UnwatchedAfter: testDuration(c.Getenv, "NIPTUCK_TEST_UNWATCHED_AFTER"),
+		KeepResolved:   testDuration(c.Getenv, "NIPTUCK_TEST_KEEP_RESOLVED"),
 		Log:            c.Stderr})
 	if errors.Is(err, bridge.ErrAlreadyRunning) {
 		if byCLI {
@@ -85,24 +85,24 @@ func runBridge(c *context, args []string) error {
 
 // testDuration reads one of the test-only knobs, each a Go duration such as
 // 2s, so the e2e suite needn't wait minutes:
-//   - TWEAK_TEST_AGAIN_AFTER: how long a delivered tweak waits for Claude
+//   - NIPTUCK_TEST_AGAIN_AFTER: how long a delivered tweak waits for Claude
 //     before the bridge sends it again (3 minutes);
-//   - TWEAK_TEST_LAPSE_AFTER: how long a session may go without checking
+//   - NIPTUCK_TEST_LAPSE_AFTER: how long a session may go without checking
 //     in before its claims lapse (10 minutes);
-//   - TWEAK_TEST_UNWATCHED_AFTER: how long a session with claims may have
+//   - NIPTUCK_TEST_UNWATCHED_AFTER: how long a session with claims may have
 //     no watcher before its commands warn (60 seconds);
-//   - TWEAK_TEST_KEEP_RESOLVED: how long a resolved tweak is kept (7 days);
-//   - TWEAK_TEST_WATCH_START_AFTER: how long tweak watch goes without an
+//   - NIPTUCK_TEST_KEEP_RESOLVED: how long a resolved tweak is kept (7 days);
+//   - NIPTUCK_TEST_WATCH_START_AFTER: how long tweak watch goes without an
 //     answer before it starts the bridge itself (10 seconds);
-//   - TWEAK_TEST_HANDOVER_STOP and TWEAK_TEST_HANDOVER_START: how long a
+//   - NIPTUCK_TEST_HANDOVER_STOP and NIPTUCK_TEST_HANDOVER_START: how long a
 //     handover gives the old bridge to free the port, and the new one to
 //     start and answer (5 seconds each).
 //
-// Only a development build (TWEAK_BIN set) or a test build (testBuild)
+// Only a development build (NIPTUCK_BIN set) or a test build (testBuild)
 // reads them; otherwise, or when one isn't a positive duration, it is 0,
 // the default.
 func testDuration(getenv func(string) string, name string) time.Duration {
-	if getenv == nil || getenv("TWEAK_BIN") == "" && testBuild == "" {
+	if getenv == nil || getenv("NIPTUCK_BIN") == "" && testBuild == "" {
 		return 0
 	}
 	d, err := time.ParseDuration(getenv(name))

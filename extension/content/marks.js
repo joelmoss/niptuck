@@ -5,7 +5,7 @@
 // tweak's targets, the composer from its pick, every frame, so they follow
 // the page as it scrolls and moves.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   let layer = null;

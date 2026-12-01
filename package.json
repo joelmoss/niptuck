@@ -1,5 +1,5 @@
 {
-  "name": "codaset-tweak-dev",
+  "name": "niptuck-dev",
   "private": true,
   "description": "Development only: the extension's tests and the e2e suite. The shipped extension has no dependencies.",
   "type": "module",
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node --test \"test/extension/**/*.test.js\" \"test/scripts/**/*.test.js\" \"test/e2e/harness/**/*.test.js\"",
-    "e2e": "go build -o node_modules/.cache/codaset-tweak-e2e/tweak ./cmd/tweak && node --test \"test/e2e/*.test.js\"",
+    "e2e": "go build -o node_modules/.cache/niptuck-e2e/tweak ./cmd/niptuck && node --test \"test/e2e/*.test.js\"",
     "check:consistency": "node scripts/check-consistency.js"
   },
   "devDependencies": {

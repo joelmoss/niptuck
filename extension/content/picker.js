@@ -18,7 +18,7 @@
 // text selection is left as it was. The listeners go on window in the
 // capture phase, ahead of the page's own.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const DRAG = 4; // CSS px the pointer moves before a press becomes a drag

@@ -4,7 +4,7 @@
 // from the page's origin. Decoded maps are cached per URL. The CSS rules
 // mapper uses it for rule lines; React 19's frame 1 reuses it.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

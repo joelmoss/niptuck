@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")

@@ -10,19 +10,19 @@ import (
 	"strings"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/pattern"
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // Headers of the bridge contract.
 const (
-	HeaderTweak    = "x-tweak"          // always "1": a web page can't send it without a preflight
-	HeaderProtocol = "x-tweak-protocol" // the client's protocol integer
-	HeaderSession  = "x-tweak-session"  // the agent's session ID
-	HeaderVersion  = "x-tweak-version"  // on every response: the bridge's version
-	HeaderWarning  = "x-tweak-warning"  // a line for the CLI to print on stderr, once per value
+	HeaderTweak    = "x-niptuck"          // always "1": a web page can't send it without a preflight
+	HeaderProtocol = "x-niptuck-protocol" // the client's protocol integer
+	HeaderSession  = "x-niptuck-session"  // the agent's session ID
+	HeaderVersion  = "x-niptuck-version"  // on every response: the bridge's version
+	HeaderWarning  = "x-niptuck-warning"  // a line for the CLI to print on stderr, once per value
 )
 
 func (b *Bridge) routes() http.Handler {
@@ -55,7 +55,7 @@ func (b *Bridge) routes() http.Handler {
 	return b.versioned(b.guard(mux))
 }
 
-// versioned sets x-tweak-version on every response, refusals included.
+// versioned sets x-niptuck-version on every response, refusals included.
 func (b *Bridge) versioned(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(HeaderVersion, b.opts.Version)
@@ -63,13 +63,13 @@ func (b *Bridge) versioned(next http.Handler) http.Handler {
 	})
 }
 
-// extensionOrigin is the Codaset Tweak extension's exact origin: its ID is
+// extensionOrigin is the Niptuck extension's exact origin: its ID is
 // fixed by the manifest's pinned key, so no other extension can call the bridge.
 var extensionOrigin = "chrome-extension://" + tweak.ExtensionID
 
 // guard is the Security section of docs/design.md: only 127.0.0.1:<port> or
 // localhost:<port> as Host (no DNS rebinding), no Origin but the extension's,
-// and x-tweak: 1 on every request. The one CORS answer is extensionCORS's,
+// and x-niptuck: 1 on every request. The one CORS answer is extensionCORS's,
 // for the extension's own screenshot upload; no other preflight passes.
 func (b *Bridge) guard(next http.Handler) http.Handler {
 	hosts := map[string]bool{
@@ -81,19 +81,19 @@ func (b *Bridge) guard(next http.Handler) http.Handler {
 		case !hosts[strings.ToLower(r.Host)]:
 			refuse(w, 403, "forbidden", fmt.Sprintf("Host %q refused: use 127.0.0.1:%d", r.Host, b.Port()))
 		case r.URL.Path == "/ws":
-			// A WebSocket can't carry x-tweak, so its Origin must be exactly the
+			// A WebSocket can't carry x-niptuck, so its Origin must be exactly the
 			// extension's: never absent, never a web page's.
 			if origin != extensionOrigin {
-				refuse(w, 403, "forbidden", fmt.Sprintf("WebSocket from Origin %q refused: only the Codaset Tweak extension may connect", origin))
+				refuse(w, 403, "forbidden", fmt.Sprintf("WebSocket from Origin %q refused: only the Niptuck extension may connect", origin))
 				return
 			}
 			next.ServeHTTP(w, r)
 		case extensionCORS(w, r, origin):
 			// The screenshot upload's preflight, answered.
 		case origin != "" && origin != extensionOrigin:
-			refuse(w, 403, "forbidden", fmt.Sprintf("Origin %q refused: only the Codaset Tweak extension and the CLI may call the bridge", origin))
+			refuse(w, 403, "forbidden", fmt.Sprintf("Origin %q refused: only the Niptuck extension and the CLI may call the bridge", origin))
 		case r.Header.Get(HeaderTweak) != "1":
-			refuse(w, 403, "forbidden", "x-tweak: 1 header missing")
+			refuse(w, 403, "forbidden", "x-niptuck: 1 header missing")
 		default:
 			next.ServeHTTP(w, r)
 		}
@@ -139,7 +139,7 @@ func (b *Bridge) sessionPatterns(id string) []string {
 
 // checkIn counts every request from a registered session as a check-in,
 // which brings back its lapsed claims (see quiet.go). Every command's
-// reply carries the session's warnings in x-tweak-warning, for the CLI to
+// reply carries the session's warnings in x-niptuck-warning, for the CLI to
 // print on stderr: a claim lost, or no watcher running. The watcher's own
 // inbox gets neither (its lines say so), and a session ending is not a
 // return.

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // Chrome derives an extension's ID from its public key: the first 16 bytes of

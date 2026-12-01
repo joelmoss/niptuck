@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/bridge"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/bridge"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // client talks to a running bridge as one session.
@@ -89,7 +89,7 @@ func (c *context) newClient() *client {
 }
 
 // ping reports whether a bridge answers on port, and what it says about
-// itself. Its version is the x-tweak-version header, which every bridge
+// itself. Its version is the x-niptuck-version header, which every bridge
 // sends.
 func (cl *client) ping(port int) (bridge.Info, bool) {
 	var info bridge.Info
@@ -112,7 +112,7 @@ type refusal struct {
 	status   int
 	code     string   // the error code, such as protocol
 	patterns []string // with protocol: the session's claims
-	version  string   // the refusing bridge's x-tweak-version
+	version  string   // the refusing bridge's x-niptuck-version
 }
 
 func (r *refusal) Error() string { return r.message }
@@ -190,7 +190,7 @@ func (cl *client) send(timeout time.Duration, method, path string, body any) ([]
 
 // Lines a bridge started by the CLI writes as the first line on stdout.
 const (
-	envStartedByCLI = "TWEAK_STARTED_BY_CLI"
+	envStartedByCLI = "NIPTUCK_STARTED_BY_CLI"
 	lineListening   = "listening on 127.0.0.1:"
 	lineAlready     = "already running"
 )
@@ -262,7 +262,7 @@ func (c *context) startBinary(exe string, within time.Duration) (int, error) {
 		if line == "" {
 			return 0, fmt.Errorf("the bridge exited as it started (log: %s)", c.cfg.Log())
 		}
-		if strings.Contains(line, "set TWEAK_PORT") {
+		if strings.Contains(line, "set NIPTUCK_PORT") {
 			return 0, errors.New(line)
 		}
 		return 0, fmt.Errorf("couldn't start the bridge: %s (log: %s)", line, c.cfg.Log())

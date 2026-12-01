@@ -1,6 +1,6 @@
 ---
 name: tweak
-description: Claim pages of your running app for this session, so tweaks sent from the Codaset Tweak Chrome extension arrive here and get made.
+description: Claim pages of your running app for this session, so tweaks sent from the Niptuck Chrome extension arrive here and get made.
 disable-model-invocation: true
 argument-hint: "[<url> | release [<pattern>]]"
 allowed-tools: Bash(tweak *)
@@ -27,8 +27,8 @@ contains a single quote, pass `-` and give the text on stdin.
 1. Run `tweak claim '<url>'`. It starts the bridge if needed and claims the pages.
    - If it is refused because another session holds an overlapping claim, show the message and stop.
    - Relay any warning in one line: the Chrome extension isn't connected yet (give its install
-     steps), it was connected before but isn't now (ask whether Chrome is open with Codaset Tweak
-     enabled), or it has no site access yet (they open the Codaset Tweak side panel and click
+     steps), it was connected before but isn't now (ask whether Chrome is open with Niptuck
+     enabled), or it has no site access yet (they open the Niptuck side panel and click
      **Allow access**; until then ⌥-click does nothing).
    - If it reports `allow rule missing`, ask the developer once whether to add `"Bash(tweak *)"` to
      `permissions.allow` in the settings file it names. Without it, later turns may stop for

@@ -62,7 +62,7 @@ export function load(files = {}) {
   runInNewContext(read("../../extension/content/probe.js"), { window: {}, document, CustomEvent, JSON, Object, Symbol });
   const ns = { ready: false, teardowns: [], context: { rules: () => [] } };
   const context = {
-    codasetTweak: ns, globalThis: { codasetTweak: ns }, document, CustomEvent, setTimeout, clearTimeout, URL, Promise, atob, TextDecoder, fetch,
+    niptuck: ns, globalThis: { niptuck: ns }, document, CustomEvent, setTimeout, clearTimeout, URL, Promise, atob, TextDecoder, fetch,
     location: { href: "http://localhost:3000/" },
   };
   for (const file of ["sourcemap", "frameworks", "mappers"]) runInNewContext(read(`../../extension/content/${file}.js`), context);
@@ -82,20 +82,20 @@ export function probe({ document, CustomEvent }, el, detail) {
 }
 
 // A content script (extension/content/<file>) run in a fresh context: by
-// default over a codasetTweak namespace `ns`, the way the page shares one;
+// default over a niptuck namespace `ns`, the way the page shares one;
 // `extra` adds the globals the script uses. runScripts runs several over one
 // ready-made context. Either way the namespace gets ns.util, the shared
 // helpers namespace.js (the first file) puts there.
 const script = (file) => read(`../../extension/content/${file}`);
 const first = {};
 runInNewContext(script("namespace.js"), { globalThis: first });
-const { util } = first.codasetTweak;
+const { util } = first.niptuck;
 export function loadScript(file, ns, extra = {}) {
   ns.util ??= util;
-  runInNewContext(script(file), { codasetTweak: ns, globalThis: { codasetTweak: ns }, ...extra });
+  runInNewContext(script(file), { niptuck: ns, globalThis: { niptuck: ns }, ...extra });
 }
 export function runScripts(files, context) {
-  const ns = context.globalThis?.codasetTweak ?? context.codasetTweak;
+  const ns = context.globalThis?.niptuck ?? context.niptuck;
   if (ns) ns.util ??= util;
   for (const file of files) runInNewContext(script(file), context);
 }

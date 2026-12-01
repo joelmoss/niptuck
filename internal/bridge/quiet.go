@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // When the session goes quiet (docs/design.md): the bridge's two signals
