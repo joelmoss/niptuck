@@ -31,7 +31,7 @@ const stdKey = "std"
 
 type options struct {
 	Dir     string   // the main module's folder
-	Package string   // the main package, e.g. ./cmd/tweak
+	Package string   // the main package, e.g. ./cmd/niptuck
 	Version string   // the Tweak version, for the heading
 	Targets []string // GOOS/GOARCH pairs
 }
@@ -238,7 +238,7 @@ func (u *unit) check() string {
 
 func render(opts options, goVersion string, units map[string]*unit) string {
 	var b strings.Builder
-	release := "Codaset Tweak"
+	release := "Niptuck"
 	if opts.Version != "" {
 		release += " " + opts.Version
 	}

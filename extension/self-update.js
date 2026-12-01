@@ -62,7 +62,7 @@ export function createSelfUpdate({ publish: publishView }) {
   }
   // Later readers of storage.session await this: until it settles, a draft
   // saved before the reload may not be back yet.
-  const restored = start().catch((e) => console.error("Codaset Tweak: restoring after an update failed", e));
+  const restored = start().catch((e) => console.error("Niptuck: restoring after an update failed", e));
 
   async function check() {
     await restored;
@@ -97,7 +97,7 @@ export function createSelfUpdate({ publish: publishView }) {
     publish({ update: shown ? { state: "updated", version: shown } : null });
   }
 
-  const run = () => check().catch((e) => console.error("Codaset Tweak: self-update failed", e));
+  const run = () => check().catch((e) => console.error("Niptuck: self-update failed", e));
 
   return {
     restored,

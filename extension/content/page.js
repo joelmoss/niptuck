@@ -7,7 +7,7 @@
 // card hides until a claim covers the page again. A lapsed claim's page has
 // no picker, but keeps its pins and card.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const tweaks = new Map(); // number -> tweak: this page's, and the open card's

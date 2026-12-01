@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codaset/tweak/internal/config"
+	"github.com/joelmoss/niptuck/internal/config"
 )
 
 // An empty file is a file: one Claude filled is emptied again, not

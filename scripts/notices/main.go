@@ -32,7 +32,7 @@ func run(args []string, stdout io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	pkg := "./cmd/tweak"
+	pkg := "./cmd/niptuck"
 	switch flags.NArg() {
 	case 0:
 	case 1:

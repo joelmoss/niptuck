@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/bridge-info.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/bridge-info.json",
   "title": "bridge-info",
   "description": "GET /bridge: the running bridge. Exempt from the protocol check, so any CLI can find and replace an older bridge.",
   "type": "object",

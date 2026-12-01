@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // The CLI tests run the built binary, which starts a real bridge on a random
@@ -43,7 +43,7 @@ type sandbox struct {
 	port  int
 	state string
 	home  string
-	// installed runs the binary as an installed one, without TWEAK_BIN (still
+	// installed runs the binary as an installed one, without NIPTUCK_BIN (still
 	// on the sandbox's own port and state folder).
 	installed bool
 	// extra is more environment for every command, and so for the bridge
@@ -109,11 +109,11 @@ func (s *sandbox) env(extra ...string) []string {
 	env := []string{
 		"PATH=" + os.Getenv("PATH"),
 		"HOME=" + s.home,
-		fmt.Sprintf("TWEAK_PORT=%d", s.port),
-		"TWEAK_STATE_DIR=" + s.state,
+		fmt.Sprintf("NIPTUCK_PORT=%d", s.port),
+		"NIPTUCK_STATE_DIR=" + s.state,
 	}
 	if !s.installed {
-		env = append(env, "TWEAK_BIN="+tweakBin)
+		env = append(env, "NIPTUCK_BIN="+tweakBin)
 	}
 	env = append(env, s.extra...)
 	return append(env, extra...)
@@ -191,7 +191,7 @@ func (s *sandbox) stopBridge() {
 		return
 	}
 	r, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/shutdown", f.Port), nil)
-	r.Header.Set("x-tweak", "1")
+	r.Header.Set("x-niptuck", "1")
 	if resp, err := http.DefaultClient.Do(r); err == nil {
 		resp.Body.Close()
 	}
@@ -361,7 +361,7 @@ func TestPortInUseByAnotherProgram(t *testing.T) {
 		}
 	}()
 	r := s.tweak("s1", s.folder("ernie"), "claim", "https://ernie.localhost/*")
-	want := fmt.Sprintf("port %d is in use by another program: set TWEAK_PORT\n", s.port)
+	want := fmt.Sprintf("port %d is in use by another program: set NIPTUCK_PORT\n", s.port)
 	if r.code != 1 || r.stderr != want {
 		t.Fatalf("exit %d, stderr %q, want %q", r.code, r.stderr, want)
 	}
@@ -391,8 +391,8 @@ func TestABadPatternSaysWhy(t *testing.T) {
 func (s *sandbox) claims() map[string]string {
 	s.t.Helper()
 	r, _ := http.NewRequest("GET", fmt.Sprintf("http://127.0.0.1:%d/claims", s.port), nil)
-	r.Header.Set("x-tweak", "1")
-	r.Header.Set("x-tweak-protocol", fmt.Sprint(version.Protocol))
+	r.Header.Set("x-niptuck", "1")
+	r.Header.Set("x-niptuck-protocol", fmt.Sprint(version.Protocol))
 	resp, err := http.DefaultClient.Do(r)
 	if err != nil {
 		s.t.Fatalf("GET /claims: %v", err)
@@ -439,11 +439,11 @@ func TestDevelopmentBuildRefusesTheLiveStateFolder(t *testing.T) {
 	s := newSandbox(t)
 	cmd := exec.Command(tweakBin, "claims")
 	// Our own port, but the default state folder (under a fake HOME).
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + s.home, "TWEAK_BIN=" + tweakBin, fmt.Sprintf("TWEAK_PORT=%d", s.port)}
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + s.home, "NIPTUCK_BIN=" + tweakBin, fmt.Sprintf("NIPTUCK_PORT=%d", s.port)}
 	forks.RLock()
 	out, err := cmd.CombinedOutput()
 	forks.RUnlock()
-	if err == nil || !strings.Contains(string(out), "TWEAK_BIN is set") || !strings.Contains(string(out), "TWEAK_STATE_DIR") {
+	if err == nil || !strings.Contains(string(out), "NIPTUCK_BIN is set") || !strings.Contains(string(out), "NIPTUCK_STATE_DIR") {
 		t.Fatalf("err %v, output %q", err, out)
 	}
 	if _, err := os.Stat(filepath.Join(s.home, ".local")); err == nil {

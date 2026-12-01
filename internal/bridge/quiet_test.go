@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // When the session goes quiet (docs/design.md), on the bridge's clock: the
@@ -104,7 +104,7 @@ func TestALapseEndsCaptureAndTheSessionGetsItsTweakBack(t *testing.T) {
 
 	c.advance(time.Hour)
 	resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
-	if w := resp.Header.Values("x-tweak-warning"); len(w) != 0 {
+	if w := resp.Header.Values("x-niptuck-warning"); len(w) != 0 {
 		t.Fatalf("warnings on a return: %v", w)
 	}
 	if s.eventOf("claim-restored")["claim"].(map[string]any)["pattern"] != "https://ernie.localhost/*" {
@@ -203,10 +203,10 @@ func TestAClaimLostMeanwhileIsSaidAndRefused(t *testing.T) {
 
 	const lost = "claim lost: https://ernie.localhost/* is now claimed by the session in /dev/ernie-2: leave its tweaks to that session, or claim another page with /tweak <url>"
 	resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
-	if w := resp.Header.Values("x-tweak-warning"); len(w) != 1 || w[0] != lost {
+	if w := resp.Header.Values("x-niptuck-warning"); len(w) != 1 || w[0] != lost {
 		t.Fatalf("warnings %v", w)
 	}
-	if resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"})); len(resp.Header.Values("x-tweak-warning")) != 0 {
+	if resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"})); len(resp.Header.Values("x-niptuck-warning")) != 0 {
 		t.Fatal("told twice")
 	}
 	code, body := status(h, "1", "done", "did it")
@@ -230,7 +230,7 @@ func TestCommandsWarnAfterAMinuteWithNoWatcher(t *testing.T) {
 	h, _, c := quietBridge(t, "/dev/ernie")
 	warned := func() bool {
 		resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
-		w := resp.Header.Values("x-tweak-warning")
+		w := resp.Header.Values("x-niptuck-warning")
 		return len(w) == 1 && w[0] == "no watcher running: start a Monitor with tweak watch"
 	}
 	c.advance(59 * time.Second)
@@ -244,7 +244,7 @@ func TestCommandsWarnAfterAMinuteWithNoWatcher(t *testing.T) {
 	// The watcher's own poll isn't warned, and resets the minute.
 	in := poll(t, h, -1)
 	resp, _ := h.do(as("s1", req{method: "GET", path: "/inbox?after=" + jsonInt(in.Seq)}))
-	if len(resp.Header.Values("x-tweak-warning")) != 0 {
+	if len(resp.Header.Values("x-niptuck-warning")) != 0 {
 		t.Fatal("the watcher was warned")
 	}
 	if warned() {
@@ -254,7 +254,7 @@ func TestCommandsWarnAfterAMinuteWithNoWatcher(t *testing.T) {
 	h.register("s2", "/dev/bert")
 	c.advance(time.Hour)
 	resp, _ = h.do(as("s2", req{method: "GET", path: "/claims"}))
-	if len(resp.Header.Values("x-tweak-warning")) != 0 {
+	if len(resp.Header.Values("x-niptuck-warning")) != 0 {
 		t.Fatal("a session with no claims was warned")
 	}
 }

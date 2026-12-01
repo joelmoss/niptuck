@@ -1,6 +1,6 @@
 # Third-party notices
 
-Notices for third-party code adapted into Codaset Tweak. Each derived file starts with a line naming
+Notices for third-party code adapted into Niptuck. Each derived file starts with a line naming
 its source and pointing here. Handle's notice is kept here ahead of the first port, since its code is
 planned for reuse.
 

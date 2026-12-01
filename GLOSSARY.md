@@ -1,6 +1,6 @@
-# Codaset Tweak
+# Niptuck
 
-Codaset Tweak lets a developer point at part of a running web page and ask the Claude Code session working on that app to change it, then follow and undo the result from the page.
+Niptuck lets a developer point at part of a running web page and ask the Claude Code session working on that app to change it, then follow and undo the result from the page.
 
 ## Language
 

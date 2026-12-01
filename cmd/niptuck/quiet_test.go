@@ -55,7 +55,7 @@ func TestTheSessionEndHookWithNoBridgeLeavesAMarker(t *testing.T) {
 func TestCommandsWarnOnStderrWithNoWatcher(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
-	s.extra = append(s.extra, "TWEAK_TEST_UNWATCHED_AFTER=200ms")
+	s.extra = append(s.extra, "NIPTUCK_TEST_UNWATCHED_AFTER=200ms")
 	ernie := s.folder("ernie")
 	if r := s.tweak("s1", ernie, "claim", "https://ernie.localhost/*"); r.stderr != "" {
 		t.Fatalf("claim warned: %q", r.stderr)

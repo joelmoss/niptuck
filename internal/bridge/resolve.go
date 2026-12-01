@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // Withdraw, Resolve and retention (docs/design.md, "When the session goes

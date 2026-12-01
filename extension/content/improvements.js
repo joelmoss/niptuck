@@ -2,7 +2,7 @@
 // page could add to point Claude closer, for the side panel to suggest. The
 // app is never changed.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   // suggestions are this page's: a Rails page (its CSRF meta tag names

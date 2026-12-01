@@ -10,16 +10,16 @@
 //
 // util holds the small helpers more than one file needs.
 (() => {
-  const existing = globalThis.codasetTweak;
+  const existing = globalThis.niptuck;
   if (existing?.ready && existing.alive()) return;
   existing?.teardown?.();
-  globalThis.codasetTweak = {
+  globalThis.niptuck = {
     ready: false,
     alive: () => Boolean(chrome.runtime?.id),
     teardowns: [],
     teardown() {
       for (const fn of this.teardowns.splice(0).reverse()) fn();
-      if (globalThis.codasetTweak === this) delete globalThis.codasetTweak;
+      if (globalThis.niptuck === this) delete globalThis.niptuck;
     },
     util: {
       // cut shortens s to n characters (code points), ending in … when longer.

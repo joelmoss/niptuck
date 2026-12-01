@@ -2,7 +2,7 @@
 // visible text and a selector that finds it again; a status as the card and
 // pin show it. The status and time parts are pure, and tested in node.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   // How each status reads, and its tone (the pin and dot colour).

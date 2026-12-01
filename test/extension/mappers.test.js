@@ -13,7 +13,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 function load({ fetch = () => Promise.reject(new Error("no fetch")), rules = () => [] } = {}) {
   const ns = { ready: false, teardowns: [], context: { rules } };
   const context = {
-    codasetTweak: ns, globalThis: { codasetTweak: ns }, setTimeout, clearTimeout, URL, Promise, atob, TextDecoder, fetch,
+    niptuck: ns, globalThis: { niptuck: ns }, setTimeout, clearTimeout, URL, Promise, atob, TextDecoder, fetch,
     location: { href: "http://localhost:3000/" },
   };
   runScripts(["sourcemap.js", "mappers.js"], context);

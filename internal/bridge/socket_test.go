@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/pattern"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 
@@ -139,8 +139,8 @@ func TestSocketOnlyFromTheExtensionsExactOrigin(t *testing.T) {
 			if resp == nil || resp.StatusCode != 403 {
 				t.Fatalf("want 403, got %v %v", resp, err)
 			}
-			if resp.Header.Get("x-tweak-version") != "1.2.3" {
-				t.Error("refusal without x-tweak-version")
+			if resp.Header.Get("x-niptuck-version") != "1.2.3" {
+				t.Error("refusal without x-niptuck-version")
 			}
 		})
 	}

@@ -1,4 +1,4 @@
-# Agentation's annotation schema (AFS v1.1) and Codaset Tweak
+# Agentation's annotation schema (AFS v1.1) and Niptuck
 
 Researched 2026-11-26 against https://www.agentation.com/schema, https://agentation.com/schema/annotation.v1.1.json, https://agentation.com/mcp, https://github.com/benjitaylor/agentation, https://registry.npmjs.org/agentation, and this repo (`schema/`, `docs/design.md`, `GLOSSARY.md`, `extension/`).
 

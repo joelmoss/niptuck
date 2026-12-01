@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // Env is what a command reads from its surroundings.

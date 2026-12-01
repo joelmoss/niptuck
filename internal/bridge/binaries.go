@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // keptBinaries is how many version folders under bin/ a starting bridge

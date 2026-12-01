@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/register.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/register.json",
   "title": "register",
-  "description": "POST /sessions: the CLI registers its session (the ID is in the x-tweak-session header) and checks in.",
+  "description": "POST /sessions: the CLI registers its session (the ID is in the x-niptuck-session header) and checks in.",
   "type": "object",
   "properties": {
     "agent": {

@@ -4,7 +4,7 @@
 // holds a pending reload back; the worker hears {type: "busy", busy}. After
 // an update, the worker sends {type: "updated", version} and the tab says so.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const reasons = new Set();
@@ -22,7 +22,7 @@
   const off = ns.worker.on((msg) => {
     // A state message follows every connect, so a restarted worker hears it again.
     if (msg.type === "state" && reasons.size > 0) post();
-    if (msg.type === "updated") ns.toast(`Codaset Tweak updated to ${msg.version}`);
+    if (msg.type === "updated") ns.toast(`Niptuck updated to ${msg.version}`);
   });
   ns.teardowns.push(off);
 })();

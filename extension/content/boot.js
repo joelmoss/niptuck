@@ -1,7 +1,7 @@
 // The content script's last file: starts the pieces the earlier files
 // defined, once the document has a body, and marks this copy ready.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
   ns.ready = true;
 

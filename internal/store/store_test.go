@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/codaset/tweak/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/pattern"
 )
 
 var (

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/claim.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/claim.json",
   "title": "claim",
   "description": "The reply to POST /claims: the claim made, or the session's existing claim on the same pattern, with any warnings for tweak claim to print.",
   "type": "object",

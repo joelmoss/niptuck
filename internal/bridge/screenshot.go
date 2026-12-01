@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/codaset/tweak/internal/atomicfile"
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/atomicfile"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // maxScreenshot caps an upload. The worker's PNG is at most 1600px on its
@@ -44,7 +44,7 @@ func extensionCORS(w http.ResponseWriter, r *http.Request, origin string) bool {
 		return false
 	}
 	h.Set("Access-Control-Allow-Methods", "PUT")
-	h.Set("Access-Control-Allow-Headers", "content-type, x-tweak, x-tweak-protocol")
+	h.Set("Access-Control-Allow-Headers", "content-type, x-niptuck, x-niptuck-protocol")
 	w.WriteHeader(http.StatusNoContent)
 	return true
 }

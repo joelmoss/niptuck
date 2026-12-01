@@ -27,7 +27,7 @@
 // that needs the bridge is disabled with "Not connected to Tweak", and what
 // you type is kept until it can be sent.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
   const { find, pageKey } = ns.util;
 

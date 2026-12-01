@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/extfolder"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/extfolder"
 	"github.com/coder/websocket"
 )
 
@@ -56,7 +56,7 @@ func (b *Bridge) helloVersion() string {
 }
 
 // helloFolder is where the hello reply's version is, for the side panel's
-// "loaded from another folder" (TWEAK_STATE_DIR moves it).
+// "loaded from another folder" (NIPTUCK_STATE_DIR moves it).
 func (b *Bridge) helloFolder() string {
 	if b.helloVersion() == "" {
 		return ""
@@ -153,7 +153,7 @@ func (b *Bridge) noAccessAnywhere() bool {
 // noAccess is the warning while the extension has no site access: its
 // content scripts don't inject, so ⌥-click does nothing until the side
 // panel's Allow access is clicked.
-const noAccessWarning = "site access not granted: open the Codaset Tweak side panel and click Allow access, or ⌥-click won't work"
+const noAccessWarning = "site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work"
 
 // claimWarnings are the lines tweak claim prints after claiming: the
 // extension not connected (never, or not now), connected from another
@@ -168,7 +168,7 @@ func (b *Bridge) claimWarnings() []string {
 			return []string{notInstalled(tilde(b.opts.Config.ExtensionDir()))}
 		default:
 			if away := b.opts.Clock().Sub(seen); away >= extensionAway {
-				return []string{fmt.Sprintf("Chrome extension not connected (last seen %s ago): is Chrome open with Codaset Tweak enabled?", ago(away))}
+				return []string{fmt.Sprintf("Chrome extension not connected (last seen %s ago): is Chrome open with Niptuck enabled?", ago(away))}
 			}
 		}
 		return nil
@@ -183,7 +183,7 @@ func (b *Bridge) claimWarnings() []string {
 	// The extension reloaded and still isn't this version: Chrome loads a
 	// copy from somewhere else.
 	if want := b.helloVersion(); want != "" && heard != "" && heard != want && settled {
-		w = append(w, fmt.Sprintf("Chrome has Codaset Tweak %s loaded from another folder: remove it in chrome://extensions and load %s", heard, tilde(b.opts.Config.ExtensionDir())))
+		w = append(w, fmt.Sprintf("Chrome has Niptuck %s loaded from another folder: remove it in chrome://extensions and load %s", heard, tilde(b.opts.Config.ExtensionDir())))
 	}
 	return w
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/event.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/event.json",
   "title": "event",
   "description": "One entry from the bridge's event log, sent on the WebSocket after the snapshot, in seq order.",
   "type": "object",

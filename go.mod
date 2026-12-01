@@ -1,4 +1,4 @@
-module github.com/codaset/tweak
+module github.com/joelmoss/niptuck
 
 go 1.27
 

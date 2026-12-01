@@ -110,7 +110,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 
 // ---- The toolbar button, its menu and the shortcuts ----
 
-const warnPanel = (e) => console.warn("Codaset Tweak: couldn't open the side panel", e.message);
+const warnPanel = (e) => console.warn("Niptuck: couldn't open the side panel", e.message);
 
 // openSidePanel opens the window's one side panel, which follows its active
 // tab. Called first in its handler, while the gesture lasts: the context
@@ -132,7 +132,7 @@ function pickMode(tab) {
   if (action === "side-panel") return openSidePanel(tab).catch(warnPanel);
   if (action === "pick") return port.postMessage({ type: "pick-mode" });
   return inject(tab.id).then(() =>
-    chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.codasetTweak?.picker?.toggleMode(true) }).catch(() => {}),
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.niptuck?.picker?.toggleMode(true) }).catch(() => {}),
   );
 }
 
@@ -321,7 +321,7 @@ async function capture(port, { id, viewport }) {
     for (const old of [...port.shots.keys()].slice(0, -HELD)) port.shots.delete(old);
     ok = true;
   } catch (e) {
-    console.info("Codaset Tweak: no screenshot:", e.message);
+    console.info("Niptuck: no screenshot:", e.message);
     port.dropped.delete(id);
   }
   try {
@@ -345,7 +345,7 @@ async function render({ dataUrl, viewport }, rects) {
     draw(ctx, f);
     return await canvas.convertToBlob({ type: "image/png" });
   } catch (e) {
-    console.warn("Codaset Tweak: couldn't process the screenshot", e);
+    console.warn("Niptuck: couldn't process the screenshot", e);
     return null;
   }
 }
@@ -358,12 +358,12 @@ async function upload(number, png) {
   try {
     const r = await fetch(`http://127.0.0.1:${await bridgePort()}/tweaks/${number}/screenshot`, {
       method: "PUT",
-      headers: { "x-tweak": "1", "x-tweak-protocol": String(PROTOCOL), "content-type": "image/png" },
+      headers: { "x-niptuck": "1", "x-niptuck-protocol": String(PROTOCOL), "content-type": "image/png" },
       body: blob,
     });
-    if (!r.ok) console.warn(`Codaset Tweak: the bridge refused tweak ${number}'s screenshot`, r.status, await r.text());
+    if (!r.ok) console.warn(`Niptuck: the bridge refused tweak ${number}'s screenshot`, r.status, await r.text());
   } catch (e) {
-    console.warn(`Codaset Tweak: couldn't upload tweak ${number}'s screenshot`, e.message);
+    console.warn(`Niptuck: couldn't upload tweak ${number}'s screenshot`, e.message);
   }
 }
 
@@ -486,7 +486,7 @@ async function refreshAccess() {
 // claims or a tweak, and as a tab navigates. badges holds what each tab was
 // last given, so only changes reach Chrome; null is the global badge.
 function showBadge() {
-  badgeRun = badgeRun.then(drawBadges).catch((e) => console.warn("Codaset Tweak: badge", e.message));
+  badgeRun = badgeRun.then(drawBadges).catch((e) => console.warn("Niptuck: badge", e.message));
   return badgeRun;
 }
 
@@ -514,7 +514,7 @@ async function drawBadges() {
 // the events after it can't interleave.
 let queue = Promise.resolve();
 function syncRegistrations(list) {
-  queue = queue.then(() => sync(list)).catch((e) => console.error("Codaset Tweak: registration failed", e));
+  queue = queue.then(() => sync(list)).catch((e) => console.error("Niptuck: registration failed", e));
   return queue;
 }
 
@@ -542,7 +542,7 @@ function inject(tabId) {
   return chrome.scripting
     .executeScript({ target, files: PROBE_FILES, world: "MAIN", injectImmediately: true })
     .then(() => chrome.scripting.executeScript({ target, files: CONTENT_FILES }))
-    .catch((e) => console.warn(`Codaset Tweak: couldn't inject into tab ${tabId}`, e.message));
+    .catch((e) => console.warn(`Niptuck: couldn't inject into tab ${tabId}`, e.message));
 }
 
 // Chrome wipes runtime registrations on install and update, so the
@@ -706,7 +706,7 @@ const bridge = {
 
 // listening reports whether anything answers on port. A no-cors fetch needs
 // no host permission or preflight, resolves on any answer (the bridge
-// refuses it: no x-tweak header), and fails quietly when nothing listens.
+// refuses it: no x-niptuck header), and fails quietly when nothing listens.
 async function listening(port) {
   try {
     await fetch(`http://127.0.0.1:${port}/bridge`, { mode: "no-cors", cache: "no-store" });

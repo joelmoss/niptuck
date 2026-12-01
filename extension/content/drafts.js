@@ -4,7 +4,7 @@
 // the worker keeps them, per tab in storage.session, as it keeps the open
 // card. The card fills them in and restores them (card.js).
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   // compose: {page, kind, selectors, anchor, selection?, whole?, area?,

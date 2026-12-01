@@ -12,15 +12,15 @@ import { fileURLToPath } from "node:url";
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const script = join(repo, "scripts/release.js");
 const stamped = [
-  "plugins/codaset/.claude-plugin/plugin.json",
+  "plugins/niptuck/.claude-plugin/plugin.json",
   "extension/manifest.json",
-  "plugins/codaset/bin/tweak",
-  "plugins/codaset/bin/tweak.cmd",
+  "plugins/niptuck/bin/niptuck",
+  "plugins/niptuck/bin/niptuck.cmd",
 ];
 
 function copyOfRepo() {
   const root = mkdtempSync(join(tmpdir(), "tweak-release-"));
-  for (const file of [...stamped, ".claude-plugin/marketplace.json", "LICENSE", "plugins/codaset/LICENSE", "scripts/check-consistency.js", "docs/design.md", "plugins/codaset/skills/tweak/SKILL.md"]) {
+  for (const file of [...stamped, ".claude-plugin/marketplace.json", "LICENSE", "plugins/niptuck/LICENSE", "scripts/check-consistency.js", "docs/design.md", "plugins/niptuck/skills/niptuck/SKILL.md"]) {
     cpSync(join(repo, file), join(root, file));
   }
   return root;
@@ -30,7 +30,7 @@ function release(root, ...args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
 }
 
-const current = JSON.parse(readFileSync(join(repo, "plugins/codaset/.claude-plugin/plugin.json"), "utf8")).version;
+const current = JSON.parse(readFileSync(join(repo, "plugins/niptuck/.claude-plugin/plugin.json"), "utf8")).version;
 const next = current.replace(/\d+$/, (z) => String(Number(z) + 1));
 
 test("check accepts a version above the current one", () => {
@@ -62,7 +62,7 @@ test("checksums writes the SHA-256 of each binary, in sha256sum's format", () =>
     "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  tweak-windows-amd64.exe\n";
   assert.equal(readFileSync(join(dist, "checksums.txt"), "utf8"), want);
   // The plugin ships the same file beside the launcher.
-  assert.equal(readFileSync(join(root, "plugins/codaset/bin/checksums.txt"), "utf8"), want);
+  assert.equal(readFileSync(join(root, "plugins/niptuck/bin/checksums.txt"), "utf8"), want);
   // The launcher's own check agrees, where sha256sum or shasum is installed.
   const tool = ["sha256sum", "shasum"].find((t) => spawnSync("sh", ["-c", `command -v ${t}`]).status === 0);
   if (tool) {
@@ -100,11 +100,11 @@ test("stamp writes the version everywhere it lives", () => {
 
 test("stamp refuses a file whose version it can't find exactly once", () => {
   const root = copyOfRepo();
-  const launcher = join(root, "plugins/codaset/bin/tweak");
+  const launcher = join(root, "plugins/niptuck/bin/niptuck");
   writeFileSync(launcher, readFileSync(launcher, "utf8").replace(/^VERSION=/m, "VERSION_="));
   const res = release(root, "stamp", "4.5.6");
   assert.equal(res.status, 1);
-  assert.match(res.stderr, /plugins\/codaset\/bin\/tweak/);
+  assert.match(res.stderr, /plugins\/niptuck\/bin\/niptuck/);
   // Nothing was half-stamped.
   assert.equal(JSON.parse(readFileSync(join(root, stamped[0]), "utf8")).version, current);
 });

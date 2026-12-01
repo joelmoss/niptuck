@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // A PNG's signature, then enough to look like one: the bridge checks only
@@ -20,13 +20,13 @@ var png = append([]byte("\x89PNG\r\n\x1a\n"), []byte("\x00\x00\x00\x0dIHDR")...)
 
 var extension = map[string]string{"Origin": "chrome-extension://" + tweak.ExtensionID}
 
-// put sends a screenshot the way the worker does: raw bytes, x-tweak and the
+// put sends a screenshot the way the worker does: raw bytes, x-niptuck and the
 // protocol, from the extension's origin.
 func (h *harness) put(path string, body []byte, header map[string]string) (*http.Response, []byte) {
 	h.t.Helper()
 	r, _ := http.NewRequest("PUT", fmt.Sprintf("http://127.0.0.1:%d%s", h.b.Port(), path), bytes.NewReader(body))
-	r.Header.Set("x-tweak", "1")
-	r.Header.Set("x-tweak-protocol", fmt.Sprint(version.Protocol))
+	r.Header.Set("x-niptuck", "1")
+	r.Header.Set("x-niptuck-protocol", fmt.Sprint(version.Protocol))
 	r.Header.Set("Content-Type", "image/png")
 	for k, v := range header {
 		r.Header.Set(k, v)
@@ -110,8 +110,8 @@ func TestOnlyTheExtensionsScreenshotPreflightIsApproved(t *testing.T) {
 	h := start(t)
 	preflight := func(path, origin string) req {
 		return req{method: "OPTIONS", path: path, header: map[string]string{
-			"x-tweak": "", "x-tweak-protocol": "", "Origin": origin,
-			"Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type,x-tweak,x-tweak-protocol"}}
+			"x-niptuck": "", "x-niptuck-protocol": "", "Origin": origin,
+			"Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type,x-niptuck,x-niptuck-protocol"}}
 	}
 	resp, body := h.do(preflight("/tweaks/1/screenshot", extension["Origin"]))
 	if resp.StatusCode != 204 {
@@ -120,7 +120,7 @@ func TestOnlyTheExtensionsScreenshotPreflightIsApproved(t *testing.T) {
 	for k, want := range map[string]string{
 		"Access-Control-Allow-Origin":  extension["Origin"],
 		"Access-Control-Allow-Methods": "PUT",
-		"Access-Control-Allow-Headers": "content-type, x-tweak, x-tweak-protocol",
+		"Access-Control-Allow-Headers": "content-type, x-niptuck, x-niptuck-protocol",
 		"Vary":                         "Origin",
 	} {
 		if got := resp.Header.Get(k); got != want {
@@ -149,11 +149,11 @@ func TestOnlyTheExtensionsScreenshotPreflightIsApproved(t *testing.T) {
 	refused(t, resp, body, 403, "forbidden")
 }
 
-// The PUT itself still needs x-tweak, like every request.
+// The PUT itself still needs x-niptuck, like every request.
 func TestAScreenshotStillNeedsXTweak(t *testing.T) {
 	t.Parallel()
 	h := created(t)
-	resp, body := h.put("/tweaks/1/screenshot", png, map[string]string{"Origin": extension["Origin"], "x-tweak": "no"})
+	resp, body := h.put("/tweaks/1/screenshot", png, map[string]string{"Origin": extension["Origin"], "x-niptuck": "no"})
 	if resp.StatusCode != 403 || !strings.Contains(string(body), "forbidden") {
 		t.Fatalf("status %d: %s", resp.StatusCode, body)
 	}

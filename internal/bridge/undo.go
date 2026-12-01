@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/codaset/tweak/internal/atomicfile"
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/config"
-	"github.com/codaset/tweak/internal/merge"
-	"github.com/codaset/tweak/internal/store"
+	"github.com/joelmoss/niptuck/internal/atomicfile"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/merge"
+	"github.com/joelmoss/niptuck/internal/store"
 )
 
 // Reversing a change (docs/design.md, "Reversing"): the card's Undo checks

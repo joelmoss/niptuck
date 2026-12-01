@@ -11,7 +11,7 @@
 // It reads framework metadata only: source maps are fetched and decoded by
 // the content script.
 (() => {
-  const GUARD = Symbol.for("codaset-tweak.probe");
+  const GUARD = Symbol.for("niptuck.probe");
   if (window[GUARD]) return; // registration and executeScript can both run it
   Object.defineProperty(window, GUARD, { value: true });
 
@@ -154,7 +154,7 @@
     if (!client) return;
     import(client.src)
       .then((vite) => {
-        const context = vite.createHotContext?.("/@codaset-tweak/probe");
+        const context = vite.createHotContext?.("/@niptuck/probe");
         context?.on("vite:afterUpdate", () => document.dispatchEvent(new CustomEvent("tweak:updated", { detail: JSON.stringify({ via: "vite" }) })));
       })
       .catch(() => {});

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/codaset/tweak/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/pattern"
 )
 
 // Session is one agent conversation that can claim pages.

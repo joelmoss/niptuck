@@ -1,13 +1,13 @@
 #!/bin/sh
-# Codaset Tweak launcher: what PATH finds and what the plugin's hooks call.
+# Niptuck launcher: what PATH finds and what the plugin's hooks call.
 # It runs the tweak binary for this plugin version, downloading it from the
 # GitHub Release on first run. The release workflow stamps VERSION; see
 # docs/design.md, "The launcher". Plain POSIX sh: no bashisms.
 VERSION=0.1.0
 
 # Working on Tweak itself: run a local build and skip any download.
-if [ -n "${TWEAK_BIN:-}" ]; then
-  exec "$TWEAK_BIN" "$@"
+if [ -n "${NIPTUCK_BIN:-}" ]; then
+  exec "$NIPTUCK_BIN" "$@"
 fi
 
 fail() {
@@ -30,9 +30,9 @@ if [ -z "$os" ] || [ -z "$arch" ]; then
 fi
 name="tweak-$os-$arch"
 
-# TWEAK_STATE_DIR moves the whole state folder (docs/design.md, "Working on
+# NIPTUCK_STATE_DIR moves the whole state folder (docs/design.md, "Working on
 # Tweak itself").
-dir="${TWEAK_STATE_DIR:-$HOME/.local/state/codaset-tweak}/bin/$VERSION"
+dir="${NIPTUCK_STATE_DIR:-$HOME/.local/state/niptuck}/bin/$VERSION"
 kept="$dir/tweak"
 if [ -x "$kept" ]; then
   exec "$kept" "$@"
@@ -64,9 +64,9 @@ tmp="$dir/.tweak.$$.download"
 trap 'rm -f "$tmp"' EXIT
 trap 'rm -f "$tmp"; exit 1' HUP INT TERM
 
-# TWEAK_TEST_DOWNLOAD_URL is for the launcher's tests only: it stands in for
+# NIPTUCK_TEST_DOWNLOAD_URL is for the launcher's tests only: it stands in for
 # the GitHub Releases download URL.
-base="${TWEAK_TEST_DOWNLOAD_URL:-https://github.com/codaset/tweak/releases/download}"
+base="${NIPTUCK_TEST_DOWNLOAD_URL:-https://github.com/joelmoss/niptuck/releases/download}"
 url="$base/v$VERSION/$name"
 if ! err=$(curl -fsSL --connect-timeout 20 -o "$tmp" "$url" 2>&1); then
   reason=$(printf '%s\n' "$err" | sed -n '1s/^curl: ([0-9]*) //p')

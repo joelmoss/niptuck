@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codaset/tweak/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/pattern"
 )
 
 // Statuses (docs/design.md, "Statuses"). Withdrawn is the developer's

@@ -7,7 +7,7 @@ import (
 )
 
 // Version is the release version, X.Y.Z. Release builds set it with
-// -ldflags "-X github.com/codaset/tweak/internal/version.Version=X.Y.Z".
+// -ldflags "-X github.com/joelmoss/niptuck/internal/version.Version=X.Y.Z".
 // Without it the version reads "dev".
 var Version = "dev"
 

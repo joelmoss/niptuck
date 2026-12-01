@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/result.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/result.json",
   "title": "result",
   "description": "From the bridge on the WebSocket: the answer to a request carrying a ref (create, reply, again, undo, withdraw, resolve). Either the tweak's number or an error. Unlike a refusal, the socket stays open.",
   "type": "object",

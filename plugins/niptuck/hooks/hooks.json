@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/tweak\" hook pre-edit",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/niptuck\" hook pre-edit",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/tweak\" hook session-end",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/niptuck\" hook session-end",
             "timeout": 2
           }
         ]

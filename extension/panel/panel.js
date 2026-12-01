@@ -6,7 +6,7 @@ import { DEFAULT_PORT, validPort } from "../lib/bridge.js";
 import { coverOf } from "../lib/claims.js";
 
 // The card's own wording (content/describe.js, loaded before this module).
-const describe = globalThis.codasetTweak.describe;
+const describe = globalThis.niptuck.describe;
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,7 +52,7 @@ function render(state) {
 
   const update = state.update;
   $("another-folder").hidden = update?.state !== "stuck";
-  $("extension-folder").textContent = update?.folder ?? "~/.local/state/codaset-tweak/extension";
+  $("extension-folder").textContent = update?.folder ?? "~/.local/state/niptuck/extension";
   const note = { updated: `Updated to ${update?.version}`, waiting: `Updating to ${update?.version} once you've finished` }[update?.state];
   $("update-note").hidden = !note;
   $("update-note").textContent = note ?? "";

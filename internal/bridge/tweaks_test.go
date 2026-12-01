@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 func createMsg(ref, url, request string) map[string]any {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/inbox.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/inbox.json",
   "title": "inbox",
   "description": "GET /inbox?after=<seq>: the session's event lines after seq, for tweak watch to print. Asking after a seq acknowledges every line up to it; with no after, the inbox starts where the last watcher left off.",
   "type": "object",

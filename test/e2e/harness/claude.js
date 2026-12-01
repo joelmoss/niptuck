@@ -9,33 +9,33 @@ import { freePort } from "./fixture.js";
 import { alive, sleep } from "./util.js";
 
 // `npm run e2e` builds it here first.
-export const BIN = process.env.TWEAK_E2E_BIN ?? resolve(import.meta.dirname, "../../../node_modules/.cache/codaset-tweak-e2e/tweak");
+export const BIN = process.env.NIPTUCK_E2E_BIN ?? resolve(import.meta.dirname, "../../../node_modules/.cache/niptuck-e2e/tweak");
 
-// What a development bridge's CLI runs with: TWEAK_BIN, its own port and
+// What a development bridge's CLI runs with: NIPTUCK_BIN, its own port and
 // state folder, and HOME and CLAUDE_CONFIG_DIR inside that folder. None of it
 // is inherited, so a test never reaches the live bridge or its sessions, or
 // reads the real Claude Code settings. The timing options are Go durations,
 // such as "1s", each a test-only knob that only a development build reads:
 // - againAfter: the bridge sends an unconfirmed tweak again after that
-//   instead of 3 minutes (TWEAK_TEST_AGAIN_AFTER);
+//   instead of 3 minutes (NIPTUCK_TEST_AGAIN_AFTER);
 // - lapseAfter: a session's claims lapse after that without a check-in
-//   instead of 10 minutes (TWEAK_TEST_LAPSE_AFTER);
+//   instead of 10 minutes (NIPTUCK_TEST_LAPSE_AFTER);
 // - unwatchedAfter: a session's commands warn "no watcher running" after
-//   that without a watcher instead of 60 seconds (TWEAK_TEST_UNWATCHED_AFTER);
+//   that without a watcher instead of 60 seconds (NIPTUCK_TEST_UNWATCHED_AFTER);
 // - keepResolved: a resolved tweak is deleted that long after resolution
-//   instead of 7 days (TWEAK_TEST_KEEP_RESOLVED).
+//   instead of 7 days (NIPTUCK_TEST_KEEP_RESOLVED).
 const knobs = {
-  againAfter: "TWEAK_TEST_AGAIN_AFTER",
-  lapseAfter: "TWEAK_TEST_LAPSE_AFTER",
-  unwatchedAfter: "TWEAK_TEST_UNWATCHED_AFTER",
-  keepResolved: "TWEAK_TEST_KEEP_RESOLVED",
+  againAfter: "NIPTUCK_TEST_AGAIN_AFTER",
+  lapseAfter: "NIPTUCK_TEST_LAPSE_AFTER",
+  unwatchedAfter: "NIPTUCK_TEST_UNWATCHED_AFTER",
+  keepResolved: "NIPTUCK_TEST_KEEP_RESOLVED",
 };
 
 export async function devBridge(options = {}) {
   if (!existsSync(BIN)) throw new Error(`no tweak binary at ${BIN}: run npm run e2e, which builds it`);
   const port = await freePort();
   const state = mkdtempSync(join(tmpdir(), "tweak-e2e-state-"));
-  const env = { ...process.env, TWEAK_BIN: BIN, TWEAK_PORT: String(port), TWEAK_STATE_DIR: state, HOME: state, CLAUDE_CONFIG_DIR: join(state, "claude") };
+  const env = { ...process.env, NIPTUCK_BIN: BIN, NIPTUCK_PORT: String(port), NIPTUCK_STATE_DIR: state, HOME: state, CLAUDE_CONFIG_DIR: join(state, "claude") };
   for (const [option, name] of Object.entries(knobs)) {
     delete env[name];
     if (options[option]) env[name] = options[option];
@@ -54,7 +54,7 @@ export async function devBridge(options = {}) {
       const file = join(state, "bridge.json");
       if (!existsSync(file)) return;
       const { port: p, pid } = JSON.parse(readFileSync(file, "utf8"));
-      await fetch(`http://127.0.0.1:${p}/shutdown`, { method: "POST", headers: { "x-tweak": "1" } }).catch(() => {});
+      await fetch(`http://127.0.0.1:${p}/shutdown`, { method: "POST", headers: { "x-niptuck": "1" } }).catch(() => {});
       for (let i = 0; i < 50 && alive(pid); i++) await sleep(100);
       if (alive(pid)) process.kill(pid, "SIGKILL");
     },

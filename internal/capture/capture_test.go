@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/config"
+	"github.com/joelmoss/niptuck/internal/config"
 )
 
 func write(t *testing.T, path, contents string) {
@@ -266,7 +266,7 @@ func TestAnEditInTheIndexsClockTickIsSeen(t *testing.T) {
 	}
 }
 
-// A state folder inside the repo (TWEAK_STATE_DIR may point there) holds
+// A state folder inside the repo (NIPTUCK_STATE_DIR may point there) holds
 // the temporary indexes and the database: the check leaves it all out.
 func TestAStateFolderInsideTheRepoIsLeftOut(t *testing.T) {
 	dir := repo(t)

@@ -78,7 +78,7 @@ test("text that is only numbers or a date is skipped; other text is its first li
 });
 
 test("a link's href clue is its path on the page's origin; another origin's link gives its whole URL; none for #", () => {
-  assert.deepEqual(of(el("a", {}, { href: "https://github.com/codaset/tweak" })), [{ kind: "href", value: "https://github.com/codaset/tweak" }]);
+  assert.deepEqual(of(el("a", {}, { href: "https://github.com/joelmoss/niptuck" })), [{ kind: "href", value: "https://github.com/joelmoss/niptuck" }]);
   assert.deepEqual(of(el("a", { href: "#top" }, { href: "http://localhost:3000/#top" })), []);
   assert.deepEqual(of(el("div", {}, { href: "http://localhost:3000/x" })), [], "only links have an href clue");
 });

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/codaset/tweak"
-	"github.com/codaset/tweak/internal/version"
+	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
 )
 
@@ -185,13 +185,13 @@ func TestWatchWorkDone(t *testing.T) {
 }
 
 // A watcher outlives its bridge: with none answering for 10 seconds (here
-// 2, TWEAK_TEST_WATCH_START_AFTER) it starts one itself, says nothing about
+// 2, NIPTUCK_TEST_WATCH_START_AFTER) it starts one itself, says nothing about
 // it, and carries on.
 func TestTheWatcherStartsAGoneBridge(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	const startAfter = 2 * time.Second
-	s.extra = append(s.extra, "TWEAK_TEST_WATCH_START_AFTER="+startAfter.String())
+	s.extra = append(s.extra, "NIPTUCK_TEST_WATCH_START_AFTER="+startAfter.String())
 	ernie := s.folder("ernie")
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	w := s.polling("s1", ernie, "https://ernie.localhost/*")
@@ -246,7 +246,7 @@ func TestANewWatcherSkipsAnOldRelease(t *testing.T) {
 func TestAWatcherAcknowledgesWhatItPrintedBeforeExiting(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
-	s.extra = append(s.extra, "TWEAK_TEST_LAPSE_AFTER=300ms")
+	s.extra = append(s.extra, "NIPTUCK_TEST_LAPSE_AFTER=300ms")
 	ernie := s.folder("ernie")
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	until(t, "the claim to lapse", func() bool { return len(s.claims()) == 0 })
@@ -333,11 +333,11 @@ func (s *sandbox) tweakIn(stdin io.Reader, session, folder string, args ...strin
 }
 
 // A tweak the session never picks up comes back as again: lines, twice. A
-// development bridge takes its wait from TWEAK_TEST_AGAIN_AFTER.
+// development bridge takes its wait from NIPTUCK_TEST_AGAIN_AFTER.
 func TestAnUnconfirmedTweakComesBackAgain(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
-	s.extra = []string{"TWEAK_TEST_AGAIN_AFTER=300ms"}
+	s.extra = []string{"NIPTUCK_TEST_AGAIN_AFTER=300ms"}
 	ernie := s.folder("ernie")
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	ext := s.extension()

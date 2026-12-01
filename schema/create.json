@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/create.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/create.json",
   "title": "create",
   "description": "From the extension on the WebSocket: send a new tweak. The bridge answers with a result carrying the same ref.",
   "type": "object",

@@ -1,7 +1,7 @@
-// Package launcher tests the plugin's POSIX launcher, plugins/codaset/bin/tweak,
+// Package launcher tests the plugin's POSIX launcher, plugins/niptuck/bin/niptuck,
 // end to end: a local HTTP server stands in for the GitHub Release, and each
-// test gets its own HOME and TWEAK_STATE_DIR, so nothing touches
-// ~/.local/state/codaset-tweak. Every case runs under sh and, when installed,
+// test gets its own HOME and NIPTUCK_STATE_DIR, so nothing touches
+// ~/.local/state/niptuck. Every case runs under sh and, when installed,
 // dash.
 package launcher
 
@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-var launcherSrc = filepath.Join("..", "..", "plugins", "codaset", "bin", "tweak")
+var launcherSrc = filepath.Join("..", "..", "plugins", "niptuck", "bin", "niptuck")
 
 // fakeBinary stands in for a release binary: a script the launcher can exec.
 const fakeBinary = "#!/bin/sh\necho \"fake tweak: $*\"\n"
@@ -150,8 +150,8 @@ func newInstall(t *testing.T, checksums string, downloadURL string) *install {
 	}
 	in.env = []string{
 		"HOME=" + in.home,
-		"TWEAK_STATE_DIR=" + in.state,
-		"TWEAK_TEST_DOWNLOAD_URL=" + downloadURL,
+		"NIPTUCK_STATE_DIR=" + in.state,
+		"NIPTUCK_TEST_DOWNLOAD_URL=" + downloadURL,
 		"PATH=" + os.Getenv("PATH"),
 	}
 	return in
@@ -470,7 +470,7 @@ func TestTweakBinRunsALocalBuildWithoutDownloading(t *testing.T) {
 			if err := os.WriteFile(local, []byte("#!/bin/sh\necho \"local build: $*\"\n"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			res := in.run(t, shell, []string{"TWEAK_BIN=" + local}, "version")
+			res := in.run(t, shell, []string{"NIPTUCK_BIN=" + local}, "version")
 			if res.code != 0 || res.stdout != "local build: version\n" || rel.downloads.Load() != 0 {
 				t.Fatalf("got %+v", res)
 			}

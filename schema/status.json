@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/status.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/status.json",
   "title": "status",
   "description": "The bridge's answer to POST /tweaks/:n/status and POST /tweaks/:n/undone: the tweak's status now. The CLI prints tweak <n>: <status>, or with undo, tweak <n>: undone or tweak <n>: undo declined, change kept.",
   "type": "object",

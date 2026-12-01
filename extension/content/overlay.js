@@ -3,7 +3,7 @@
 // It sits in the top layer (popover="manual"), so the page's z-index can't
 // cover it. The picker, pins and card draw inside it.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const STYLE = `
@@ -588,7 +588,7 @@
     root: null,
     attach() {
       if (this.host?.isConnected) return;
-      const host = document.createElement("codaset-tweak");
+      const host = document.createElement("niptuck");
       host.setAttribute("popover", "manual");
       const root = host.attachShadow({ mode: "closed" });
       const sheet = new CSSStyleSheet();

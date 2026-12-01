@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/claims.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/claims.json",
   "title": "claims",
   "description": "GET /claims: every claim, oldest first, with its session.",
   "type": "object",

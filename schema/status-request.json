@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/status-request.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/status-request.json",
   "title": "status-request",
   "description": "POST /tweaks/:n/status from the CLI: tweak done, ask and decline, with Claude's message, or tweak queue, with none.",
   "type": "object",

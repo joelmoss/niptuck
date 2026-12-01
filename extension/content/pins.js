@@ -5,7 +5,7 @@
 // panel's list. Clicking one opens its card. ⌥⇧H hides the site's pins
 // (storage.local's pinsHidden, by origin), and the side panel's switch too.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const pins = new Map(); // number -> {el, tweak, target}

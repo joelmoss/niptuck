@@ -15,10 +15,10 @@ const versionPattern = "\\d+\\.\\d+\\.\\d+";
 // Each file that carries the version, and the one line that holds it. Only the
 // version is rewritten, so the files keep their formatting and line endings.
 const stamps = {
-  "plugins/codaset/.claude-plugin/plugin.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
+  "plugins/niptuck/.claude-plugin/plugin.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
   "extension/manifest.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
-  "plugins/codaset/bin/tweak": new RegExp(`^(VERSION=)(${versionPattern})()$`, "gm"),
-  "plugins/codaset/bin/tweak.cmd": new RegExp(`^(set "VERSION=)(${versionPattern})(")(?=\\r?$)`, "gm"),
+  "plugins/niptuck/bin/niptuck": new RegExp(`^(VERSION=)(${versionPattern})()$`, "gm"),
+  "plugins/niptuck/bin/niptuck.cmd": new RegExp(`^(set "VERSION=)(${versionPattern})(")(?=\\r?$)`, "gm"),
 };
 
 class ReleaseError extends Error {}
@@ -33,7 +33,7 @@ function parseVersion(v) {
 }
 
 function currentVersion() {
-  return JSON.parse(readFileSync("plugins/codaset/.claude-plugin/plugin.json", "utf8")).version;
+  return JSON.parse(readFileSync("plugins/niptuck/.claude-plugin/plugin.json", "utf8")).version;
 }
 
 function check(version) {
@@ -50,7 +50,7 @@ function checksums(dist) {
     .map((name) => `${createHash("sha256").update(readFileSync(join(dist, name))).digest("hex")}  ${name}\n`);
   if (lines.length === 0) throw new ReleaseError(`no tweak-* binaries in ${dist}`);
   writeFileSync(join(dist, "checksums.txt"), lines.join(""));
-  writeFileSync("plugins/codaset/bin/checksums.txt", lines.join(""));
+  writeFileSync("plugins/niptuck/bin/checksums.txt", lines.join(""));
 }
 
 function stamp(version) {

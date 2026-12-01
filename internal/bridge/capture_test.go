@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // project is a session folder that's a git repo with one commit.
@@ -268,9 +268,9 @@ func TestAnExpiredHookRequestRecordsNothing(t *testing.T) {
 	h.b.captureMu.Lock() // another capture, busy
 	raw, _ := json.Marshal(map[string]string{"path": filepath.Join(dir, "app.css")})
 	r, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/edits/before", h.b.Port()), bytes.NewReader(raw))
-	r.Header.Set("x-tweak", "1")
-	r.Header.Set("x-tweak-protocol", fmt.Sprint(version.Protocol))
-	r.Header.Set("x-tweak-session", "s1")
+	r.Header.Set("x-niptuck", "1")
+	r.Header.Set("x-niptuck-protocol", fmt.Sprint(version.Protocol))
+	r.Header.Set("x-niptuck-session", "s1")
 	if _, err := (&http.Client{Timeout: 200 * time.Millisecond}).Do(r); err == nil {
 		t.Fatal("the request should have timed out")
 	}

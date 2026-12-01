@@ -36,8 +36,8 @@ export async function inWorker(browser, expression) {
 
 // What the content script's world is called, and how an expression there
 // reaches the content script's namespace and the overlay's shadow root.
-export const CONTENT_WORLD = "Codaset Tweak";
-export const NAMESPACE = "globalThis.codasetTweak";
+export const CONTENT_WORLD = "Niptuck";
+export const NAMESPACE = "globalThis.niptuck";
 export const OVERLAY_ROOT = "ns?.overlay?.root";
 
 // The content script's isolated world in a page, over CDP. The overlay sits

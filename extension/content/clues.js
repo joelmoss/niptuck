@@ -8,7 +8,7 @@
 // left out. Each clue is {kind, value}, page text the bridge renders as
 // data.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
   const { cut } = ns.util;
 

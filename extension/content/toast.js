@@ -1,7 +1,7 @@
 // Toasts: one short line at the bottom of the page, drawn in the overlay's
 // closed shadow root. ns.toast(text) shows one; it leaves by itself.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const SHOW_MS = 4000;

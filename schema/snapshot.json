@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codaset/tweak/schema/snapshot.json",
+  "$id": "https://github.com/joelmoss/niptuck/schema/snapshot.json",
   "title": "snapshot",
   "description": "The bridge's answer to hello on the WebSocket: the current claims and open tweaks, as of event seq. The worker rebuilds from it; events with a higher seq follow.",
   "type": "object",
@@ -14,7 +14,7 @@
       "minimum": 0
     },
     "version": {
-      "description": "The version of the extension the bridge wrote to its extension folder (X.Y.Z). The worker reloads itself when its own differs. A development bridge (TWEAK_BIN) sends none.",
+      "description": "The version of the extension the bridge wrote to its extension folder (X.Y.Z). The worker reloads itself when its own differs. A development bridge (NIPTUCK_BIN) sends none.",
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },

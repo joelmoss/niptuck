@@ -5,7 +5,7 @@
 // Listeners hear a local {type: "open"} each time the port connects, and
 // {type: "closed"} each time it's lost.
 (() => {
-  const ns = globalThis.codasetTweak;
+  const ns = globalThis.niptuck;
   if (!ns || ns.ready) return;
 
   const listeners = new Set();

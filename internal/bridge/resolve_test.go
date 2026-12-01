@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codaset/tweak/internal/capture"
-	"github.com/codaset/tweak/internal/store"
-	"github.com/codaset/tweak/internal/version"
+	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/store"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // A withdraw that lands while tweak work on the same capturing tweak runs
