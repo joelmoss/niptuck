@@ -201,7 +201,7 @@ func TestAClaimLostMeanwhileIsSaidAndRefused(t *testing.T) {
 		t.Fatalf("s2's inbox %v", got)
 	}
 
-	const lost = "claim lost: https://ernie.localhost/* is now claimed by the session in /dev/ernie-2: leave its tweaks to that session, or claim another page with /tweak <url>"
+	const lost = "claim lost: https://ernie.localhost/* is now claimed by the session in /dev/ernie-2: leave its tweaks to that session, or claim another page with /niptuck <url>"
 	resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
 	if w := resp.Header.Values("x-niptuck-warning"); len(w) != 1 || w[0] != lost {
 		t.Fatalf("warnings %v", w)
@@ -231,7 +231,7 @@ func TestCommandsWarnAfterAMinuteWithNoWatcher(t *testing.T) {
 	warned := func() bool {
 		resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
 		w := resp.Header.Values("x-niptuck-warning")
-		return len(w) == 1 && w[0] == "no watcher running: start a Monitor with tweak watch"
+		return len(w) == 1 && w[0] == "no watcher running: start a Monitor with niptuck watch"
 	}
 	c.advance(59 * time.Second)
 	if warned() {
@@ -363,7 +363,7 @@ func TestAHandedOverTweaksAgainLineRepeatsNew(t *testing.T) {
 	}
 }
 
-// tweak work on a lost tweak, while capturing another, is refused with the
+// niptuck work on a lost tweak, while capturing another, is refused with the
 // claim lost line, and the capture carries on.
 func TestWorkOnALostTweakWhileCapturingIsRefusedAsLost(t *testing.T) {
 	t.Parallel()

@@ -14,8 +14,8 @@ import (
 )
 
 // The hooks Claude Code runs (docs/design.md, "Capture" and "Claims"):
-// tweak hook pre-edit, the PreToolUse hook on Edit, Write and NotebookEdit,
-// and tweak hook session-end, the SessionEnd hook (exit and /clear). A hook
+// niptuck hook pre-edit, the PreToolUse hook on Edit, Write and NotebookEdit,
+// and niptuck hook session-end, the SessionEnd hook (exit and /clear). A hook
 // prints nothing and exits 0 whatever happens, within hookDeadline: exit 2
 // would block the edit, and any output would reach Claude. It never starts
 // a bridge.
@@ -25,7 +25,7 @@ import (
 // leaving the launcher its start.
 const hookDeadline = time.Second
 
-// handoverWait is how much longer tweak hook pre-edit waits for a bridge
+// handoverWait is how much longer niptuck hook pre-edit waits for a bridge
 // while a handover is under way (docs/design.md, "Handing over to a newer
 // bridge"), so an edit made then keeps its before copy. hooks.json gives
 // it 5 seconds for this.
@@ -52,7 +52,7 @@ var hooks = map[string]func(Env, time.Time){
 	"session-end": sessionEnd,
 }
 
-// runHook runs tweak hook <name> and always returns 0. An unknown hook
+// runHook runs niptuck hook <name> and always returns 0. An unknown hook
 // does nothing, so a newer hooks.json can't break an older binary's edits.
 func runHook(args []string, env Env) int {
 	if len(args) != 1 || hooks[args[0]] == nil {

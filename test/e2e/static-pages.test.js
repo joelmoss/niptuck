@@ -99,7 +99,7 @@ describe("static, pages, tabs and sources", { skip: skipReason(fixture) ?? false
     const first = await send("#name", "tweak the name field, then ask");
     const second = await send("#docs", "tweak the docs link, ask once I've gone");
 
-    await env.claude.tweak("ask", String(first), "Which colour?");
+    await env.claude.niptuck("ask", String(first), "Which colour?");
     await sender.tab.until(`ns.panel.showing()`, { is: (n) => n === first, what: "the question to open its card in the sending tab" });
     await env.tab.until(`ns.page.tweak(${first})?.status`, { is: (s) => s === "question", what: "the question to reach the other tab" });
     assert.equal(await env.tab.evaluate(noCard), true, "no card in the other tab");
@@ -107,7 +107,7 @@ describe("static, pages, tabs and sources", { skip: skipReason(fixture) ?? false
 
     await page.close();
     await env.page.bringToFront();
-    await env.claude.tweak("ask", String(second), "Which shade?");
+    await env.claude.niptuck("ask", String(second), "Which shade?");
     await env.tab.until(`root.querySelector(".toast")?.textContent`, {
       is: (t) => t === `Claude has a question about tweak ${second}`,
       what: "a toast once the sending tab has gone",

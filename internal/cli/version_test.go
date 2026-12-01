@@ -14,7 +14,7 @@ import (
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// tweak version prints what GET /bridge says: the bridge's version, its
+// niptuck version prints what GET /bridge says: the bridge's version, its
 // protocol when it isn't this binary's, and the connected extension's.
 func TestVersionNamesTheBridgeAndExtension(t *testing.T) {
 	for _, tc := range []struct {

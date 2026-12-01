@@ -1,4 +1,4 @@
-// Command tweak is the Niptuck binary: the bridge, the CLI the /tweak
+// Command niptuck is the Niptuck binary: the bridge, the CLI the /niptuck
 // skill runs, and the plugin's hooks.
 package main
 

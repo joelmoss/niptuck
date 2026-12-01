@@ -56,7 +56,7 @@ describe("static on 127.0.0.1, through activeTab", { skip: skipReason(fixture) ?
     await panel.waitForFunction(
       (c) => !document.getElementById("unclaimed").hidden && document.getElementById("unclaimed-command").textContent === c,
       {},
-      `/tweak ${app.url("")}`,
+      `/niptuck ${app.url("")}`,
     );
     await closeSidePanel(env);
     await until(() => !panelTarget(env), { what: "the side panel to close" });
@@ -145,7 +145,7 @@ describe("static, the shortcuts and pins", { skip: skipReason(fixture) ?? false 
 
     // A new tweak's card still opens, and its finish is a toast.
     const m = await send("#name", "make the name field taller");
-    await env.claude.tweakWith("made it taller\n", "done", String(m), "-");
+    await env.claude.niptuckWith("made it taller\n", "done", String(m), "-");
     await env.tab.until(toasted(`Tweak ${m}: Change saved`), { what: "the finished tweak's toast" });
 
     await env.tab.handler("pins");
@@ -203,9 +203,9 @@ describe("static, the badge", { skip: skipReason(fixture) ?? false }, () => {
     env.watcher = env.claude.watch();
     await env.claude.nextTweak(env.watcher);
     await badgeIs("1", "e08a00"); // amber: working
-    await env.claude.tweak("ask", String(n), "Which green?");
+    await env.claude.niptuck("ask", String(n), "Which green?");
     await badgeIs("1", "2563d9"); // blue: a question
-    await env.claude.tweak("decline", String(n), "no green fits");
+    await env.claude.niptuck("decline", String(n), "no green fits");
     await badgeIs("");
     await env.page.keyboard.press("Escape");
   });

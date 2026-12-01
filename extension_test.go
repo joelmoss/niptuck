@@ -1,4 +1,4 @@
-package tweak
+package niptuck
 
 import (
 	"crypto/sha256"

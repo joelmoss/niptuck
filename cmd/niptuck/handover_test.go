@@ -51,7 +51,7 @@ func release(t *testing.T, name string) string {
 				if broken != "" {
 					flags += " -X github.com/joelmoss/niptuck/internal/cli.testBridge=" + broken
 				}
-				bin := filepath.Join(filepath.Dir(tweakBin), "release-"+name, "tweak")
+				bin := filepath.Join(filepath.Dir(tweakBin), "release-"+name, "niptuck")
 				out, err := exec.Command("go", "build", "-ldflags", flags, "-o", bin, ".").CombinedOutput()
 				mu.Lock()
 				defer mu.Unlock()
@@ -69,7 +69,7 @@ func release(t *testing.T, name string) string {
 	return releases[name]
 }
 
-// install keeps a build in the sandbox's bin/<version>/tweak, as the
+// install keeps a build in the sandbox's bin/<version>/niptuck, as the
 // launcher does, and returns its path there.
 func (s *sandbox) install(name string) string {
 	s.t.Helper()
@@ -78,7 +78,7 @@ func (s *sandbox) install(name string) string {
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	dest := filepath.Join(s.state, "bin", v, "tweak")
+	dest := filepath.Join(s.state, "bin", v, "niptuck")
 	os.MkdirAll(filepath.Dir(dest), 0o700)
 	forks.Lock() // no process starts meanwhile: see forks
 	err = os.WriteFile(dest, raw, 0o700)
@@ -124,7 +124,7 @@ func (s *sandbox) bridgeIs(v string) bridgeFile {
 	return f
 }
 
-// claimed is `tweak claims`'s line for the sandbox's one claim.
+// claimed is `niptuck claims`'s line for the sandbox's one claim.
 func claimed(folder string) string {
 	return fmt.Sprintf("https://ernie.localhost/*  session s1 in %s\n", folder)
 }
@@ -151,7 +151,7 @@ func TestANewerCommandHandsOverFromAnOlderBridge(t *testing.T) {
 
 	// An older command leaves a newer bridge be.
 	now := s.bridgeIs(newVersion)
-	s.bin = filepath.Join(s.state, "bin", oldVersion, "tweak")
+	s.bin = filepath.Join(s.state, "bin", oldVersion, "niptuck")
 	if r := s.tweak("s1", ernie, "claims"); r.code != 0 || r.stdout != claimed(ernie) {
 		t.Fatalf("old claims: %d %q %q", r.code, r.stdout, r.stderr)
 	}

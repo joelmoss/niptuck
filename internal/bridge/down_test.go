@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// When the bridge or extension is down (docs/design.md): tweak claim's
+// When the bridge or extension is down (docs/design.md): niptuck claim's
 // warnings about the extension, the watchers hearing it connect, and
 // downtime across a restart. On the bridge's clock.
 
@@ -265,7 +265,7 @@ func TestDowntimeDoesntCountTowardALapse(t *testing.T) {
 }
 
 // Before Allow access, ⌥-click does nothing: the extension says so in its
-// hello and again when access changes, and tweak claim relays it. An older
+// hello and again when access changes, and niptuck claim relays it. An older
 // extension that doesn't say gets no warning.
 func TestAClaimWithoutSiteAccessSaysHowToAllowIt(t *testing.T) {
 	t.Parallel()

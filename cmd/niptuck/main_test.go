@@ -11,7 +11,7 @@ import (
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// tweak version names the bridge only when one is running, and never
+// niptuck version names the bridge only when one is running, and never
 // starts one to answer.
 func TestVersionPrintsEachPartsVersion(t *testing.T) {
 	t.Parallel()
@@ -23,7 +23,7 @@ func TestVersionPrintsEachPartsVersion(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q; want %q", r.code, r.stdout, r.stderr, want)
 	}
 	if _, ok := s.bridgeFile(); ok {
-		t.Fatal("tweak version started a bridge")
+		t.Fatal("niptuck version started a bridge")
 	}
 	s.tweak("s1", folder, "claims") // starts one
 	r = s.tweak("", folder, "version")
@@ -40,7 +40,7 @@ func TestReleaseVersionIsSetWithLdflags(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the binary")
 	}
-	bin := filepath.Join(t.TempDir(), "tweak")
+	bin := filepath.Join(t.TempDir(), "niptuck")
 	build := exec.Command("go", "build", "-trimpath",
 		"-ldflags", "-X github.com/joelmoss/niptuck/internal/version.Version=1.2.3",
 		"-o", bin, ".")

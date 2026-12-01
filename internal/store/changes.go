@@ -19,7 +19,7 @@ const (
 // ErrNotCapturing means the session has no tweak capturing.
 var ErrNotCapturing = errors.New("this session isn't capturing")
 
-// ErrCapturedElsewhere refuses tweak work on a tweak whose previous
+// ErrCapturedElsewhere refuses niptuck work on a tweak whose previous
 // session's capture of it is still ending.
 var ErrCapturedElsewhere = errors.New("its previous session's capture is still ending")
 
@@ -71,7 +71,7 @@ func (b Before) Unchanged(a After) bool {
 
 // Capture is a session's capturing change, as ending it needs it: the
 // recorded files with their before copies, the unrecorded files found so
-// far, and the git check's working tree from tweak work.
+// far, and the git check's working tree from niptuck work.
 type Capture struct {
 	Tweak      int64
 	Folder     string
@@ -104,7 +104,7 @@ type CaptureStart struct {
 	Folder, Repo, Base string
 }
 
-// Work is tweak work: it moves tweak number to working for the session and
+// Work is niptuck work: it moves tweak number to working for the session and
 // makes it the session's capturing tweak, all in one transaction. If the
 // session is capturing another tweak, end must end that capture, or nothing
 // changes (ErrStillCapturing): a new tweak's edits can never land in the

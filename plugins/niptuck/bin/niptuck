@@ -1,17 +1,17 @@
 #!/bin/sh
 # Niptuck launcher: what PATH finds and what the plugin's hooks call.
-# It runs the tweak binary for this plugin version, downloading it from the
+# It runs the niptuck binary for this plugin version, downloading it from the
 # GitHub Release on first run. The release workflow stamps VERSION; see
 # docs/design.md, "The launcher". Plain POSIX sh: no bashisms.
 VERSION=0.1.0
 
-# Working on Tweak itself: run a local build and skip any download.
+# Working on Niptuck itself: run a local build and skip any download.
 if [ -n "${NIPTUCK_BIN:-}" ]; then
   exec "$NIPTUCK_BIN" "$@"
 fi
 
 fail() {
-  echo "couldn't download tweak $VERSION ($1): check your connection and run the command again" >&2
+  echo "couldn't download niptuck $VERSION ($1): check your connection and run the command again" >&2
   exit 1
 }
 
@@ -28,12 +28,12 @@ esac
 if [ -z "$os" ] || [ -z "$arch" ]; then
   fail "no build for $(uname -s 2>/dev/null) $(uname -m 2>/dev/null)"
 fi
-name="tweak-$os-$arch"
+name="niptuck-$os-$arch"
 
 # NIPTUCK_STATE_DIR moves the whole state folder (docs/design.md, "Working on
-# Tweak itself").
+# Niptuck itself").
 dir="${NIPTUCK_STATE_DIR:-$HOME/.local/state/niptuck}/bin/$VERSION"
-kept="$dir/tweak"
+kept="$dir/niptuck"
 if [ -x "$kept" ]; then
   exec "$kept" "$@"
 fi
@@ -60,7 +60,7 @@ fi
 mkdir -p "$dir" 2>/dev/null || fail "can't create $dir"
 # Each launcher downloads to its own file in the same folder, so the rename
 # into place is atomic and two sessions fetching at once are safe.
-tmp="$dir/.tweak.$$.download"
+tmp="$dir/.niptuck.$$.download"
 trap 'rm -f "$tmp"' EXIT
 trap 'rm -f "$tmp"; exit 1' HUP INT TERM
 

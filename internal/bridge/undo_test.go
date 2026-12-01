@@ -218,8 +218,8 @@ func TestOnlyAFinishedTweakCanBeUndone(t *testing.T) {
 	_ = h
 }
 
-// tweak undo shows the change to reverse by hand, conflicting files marked,
-// without starting capture; tweak undone finishes it.
+// niptuck undo shows the change to reverse by hand, conflicting files marked,
+// without starting capture; niptuck undone finishes it.
 func TestAConflictIsResolvedByHand(t *testing.T) {
 	t.Parallel()
 	h, s, dir := finished(t)
@@ -237,18 +237,18 @@ func TestAConflictIsResolvedByHand(t *testing.T) {
 		"-b\n+B CHANGED\n",
 		"## `web/new.js`: created by this change",
 		"## `gone.rb`: deleted by this change",
-		"tweak undone 1",
-		"tweak decline 1",
+		"niptuck undone 1",
+		"niptuck decline 1",
 	} {
 		if !strings.Contains(out, want) {
-			t.Errorf("tweak undo has no %q:\n%s", want, out)
+			t.Errorf("niptuck undo has no %q:\n%s", want, out)
 		}
 	}
 	if strings.Contains(out, "sed.rb") {
 		t.Errorf("the unrecorded file is in the change to undo:\n%s", out)
 	}
 	if h.marked("s1") {
-		t.Fatal("tweak undo started capture")
+		t.Fatal("niptuck undo started capture")
 	}
 
 	resp, body = h.do(as("s1", req{method: "POST", path: "/tweaks/1/undone", body: map[string]string{"message": "reverted b, kept the later edit"}}))
@@ -291,7 +291,7 @@ func TestDecliningAConflictKeepsTheChange(t *testing.T) {
 	}
 }
 
-// With nothing recorded, Ask Claude to undo goes to the session, and tweak
+// With nothing recorded, Ask Claude to undo goes to the session, and niptuck
 // undo gives Claude its summary and the files that changed.
 func TestAskClaudeToUndo(t *testing.T) {
 	t.Parallel()
@@ -314,7 +314,7 @@ func TestAskClaudeToUndo(t *testing.T) {
 	_, body := h.do(as("s1", req{method: "GET", path: "/tweaks/1/undo"}))
 	for _, want := range []string{"No edits were recorded", "ran sed on sed.rb", "- `sed.rb`"} {
 		if !strings.Contains(string(body), want) {
-			t.Errorf("tweak undo has no %q:\n%s", want, body)
+			t.Errorf("niptuck undo has no %q:\n%s", want, body)
 		}
 	}
 }

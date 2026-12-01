@@ -100,10 +100,10 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
       const from = env.watcher.lines.length;
       await env.page.keyboard.press("Enter");
       const { number: n } = await env.claude.nextTweak(env.watcher, { from });
-      await env.claude.tweak("work", String(n));
+      await env.claude.niptuck("work", String(n));
       await env.page.type("#name", "typed, not saved");
       await env.page.evaluate(() => (window.e2eNotReloaded = true));
-      await env.claude.tweakWith("done\n", "done", String(n), "-");
+      await env.claude.niptuckWith("done\n", "done", String(n), "-");
       await env.tab.until(`root.querySelector(".panel .reload-why")?.textContent`, {
         is: (s) => s === "Not reloaded: a form on the page has unsaved input.",
         what: "the card to say why the page hasn't reloaded",
@@ -133,11 +133,11 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
       const from = env.watcher.lines.length;
       await env.page.keyboard.press("Enter");
       const { number: n } = await env.claude.nextTweak(env.watcher, { from });
-      await env.claude.tweak("work", String(n));
+      await env.claude.niptuck("work", String(n));
       // As a time picker checks its first slot: set by script, not by you.
       await env.page.evaluate(() => (document.querySelector("#name").value = "set by the page"));
       await mark(env);
-      await env.claude.tweakWith("done\n", "done", String(n), "-");
+      await env.claude.niptuckWith("done\n", "done", String(n), "-");
       await until(() => env.page.evaluate(() => window.e2eNotReloaded === undefined && document.readyState === "complete"), { what: "Done to reload the page" });
       await env.tab.until(`Boolean(root) && ns.worker.connection === "connected"`, { what: "the content script back after the reload" });
       await env.page.keyboard.press("Escape");
@@ -158,7 +158,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
     const from = env.watcher.lines.length;
     await env.page.keyboard.press("Enter");
     const { number: n } = await env.claude.nextTweak(env.watcher, { from });
-    await env.claude.tweak("work", String(n));
+    await env.claude.niptuck("work", String(n));
     await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, {
       is: (s) => s?.startsWith("Claude is working on it"),
       what: "the card to show Claude working",
@@ -166,7 +166,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
     return n;
   }
   async function noReloadAfterDone(n, signal) {
-    await env.claude.tweakWith("done\n", "done", String(n), "-");
+    await env.claude.niptuckWith("done\n", "done", String(n), "-");
     const last = await env.tab.until(`ns.reload.last?.number === ${n} && ns.reload.last`, { what: "the reload decision" });
     assert.equal(last.signal, signal);
     assert.equal(await marked(env), true, "no reload after Done");
@@ -214,7 +214,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
   });
 
   // The copy has http://localhost/* but not <all_urls>, as before Allow access.
-  test("without site access, tweak claim says to click Allow access", async () => {
+  test("without site access, niptuck claim says to click Allow access", async () => {
     await open(env);
     const out = await env.claude.claim(`${env.app.url("")}/*`);
     assert.match(out, /^site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work$/m);

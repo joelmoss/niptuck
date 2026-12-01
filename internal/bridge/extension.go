@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
-	"github.com/joelmoss/niptuck/internal/extfolder"
 	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/extfolder"
 )
 
 // The bridge's half of the extension's self-update (docs/design.md, "The
 // extension updates itself"): it writes the embedded extension to the state
 // folder, tells the extension which version that is, and remembers which
-// version said hello, for tweak claim's warning.
+// version said hello, for niptuck claim's warning.
 
 var xyz = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 
@@ -26,7 +26,7 @@ var xyz = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 // ("dev") always rewrites it: its files change under one version number.
 // A failure is logged, not fatal: claims work without the browser.
 func (b *Bridge) installExtension() {
-	src, err := fs.Sub(tweak.Extension, "extension")
+	src, err := fs.Sub(niptuck.Extension, "extension")
 	if err == nil {
 		b.extensionVersion, err = extfolder.Version(src)
 	}
@@ -110,7 +110,7 @@ func (b *Bridge) sawExtension() {
 // whether it has settled: it has reloaded itself for this bridge's version
 // already, or is older code that doesn't say. One still to reload (a busy
 // tab holds it back), or mid-reload, isn't loaded from another folder yet.
-// Only an X.Y.Z version is kept: tweak claim prints it to the agent's session.
+// Only an X.Y.Z version is kept: niptuck claim prints it to the agent's session.
 func (b *Bridge) heardFrom(extensionVersion string, reloadedFor *string) {
 	if !xyz.MatchString(extensionVersion) {
 		extensionVersion = ""
@@ -155,7 +155,7 @@ func (b *Bridge) noAccessAnywhere() bool {
 // panel's Allow access is clicked.
 const noAccessWarning = "site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work"
 
-// claimWarnings are the lines tweak claim prints after claiming: the
+// claimWarnings are the lines niptuck claim prints after claiming: the
 // extension not connected (never, or not now), connected from another
 // folder, or without site access.
 func (b *Bridge) claimWarnings() []string {

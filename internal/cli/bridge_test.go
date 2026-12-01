@@ -11,11 +11,11 @@ func TestTheTimingKnobsAreForDevelopmentBuildsOnly(t *testing.T) {
 		bin, after string
 		want       time.Duration
 	}{
-		{"/dev/tweak", "2s", 2 * time.Second},
+		{"/dev/niptuck", "2s", 2 * time.Second},
 		{"", "2s", 0},
-		{"/dev/tweak", "", 0},
-		{"/dev/tweak", "soon", 0},
-		{"/dev/tweak", "-1s", 0},
+		{"/dev/niptuck", "", 0},
+		{"/dev/niptuck", "soon", 0},
+		{"/dev/niptuck", "-1s", 0},
 	} {
 		env := map[string]string{"NIPTUCK_BIN": c.bin, "NIPTUCK_TEST_AGAIN_AFTER": c.after}
 		if got := testDuration(func(k string) string { return env[k] }, "NIPTUCK_TEST_AGAIN_AFTER"); got != c.want {

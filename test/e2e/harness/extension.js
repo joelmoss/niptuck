@@ -46,7 +46,7 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
 export const TEST_BACKOFF = [100, 200, 500, 1000];
 export function testCopy({ bridgePort, source = EXTENSION, allUrls = false }) {
   if (bridgePort === LIVE_PORT) throw new Error(`refusing the live bridge's port ${LIVE_PORT}`);
-  const dir = mkdtempSync(join(tmpdir(), "tweak-e2e-extension-"));
+  const dir = mkdtempSync(join(tmpdir(), "niptuck-e2e-extension-"));
   cpSync(source, dir, { recursive: true });
   for (const file of walk(dir).filter((f) => f.endsWith(".js") || f.endsWith(".html"))) {
     let src = readFileSync(file, "utf8").replaceAll(`DEFAULT_PORT = ${LIVE_PORT}`, `DEFAULT_PORT = ${bridgePort}`);

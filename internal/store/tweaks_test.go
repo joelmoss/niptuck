@@ -116,7 +116,7 @@ func TestStatusTransitionsAreGuarded(t *testing.T) {
 	}
 
 	tw, _ := s.CreateTweak(newTweak("https://ernie.localhost/", "make it green"))
-	refused(tw.Number, StatusDone, "tweak 1 isn't being worked on: run tweak work 1 first")
+	refused(tw.Number, StatusDone, "tweak 1 isn't being worked on: run niptuck work 1 first")
 	s.SetStatus("s1", tw.Number, StatusWorking, nil)
 	if again, err := s.SetStatus("s1", tw.Number, StatusWorking, nil); err != nil || again.Status != StatusWorking {
 		t.Fatalf("work again: %+v %v", again, err)

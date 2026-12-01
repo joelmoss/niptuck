@@ -7,7 +7,7 @@ import (
 
 // A tweak withdrawn while Claude works on it, from Claude's side, through
 // the built binary: the withdrawn line, Claude's decline (exit 0, the change
-// kept), and tweak work, which says to skip it.
+// kept), and niptuck work, which says to skip it.
 func TestAWithdrawnTweakIsHandledFromTheCLI(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)

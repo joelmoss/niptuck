@@ -1,4 +1,4 @@
-// Package bridge is the local Tweak service: an HTTP server on 127.0.0.1 over
+// Package bridge is the local Niptuck service: an HTTP server on 127.0.0.1 over
 // the store, holding sessions and claims for the CLI and the extension.
 package bridge
 
@@ -17,18 +17,18 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/joelmoss/niptuck/internal/atomicfile"
 	"github.com/joelmoss/niptuck/internal/capture"
 	"github.com/joelmoss/niptuck/internal/config"
 	"github.com/joelmoss/niptuck/internal/store"
 	"github.com/joelmoss/niptuck/internal/version"
-	"github.com/coder/websocket"
 )
 
 // Options configure a bridge.
 type Options struct {
 	Config  config.Config // Port 0 takes a free port (tests)
-	Version string        // the Tweak version, for bridge.json and x-niptuck-version
+	Version string        // the Niptuck version, for bridge.json and x-niptuck-version
 	// IdleTimeout is how long the bridge stays up with no claims and no
 	// browser connected (30 minutes when zero); IdleCheck is how often it looks.
 	IdleTimeout, IdleCheck time.Duration
@@ -123,7 +123,7 @@ type Info struct {
 	PID      int    `json:"pid"`
 	Port     int    `json:"port"`
 	// Extension is the version of the extension connected now, from its
-	// hello, for tweak version; none in bridge.json.
+	// hello, for niptuck version; none in bridge.json.
 	Extension string `json:"extension,omitempty"`
 }
 

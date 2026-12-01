@@ -13,7 +13,7 @@
       "minimum": 0
     },
     "version": {
-      "description": "The extension's version (X.Y.Z), recorded by the bridge for tweak claim's warnings.",
+      "description": "The extension's version (X.Y.Z), recorded by the bridge for niptuck claim's warnings.",
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
@@ -23,7 +23,7 @@
       "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
     },
     "granted": {
-      "description": "Whether the extension has site access (<all_urls>). Until it has, the content scripts don't inject and ⌥-click does nothing, so tweak claim warns. An older extension leaves it out.",
+      "description": "Whether the extension has site access (<all_urls>). Until it has, the content scripts don't inject and ⌥-click does nothing, so niptuck claim warns. An older extension leaves it out.",
       "type": "boolean"
     }
   },

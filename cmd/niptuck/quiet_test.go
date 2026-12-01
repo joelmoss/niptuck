@@ -62,7 +62,7 @@ func TestCommandsWarnOnStderrWithNoWatcher(t *testing.T) {
 	}
 	time.Sleep(300 * time.Millisecond)
 	r := s.tweak("s1", ernie, "claims")
-	if r.code != 0 || r.stderr != "no watcher running: start a Monitor with tweak watch\n" {
+	if r.code != 0 || r.stderr != "no watcher running: start a Monitor with niptuck watch\n" {
 		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
 	}
 }

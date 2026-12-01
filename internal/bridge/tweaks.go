@@ -17,8 +17,8 @@ import (
 )
 
 // Tweaks over HTTP, for the CLI: the inbox the watcher long-polls, the brief
-// (tweak work) and status changes (tweak done). See docs/design.md, "Bridge
-// contract" and "The tweak CLI".
+// (niptuck work) and status changes (niptuck done). See docs/design.md, "Bridge
+// contract" and "The niptuck CLI".
 
 type entryOut struct {
 	From string `json:"from"`
@@ -218,7 +218,7 @@ func (b *Bridge) inbox(w http.ResponseWriter, r *http.Request) {
 		wake := b.changed()
 		in, err := b.store.Inbox(id, after)
 		if errors.Is(err, store.ErrNoSession) {
-			refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: run tweak claim", id))
+			refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: run niptuck claim", id))
 			return
 		}
 		if err != nil {
@@ -301,7 +301,7 @@ func (b *Bridge) refusalOf(n int64, err error) (status int, code, message string
 	case errors.As(err, &lost):
 		return 409, "claim-lost", err.Error()
 	case errors.Is(err, store.ErrCapturedElsewhere):
-		return 409, "still-capturing", fmt.Sprintf("tweak %d's previous session is still finishing its record of the files it changed: run tweak work %d again in a moment", n, n)
+		return 409, "still-capturing", fmt.Sprintf("tweak %d's previous session is still finishing its record of the files it changed: run niptuck work %d again in a moment", n, n)
 	case errors.Is(err, store.ErrNoTweak):
 		return 404, "no-tweak", noTweak(strconv.FormatInt(n, 10))
 	case errors.As(err, &notYours):
@@ -409,7 +409,7 @@ func (b *Bridge) status(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if want.kind == "" && body.Message != nil {
-		refuse(w, 400, "bad-request", "queue takes no message: run tweak queue <n>… with the numbers only")
+		refuse(w, 400, "bad-request", "queue takes no message: run niptuck queue <n>… with the numbers only")
 		return
 	}
 	var entry *store.Entry

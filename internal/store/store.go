@@ -23,7 +23,7 @@ type Store struct {
 }
 
 // Open opens (creating if needed) the database at path and brings it up to
-// date. version is this binary's Tweak version, recorded with the schema so a
+// date. version is this binary's Niptuck version, recorded with the schema so a
 // refusal can name both.
 func Open(path, version string) (*Store, error) {
 	return openWith(path, version, migrations)
@@ -51,7 +51,7 @@ func openWith(path, version string, steps []string) (*Store, error) {
 func (s *Store) Close() error { return s.db.Close() }
 
 // migrate runs each pending step in its own transaction, which also records
-// the schema version (SQLite's user_version) and the Tweak version that wrote
+// the schema version (SQLite's user_version) and the Niptuck version that wrote
 // it. An existing database is backed up first, keeping only that copy.
 func (s *Store) migrate(path, version string, steps []string) error {
 	var current int
@@ -59,7 +59,7 @@ func (s *Store) migrate(path, version string, steps []string) error {
 		return fmt.Errorf("can't read %s: %w", path, err)
 	}
 	if current > len(steps) {
-		return fmt.Errorf("database is from Tweak %s; this is %s", s.writtenBy(), version)
+		return fmt.Errorf("database is from Niptuck %s; this is %s", s.writtenBy(), version)
 	}
 	if current == len(steps) {
 		return nil

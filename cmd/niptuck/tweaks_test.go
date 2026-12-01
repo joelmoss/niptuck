@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
-	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck/internal/version"
 )
 
 // extension stands in for the Chrome extension: a socket to the sandbox's
@@ -28,7 +28,7 @@ func (s *sandbox) extension() *extension {
 	s.t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	hdr := map[string][]string{"Origin": {"chrome-extension://" + tweak.ExtensionID}}
+	hdr := map[string][]string{"Origin": {"chrome-extension://" + niptuck.ExtensionID}}
 	c, _, err := websocket.Dial(ctx, fmt.Sprintf("ws://127.0.0.1:%d/ws", s.port), &websocket.DialOptions{HTTPHeader: hdr})
 	if err != nil {
 		s.t.Fatalf("dial: %v", err)
@@ -81,7 +81,7 @@ func (e *extension) create(url, request string) int {
 	return int(n)
 }
 
-// watcher is a running tweak watch, its lines read as they come.
+// watcher is a running niptuck watch, its lines read as they come.
 type watcher struct {
 	t     *testing.T
 	cmd   *exec.Cmd
@@ -130,7 +130,7 @@ func (w *watcher) next() string {
 	case l := <-w.lines:
 		return l
 	case <-time.After(10 * time.Second):
-		w.t.Fatalf("no line from tweak watch (stderr %q)", w.err)
+		w.t.Fatalf("no line from niptuck watch (stderr %q)", w.err)
 		return ""
 	}
 }
@@ -141,7 +141,7 @@ func (w *watcher) exited() int {
 	case <-w.done:
 		return w.cmd.ProcessState.ExitCode()
 	case <-time.After(10 * time.Second):
-		w.t.Fatal("tweak watch didn't exit")
+		w.t.Fatal("niptuck watch didn't exit")
 		return 0
 	}
 }
@@ -275,7 +275,7 @@ func TestWatchExitsAtOnceWithNoClaims(t *testing.T) {
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	s.tweak("s1", ernie, "release")
 	w := s.watch("s1", ernie)
-	if code := w.exited(); code != 1 || !strings.Contains(w.err.String(), "tweak claim") {
+	if code := w.exited(); code != 1 || !strings.Contains(w.err.String(), "niptuck claim") {
 		t.Fatalf("exit %d, stderr %q", code, w.err)
 	}
 }
@@ -308,7 +308,7 @@ func TestWorkAndDoneNeedATweakNumber(t *testing.T) {
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
 	for _, args := range [][]string{{"work"}, {"work", "x"}, {"done", "1"}, {"done", "1", "a", "b"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: tweak "+args[0]) {
+		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
 			t.Errorf("%v: %d %q", args, r.code, r.stderr)
 		}
 	}

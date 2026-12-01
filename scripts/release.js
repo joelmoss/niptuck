@@ -2,7 +2,7 @@
 // repo root:
 //
 //   node scripts/release.js check X.Y.Z               the version is X.Y.Z and above the current one
-//   node scripts/release.js checksums <dist>          write checksums.txt for <dist>/tweak-*, there and in the plugin
+//   node scripts/release.js checksums <dist>          write checksums.txt for <dist>/niptuck-*, there and in the plugin
 //   node scripts/release.js stamp X.Y.Z               write X.Y.Z everywhere the version lives
 //
 // Versions are never edited by hand: only the release workflow runs stamp.
@@ -45,10 +45,10 @@ function check(version) {
 
 function checksums(dist) {
   const lines = readdirSync(dist)
-    .filter((name) => name.startsWith("tweak-"))
+    .filter((name) => name.startsWith("niptuck-"))
     .sort()
     .map((name) => `${createHash("sha256").update(readFileSync(join(dist, name))).digest("hex")}  ${name}\n`);
-  if (lines.length === 0) throw new ReleaseError(`no tweak-* binaries in ${dist}`);
+  if (lines.length === 0) throw new ReleaseError(`no niptuck-* binaries in ${dist}`);
   writeFileSync(join(dist, "checksums.txt"), lines.join(""));
   writeFileSync("plugins/niptuck/bin/checksums.txt", lines.join(""));
 }

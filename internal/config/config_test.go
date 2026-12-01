@@ -47,12 +47,12 @@ func TestBadPort(t *testing.T) {
 
 func TestDevelopmentBuildRefusesTheLiveBridge(t *testing.T) {
 	cases := []map[string]string{
-		{"NIPTUCK_BIN": "/b/tweak"},
-		{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_PORT": "5001"},
-		{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_STATE_DIR": "/tmp/t"},
+		{"NIPTUCK_BIN": "/b/niptuck"},
+		{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_PORT": "5001"},
+		{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_STATE_DIR": "/tmp/t"},
 		// Setting the defaults explicitly is still the live bridge.
-		{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_PORT": "47391", "NIPTUCK_STATE_DIR": "/tmp/t"},
-		{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": "/home/joel/.local/state/niptuck/"},
+		{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_PORT": "47391", "NIPTUCK_STATE_DIR": "/tmp/t"},
+		{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": "/home/joel/.local/state/niptuck/"},
 	}
 	for _, e := range cases {
 		_, err := Resolve(env(e), "/home/joel")
@@ -60,7 +60,7 @@ func TestDevelopmentBuildRefusesTheLiveBridge(t *testing.T) {
 			t.Errorf("%v: got %v", e, err)
 		}
 	}
-	if _, err := Resolve(env(map[string]string{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": "/tmp/t"}), "/home/joel"); err != nil {
+	if _, err := Resolve(env(map[string]string{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": "/tmp/t"}), "/home/joel"); err != nil {
 		t.Errorf("own port and folder refused: %v", err)
 	}
 }
@@ -79,7 +79,7 @@ func TestDevelopmentBuildRefusesTheLiveFolderByAnyName(t *testing.T) {
 	}
 	t.Chdir(home)
 	for _, dir := range []string{".local/state/niptuck", "./.local/state/../state/niptuck", alias, alias + "/"} {
-		_, err := Resolve(env(map[string]string{"NIPTUCK_BIN": "/b/tweak", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": dir}), home)
+		_, err := Resolve(env(map[string]string{"NIPTUCK_BIN": "/b/niptuck", "NIPTUCK_PORT": "5001", "NIPTUCK_STATE_DIR": dir}), home)
 		if err == nil || !strings.Contains(err.Error(), "NIPTUCK_BIN") {
 			t.Errorf("NIPTUCK_STATE_DIR=%s: got %v", dir, err)
 		}

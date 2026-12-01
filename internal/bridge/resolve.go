@@ -40,13 +40,13 @@ func (b *Bridge) byNumber(in againIn, missing string, do func(int64) (store.Twea
 	return out
 }
 
-// errWithdrawn is tweak work on a tweak the developer withdrew: Claude is
+// errWithdrawn is niptuck work on a tweak the developer withdrew: Claude is
 // told to skip it, and no capture starts.
 type errWithdrawn struct{ n int64 }
 
 func (e errWithdrawn) Error() string { return fmt.Sprintf("tweak %d: withdrawn, skip it", e.n) }
 
-// skipWithdrawn refuses tweak work on the session's withdrawn tweak n,
+// skipWithdrawn refuses niptuck work on the session's withdrawn tweak n,
 // ending its capture if it's still capturing: Claude has been told to stop.
 func (b *Bridge) skipWithdrawn(session string, n int64) error {
 	tw, err := b.store.Tweak(n)

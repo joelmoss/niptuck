@@ -6,7 +6,7 @@ import (
 )
 
 // The second stage of "No lost tweaks" (docs/design.md): a printed tweak is
-// confirmed only when Claude runs tweak work or tweak queue on it, which
+// confirmed only when Claude runs niptuck work or niptuck queue on it, which
 // moves it on from delivered. Until then the bridge sends it again as an
 // again: line once its wait is over, at most twice; after that only the
 // developer's Send again does.

@@ -52,7 +52,7 @@ func TestNoSettingsMeansNoRule(t *testing.T) {
 
 func TestTheUserSettingsFileGivesTheRule(t *testing.T) {
 	p := newPlace(t)
-	p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(tweak *)"))
+	p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(niptuck *)"))
 	if !p.present() {
 		t.Fatal("not present")
 	}
@@ -62,11 +62,11 @@ func TestTheUserSettingsFileGivesTheRule(t *testing.T) {
 func TestClaudeConfigDirMovesTheUserSettings(t *testing.T) {
 	p := newPlace(t)
 	p.env["CLAUDE_CONFIG_DIR"] = filepath.Join(p.home, "elsewhere")
-	p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(tweak *)"))
+	p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(niptuck *)"))
 	if p.present() {
 		t.Fatal("read ~/.claude with CLAUDE_CONFIG_DIR set")
 	}
-	p.write(filepath.Join(p.home, "elsewhere", "settings.json"), allow("Bash(tweak *)"))
+	p.write(filepath.Join(p.home, "elsewhere", "settings.json"), allow("Bash(niptuck *)"))
 	if !p.present() {
 		t.Fatal("CLAUDE_CONFIG_DIR's settings.json not read")
 	}
@@ -78,7 +78,7 @@ func TestTheProjectAndLocalFilesGiveTheRule(t *testing.T) {
 	for _, name := range []string{"settings.json", "settings.local.json"} {
 		p := newPlace(t)
 		p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(npm *)"))
-		p.write(filepath.Join(p.dir, ".claude", name), allow("Bash(tweak *)"))
+		p.write(filepath.Join(p.dir, ".claude", name), allow("Bash(niptuck *)"))
 		if !p.present() {
 			t.Errorf("%s not read", name)
 		}
@@ -104,11 +104,11 @@ func TestInAGitRepoTheLocalFileIsAtTheRoot(t *testing.T) {
 	sub := filepath.Join(p.dir, "web")
 	os.MkdirAll(sub, 0o700)
 
-	p.write(filepath.Join(p.dir, ".claude", "settings.json"), allow("Bash(tweak *)"))
+	p.write(filepath.Join(p.dir, ".claude", "settings.json"), allow("Bash(niptuck *)"))
 	if Present(func(string) string { return "" }, p.home, sub) {
 		t.Error("the shared file was read from the repo root")
 	}
-	p.write(filepath.Join(p.dir, ".claude", "settings.local.json"), allow("Bash(tweak *)"))
+	p.write(filepath.Join(p.dir, ".claude", "settings.local.json"), allow("Bash(niptuck *)"))
 	if !Present(func(string) string { return "" }, p.home, sub) {
 		t.Error("the local file at the repo root not read from a subfolder")
 	}
@@ -121,20 +121,20 @@ func TestInAGitRepoTheLocalFileIsAtTheRoot(t *testing.T) {
 	}
 }
 
-// The permissions docs: `Bash(tweak:*)` is the same as `Bash(tweak *)`, and
+// The permissions docs: `Bash(niptuck:*)` is the same as `Bash(niptuck *)`, and
 // `Bash(*)` is the same as `Bash`, which allows every command.
 func TestRulesThatCoverEveryTweakCommand(t *testing.T) {
 	for rule, want := range map[string]bool{
-		"Bash(tweak *)":       true,
-		"Bash(tweak:*)":       true,
-		"Bash":                true,
-		"Bash(*)":             true,
-		"Bash(tweak claim *)": false,
-		"Bash(tweak)":         false,
-		"Bash(tweaks *)":      false,
-		"Bash(npm *)":         false,
-		"Monitor":             false,
-		"bash(tweak *)":       false,
+		"Bash(niptuck *)":       true,
+		"Bash(niptuck:*)":       true,
+		"Bash":                  true,
+		"Bash(*)":               true,
+		"Bash(niptuck claim *)": false,
+		"Bash(niptuck)":         false,
+		"Bash(niptucks *)":      false,
+		"Bash(npm *)":           false,
+		"Monitor":               false,
+		"bash(niptuck *)":       false,
 	} {
 		p := newPlace(t)
 		p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(npm test)", rule))
@@ -147,13 +147,13 @@ func TestRulesThatCoverEveryTweakCommand(t *testing.T) {
 // A deny or ask list doesn't count as allowing, and a broken file is skipped.
 func TestOnlyTheAllowListOfAWellFormedFileCounts(t *testing.T) {
 	for name, body := range map[string]string{
-		"deny":          `{"permissions":{"deny":["Bash(tweak *)"]}}`,
-		"ask":           `{"permissions":{"ask":["Bash(tweak *)"]}}`,
-		"top level":     `{"allow":["Bash(tweak *)"]}`,
-		"trailing ,":    `{"permissions":{"allow":["Bash(tweak *)",]}}`,
-		"allow string":  `{"permissions":{"allow":"Bash(tweak *)"}}`,
+		"deny":          `{"permissions":{"deny":["Bash(niptuck *)"]}}`,
+		"ask":           `{"permissions":{"ask":["Bash(niptuck *)"]}}`,
+		"top level":     `{"allow":["Bash(niptuck *)"]}`,
+		"trailing ,":    `{"permissions":{"allow":["Bash(niptuck *)",]}}`,
+		"allow string":  `{"permissions":{"allow":"Bash(niptuck *)"}}`,
 		"empty":         ``,
-		"not an object": `["Bash(tweak *)"]`,
+		"not an object": `["Bash(niptuck *)"]`,
 	} {
 		p := newPlace(t)
 		p.write(filepath.Join(p.home, ".claude", "settings.json"), body)
@@ -162,7 +162,7 @@ func TestOnlyTheAllowListOfAWellFormedFileCounts(t *testing.T) {
 		}
 	}
 	p := newPlace(t)
-	p.write(filepath.Join(p.home, ".claude", "settings.json"), `{"permissions":{"allow":[3,null,"Bash(tweak *)"]}}`)
+	p.write(filepath.Join(p.home, ".claude", "settings.json"), `{"permissions":{"allow":[3,null,"Bash(niptuck *)"]}}`)
 	if !p.present() {
 		t.Error("a non-string entry hid the rule after it")
 	}

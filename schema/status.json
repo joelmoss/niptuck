@@ -22,7 +22,7 @@
       ]
     },
     "undo": {
-      "description": "What became of an undo asked of the finished tweak: declined (tweak decline, the change kept) or undone (tweak undone).",
+      "description": "What became of an undo asked of the finished tweak: declined (niptuck decline, the change kept) or undone (niptuck undone).",
       "enum": [
         "declined",
         "undone"

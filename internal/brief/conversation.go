@@ -22,7 +22,7 @@ var conversation = func(tw store.Tweak) string { return strings.TrimRight(Conver
 
 // finishers are the commands that end a turn on tweak n, for the footer.
 var finishers = func(n int64) []string {
-	return []string{fmt.Sprintf("tweak done %d '…'", n), fmt.Sprintf("tweak ask %d '…'", n), fmt.Sprintf("tweak decline %d '…'", n)}
+	return []string{fmt.Sprintf("niptuck done %d '…'", n), fmt.Sprintf("niptuck ask %d '…'", n), fmt.Sprintf("niptuck decline %d '…'", n)}
 }
 
 // Conversation is what a tweak's entries add to its brief: the Latest line
@@ -34,7 +34,7 @@ type Conversation struct {
 }
 
 // speakers name each side of the conversation from Claude's point of view.
-var speakers = map[string]string{store.FromYou: "Developer", store.FromClaude: "You", store.FromBridge: "Tweak"}
+var speakers = map[string]string{store.FromYou: "Developer", store.FromClaude: "You", store.FromBridge: "Niptuck"}
 
 // ConversationOf renders the Latest line and the Conversation section from
 // tw's entries. Every entry is the developer's, Claude's or the bridge's own

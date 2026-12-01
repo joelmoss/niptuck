@@ -120,13 +120,13 @@ func TestMoreThanFiveElements(t *testing.T) {
 
 // The footer names every finishing command, with the number filled in.
 func TestTheFooter(t *testing.T) {
-	if got := footer([]string{"tweak done 3 '…'"}); got != "When finished, run `tweak done 3 '…'`." {
+	if got := footer([]string{"niptuck done 3 '…'"}); got != "When finished, run `niptuck done 3 '…'`." {
 		t.Errorf("one command: %s", got)
 	}
-	if got := footer([]string{"tweak done 3 '…'", "tweak ask 3 '…'", "tweak decline 3 '…'"}); got != "When finished, run exactly one of `tweak done 3 '…'`, `tweak ask 3 '…'` or `tweak decline 3 '…'`." {
+	if got := footer([]string{"niptuck done 3 '…'", "niptuck ask 3 '…'", "niptuck decline 3 '…'"}); got != "When finished, run exactly one of `niptuck done 3 '…'`, `niptuck ask 3 '…'` or `niptuck decline 3 '…'`." {
 		t.Errorf("three commands: %s", got)
 	}
-	if got := Render(tweak(`{"elements":[{"label":"p","selector":"p"}]}`), Options{}); !strings.HasSuffix(got, "\n\nWhen finished, run exactly one of `tweak done 12 '…'`, `tweak ask 12 '…'` or `tweak decline 12 '…'`.\n") {
+	if got := Render(tweak(`{"elements":[{"label":"p","selector":"p"}]}`), Options{}); !strings.HasSuffix(got, "\n\nWhen finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.\n") {
 		t.Errorf("the brief doesn't end with the footer:\n%s", got)
 	}
 }

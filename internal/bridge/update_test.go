@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/extfolder"
 	"github.com/joelmoss/niptuck/internal/version"
 )
@@ -18,7 +18,7 @@ import (
 
 func embeddedVersion(t *testing.T) string {
 	t.Helper()
-	src, _ := fs.Sub(tweak.Extension, "extension")
+	src, _ := fs.Sub(niptuck.Extension, "extension")
 	v, err := extfolder.Version(src)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func TestStartWritesTheEmbeddedExtension(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no extension folder: %v", err)
 	}
-	want, _ := tweak.Extension.ReadFile("extension/manifest.json")
+	want, _ := niptuck.Extension.ReadFile("extension/manifest.json")
 	if string(raw) != string(want) {
 		t.Fatal("the folder's manifest isn't the embedded one")
 	}

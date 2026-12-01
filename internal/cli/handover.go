@@ -38,7 +38,7 @@ const (
 // Another command handing over at the same moment races it for the port:
 // whichever bridge binds it wins, the other exits quietly, and both
 // commands use the winner. While a handover runs, the handover file says
-// so, for tweak hook pre-edit to wait for the new bridge.
+// so, for niptuck hook pre-edit to wait for the new bridge.
 func (c *context) handover(old *client, info bridge.Info) (*client, error) {
 	marker := c.cfg.Handover()
 	writeWhole(marker, strconv.Itoa(os.Getpid())+"\n")
@@ -137,9 +137,9 @@ func (c *context) current(port int) *client {
 
 // keptBinary is where the launcher keeps a version's binary.
 func keptBinary(stateDir, v string) string {
-	name := "tweak"
+	name := "niptuck"
 	if runtime.GOOS == "windows" {
-		name = "tweak.exe"
+		name = "niptuck.exe"
 	}
 	return filepath.Join(stateDir, "bin", v, name)
 }

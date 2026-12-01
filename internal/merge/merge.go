@@ -1,5 +1,5 @@
 // Package merge is a line-based three-way merge (diff3), and the unified
-// diff tweak undo prints. Undo reverses a change around later edits with it
+// diff niptuck undo prints. Undo reverses a change around later edits with it
 // (docs/design.md, "Reversing"): the base is the change's after contents,
 // one side is the file as it is now, the other the before copy.
 //

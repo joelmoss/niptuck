@@ -1,5 +1,5 @@
 // A real development bridge, and the scripted stand-in for Claude that
-// drives it through the tweak CLI (design.md § Round trips).
+// drives it through the niptuck CLI (design.md § Round trips).
 import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +9,7 @@ import { freePort } from "./fixture.js";
 import { alive, sleep } from "./util.js";
 
 // `npm run e2e` builds it here first.
-export const BIN = process.env.NIPTUCK_E2E_BIN ?? resolve(import.meta.dirname, "../../../node_modules/.cache/niptuck-e2e/tweak");
+export const BIN = process.env.NIPTUCK_E2E_BIN ?? resolve(import.meta.dirname, "../../../node_modules/.cache/niptuck-e2e/niptuck");
 
 // What a development bridge's CLI runs with: NIPTUCK_BIN, its own port and
 // state folder, and HOME and CLAUDE_CONFIG_DIR inside that folder. None of it
@@ -32,9 +32,9 @@ const knobs = {
 };
 
 export async function devBridge(options = {}) {
-  if (!existsSync(BIN)) throw new Error(`no tweak binary at ${BIN}: run npm run e2e, which builds it`);
+  if (!existsSync(BIN)) throw new Error(`no niptuck binary at ${BIN}: run npm run e2e, which builds it`);
   const port = await freePort();
-  const state = mkdtempSync(join(tmpdir(), "tweak-e2e-state-"));
+  const state = mkdtempSync(join(tmpdir(), "niptuck-e2e-state-"));
   const env = { ...process.env, NIPTUCK_BIN: BIN, NIPTUCK_PORT: String(port), NIPTUCK_STATE_DIR: state, HOME: state, CLAUDE_CONFIG_DIR: join(state, "claude") };
   for (const [option, name] of Object.entries(knobs)) {
     delete env[name];
@@ -46,9 +46,9 @@ export async function devBridge(options = {}) {
     state,
     env,
     // Stops the bridge the CLI started, if it's running, keeping its state
-    // folder, so the next tweak command starts it again on the same
-    // database: POST /shutdown, then wait for its PID to go. Any tweak
-    // command starts a missing bridge, tweak watch included, so stop the
+    // folder, so the next niptuck command starts it again on the same
+    // database: POST /shutdown, then wait for its PID to go. Any niptuck
+    // command starts a missing bridge, niptuck watch included, so stop the
     // watcher first to keep it down.
     async shutdown() {
       const file = join(state, "bridge.json");
@@ -72,7 +72,7 @@ export async function devBridge(options = {}) {
 function run(args, { env, cwd, input, both }) {
   return new Promise((done, fail) => {
     const child = execFile(BIN, args, { env, cwd }, (err, stdout, stderr) => {
-      if (err) fail(new Error(`tweak ${args.join(" ")} failed (${err.code}): ${stderr.trim() || err.message}`));
+      if (err) fail(new Error(`niptuck ${args.join(" ")} failed (${err.code}): ${stderr.trim() || err.message}`));
       else done(both ? { stdout, stderr } : stdout);
     });
     // A command that doesn't read stdin can exit before the write lands: the
@@ -89,14 +89,14 @@ function run(args, { env, cwd, input, both }) {
 export function standIn(bridge, { folder, session = `claude-stand-in-${process.pid}` }) {
   const env = { ...bridge.env, CLAUDE_CODE_SESSION_ID: session };
   const watchers = new Set();
-  const tweak = (...args) => run(args, { env, cwd: folder });
+  const niptuck = (...args) => run(args, { env, cwd: folder });
   return {
     session,
-    // tweak <args>, in the session's folder, as Claude's Bash tool runs it.
-    tweak,
+    // niptuck <args>, in the session's folder, as Claude's Bash tool runs it.
+    niptuck,
     // The same, with stdin: a `-` message, or a hook's JSON for
-    // `tweak hook pre-edit` in the round trips.
-    tweakWith: (input, ...args) => run(args, { env, cwd: folder, input }),
+    // `niptuck hook pre-edit` in the round trips.
+    niptuckWith: (input, ...args) => run(args, { env, cwd: folder, input }),
     // The same, resolving with {stdout, stderr}, for a command's warnings.
     tweakBoth: (...args) => run(args, { env, cwd: folder, both: true }),
     // A case's edit as Claude's Edit tool makes it: first the PreToolUse
@@ -116,8 +116,8 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
       };
       const began = Date.now();
       const out = await run(["hook", "pre-edit"], { env, cwd: folder, input: JSON.stringify(hookInput) });
-      if (out !== "") throw new Error(`tweak hook pre-edit printed ${JSON.stringify(out)}`);
-      if (Date.now() - began > 2000) throw new Error(`tweak hook pre-edit took ${Date.now() - began} ms`);
+      if (out !== "") throw new Error(`niptuck hook pre-edit printed ${JSON.stringify(out)}`);
+      if (Date.now() - began > 2000) throw new Error(`niptuck hook pre-edit took ${Date.now() - began} ms`);
       const before = readFileSync(path, "utf8");
       if (!before.includes(find)) throw new Error(`${file} has no ${JSON.stringify(find)} to replace`);
       writeFileSync(path, before.replace(find, replace));
@@ -126,14 +126,14 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
     async end(reason = "prompt_input_exit") {
       const input = JSON.stringify({ session_id: session, transcript_path: join(folder, ".transcript.jsonl"), cwd: folder, hook_event_name: "SessionEnd", reason });
       const out = await run(["hook", "session-end"], { env, cwd: folder, input });
-      if (out !== "") throw new Error(`tweak hook session-end printed ${JSON.stringify(out)}`);
+      if (out !== "") throw new Error(`niptuck hook session-end printed ${JSON.stringify(out)}`);
     },
-    claim: (pattern) => tweak("claim", pattern),
-    release: () => tweak("release"),
-    work: (n) => tweak("work", String(n)),
-    done: (n, message) => tweak("done", String(n), message),
+    claim: (pattern) => niptuck("claim", pattern),
+    release: () => niptuck("release"),
+    work: (n) => niptuck("work", String(n)),
+    done: (n, message) => niptuck("done", String(n), message),
 
-    // tweak watch, as Claude's Monitor runs it.
+    // niptuck watch, as Claude's Monitor runs it.
     watch() {
       const proc = spawn(BIN, ["watch"], { env, cwd: folder, stdio: ["ignore", "pipe", "pipe"] });
       const lines = [];
@@ -166,7 +166,7 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
             check();
             exited.then(() => finish(find() ?? null));
           });
-          if (!found) throw new Error(`tweak watch printed no line matching ${pattern} in ${timeout / 1000} s. It printed:\n${lines.join("\n")}\n${stderr}`);
+          if (!found) throw new Error(`niptuck watch printed no line matching ${pattern} in ${timeout / 1000} s. It printed:\n${lines.join("\n")}\n${stderr}`);
           return found;
         },
         stop() {
@@ -178,7 +178,7 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
       return watcher;
     },
 
-    // Answers the watcher's next `tweak <n> new` line with tweak work.
+    // Answers the watcher's next `tweak <n> new` line with niptuck work.
     async nextTweak(watcher, opts) {
       const [line, n] = await watcher.line(/^tweak (\d+) new: .*/, opts);
       return { number: Number(n), line, brief: await this.work(n) };

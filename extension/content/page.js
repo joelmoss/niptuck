@@ -102,7 +102,7 @@
         break;
       case "closed": // the worker's port is gone: a send in flight is lost with it
         ns.reload.closed(); // an Undo's answer too, whatever card is open now
-        ns.panel.unsent("Not connected to Tweak");
+        ns.panel.unsent("Not connected to Niptuck");
         break;
       case "tweaks": {
         // A card whose tweak was here and isn't now was resolved (or

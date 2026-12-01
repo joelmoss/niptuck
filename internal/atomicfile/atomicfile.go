@@ -15,7 +15,7 @@ var rename = os.Rename
 // place, replacing any file there. On failure path is as it was and the
 // temporary file is gone. The folder must exist.
 func Write(path string, data []byte, perm fs.FileMode) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tweak-tmp-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".niptuck-tmp-*")
 	if err != nil {
 		return err
 	}

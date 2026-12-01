@@ -17,7 +17,7 @@ import { draw, frame, paced } from "./lib/screenshot.js";
 const KEEPALIVE_MS = 20_000; // WebSocket traffic keeps the worker awake (Chrome 116+)
 const ALARM = "reconnect";
 const ALL_URLS = { origins: ["<all_urls>"] };
-const NOT_CONNECTED = "Not connected to Tweak";
+const NOT_CONNECTED = "Not connected to Niptuck";
 
 // What the side panel shows (see lib/status.js for connection and message).
 const view = { connection: "connecting", message: "", port: DEFAULT_PORT, granted: false, claims: [], lapsed: [], update: null, suggestions: [], resolved: [], gone: [] };
@@ -475,7 +475,7 @@ function adoptTweaks(next, msg) {
 async function refreshAccess() {
   const granted = await chrome.permissions.contains(ALL_URLS);
   publish({ granted });
-  bridge.tell({ type: "access", granted }); // tweak claim warns without it
+  bridge.tell({ type: "access", granted }); // niptuck claim warns without it
   await showBadge();
   return granted;
 }

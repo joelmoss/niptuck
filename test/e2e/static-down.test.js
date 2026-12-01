@@ -90,7 +90,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
 
     await down();
     await env.tab.until(`root.querySelector(${JSON.stringify(CARD_UNDO)}).disabled`, { what: "Undo to be refused" });
-    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .undo .error").textContent`), "Not connected to Tweak");
+    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .undo .error").textContent`), "Not connected to Niptuck");
 
     await up();
     await undoFromCard(env); // puts the fixture copy back, too
@@ -106,7 +106,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
 
     await down();
     await env.tab.until(`${action}.disabled`, { what: "Withdraw to be refused" });
-    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .actions .error").textContent`), "Not connected to Tweak");
+    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .actions .error").textContent`), "Not connected to Niptuck");
     await env.tab.evaluate(`${action}.click()`); // refused, not held
     assert.equal(await env.tab.evaluate(`ns.page.tweak(${n})?.status`), "working", "nothing was withdrawn");
 
@@ -119,7 +119,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
   test("pins and the card stay, faded and read-only; ⌥-click opens the side panel; a half-written reply survives a reload and is sent once connected", async () => {
     await open(env);
     const n = await send("#name", "make the name field wider");
-    await env.claude.tweak("ask", String(n), "How much wider?");
+    await env.claude.niptuck("ask", String(n), "How much wider?");
     await env.tab.until(`root.querySelector(".panel .answer")?.hidden === false`, { what: "the reply box" });
     await env.tab.evaluate(`root.querySelector(${JSON.stringify(REPLY_INPUT)}).focus()`);
     await env.page.keyboard.type("twice as");
@@ -129,7 +129,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     await env.tab.until(faded, { what: "the pins and card to fade" });
     assert.equal(await badge(), "!", "the grey ! while the bridge is down");
     assert.equal(await env.tab.evaluate(`root.querySelector(${JSON.stringify(REPLY_SEND)}).disabled`), true, "Reply is refused");
-    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .answer .error").textContent`), "Not connected to Tweak");
+    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .answer .error").textContent`), "Not connected to Niptuck");
     await env.page.keyboard.press("Enter"); // refused, not held: nothing is sent, the text stays
     assert.equal(await env.tab.evaluate(value(REPLY_INPUT)), "twice as");
 
@@ -140,7 +140,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     await env.tab.until(value(REPLY_INPUT), { is: (v) => v === "twice as", what: "the half-written reply, restored" });
     assert.equal(await env.tab.evaluate(`ns.page.tweak(${n})?.status`), "question");
 
-    // ⌥-click picks nothing: it opens the side panel, which says how to start Tweak.
+    // ⌥-click picks nothing: it opens the side panel, which says how to start Niptuck.
     assert.equal(sidePanel(), undefined, "no side panel yet");
     const docs = await (await env.page.waitForSelector("#docs")).boundingBox();
     await env.page.keyboard.down("Alt");
@@ -148,9 +148,9 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     await env.page.keyboard.up("Alt");
     const target = await until(sidePanel, { what: "the side panel to open" });
     const panel = await target.asPage();
-    const command = `/tweak ${env.app.url("")}`;
+    const command = `/niptuck ${env.app.url("")}`;
     await panel.waitForFunction((c) => document.getElementById("command")?.textContent === c && !document.getElementById("not-connected").hidden, {}, command);
-    assert.match(await panel.evaluate(() => document.getElementById("not-connected").textContent), /Not connected to Tweak[\s\S]*Start it from Claude Code with/);
+    assert.match(await panel.evaluate(() => document.getElementById("not-connected").textContent), /Not connected to Niptuck[\s\S]*Start it from Claude Code with/);
     assert.equal(await env.tab.evaluate(`ns.panel.showing()`), n, "the ⌥-click opened no composer");
     await inWorker(env.browser, `chrome.windows.getLastFocused().then((w) => chrome.sidePanel.close({ windowId: w.id }))`);
 
@@ -178,7 +178,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     await env.tab.until(`ns.panel.targets()?.elements[0]?.selector`, { is: (s) => s === "#open-profile", what: "the composer to reopen on #open-profile" });
     await env.tab.until(value(COMPOSER_INPUT), { is: (v) => v === "make the profile button green", what: "its text, restored" });
     assert.equal(await env.tab.evaluate(`root.querySelector(".panel .send").disabled`), true, "Send is refused");
-    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .error").textContent`), "Not connected to Tweak");
+    assert.equal(await env.tab.evaluate(`root.querySelector(".panel .error").textContent`), "Not connected to Niptuck");
 
     await up();
     await env.tab.until(`root.querySelector(".panel .send")?.disabled === false`, { what: "Send to come back" });
@@ -215,7 +215,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     const dead = await freePort();
     await inWorker(env.browser, `chrome.storage.local.set({ port: ${dead} })`);
     await env.tab.until(`ns.worker.connection`, { is: (c) => c === "disconnected", what: "the socket to go" });
-    await env.claude.tweak("ask", String(n), "How bold?");
+    await env.claude.niptuck("ask", String(n), "How bold?");
     await inWorker(env.browser, `chrome.storage.local.remove("port")`);
     await env.tab.until(`ns.worker.connection`, { is: (c) => c === "connected", timeout: RECONNECT, what: "the socket back" });
     await env.tab.until(`ns.panel.showing()`, { is: (s) => s === n, what: "the question in the snapshot to open its card" });

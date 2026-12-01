@@ -385,7 +385,7 @@ func TestAWorkThatCantEndThePreviousCaptureIsRefused(t *testing.T) {
 	}
 	resp, body := h.do(as("s1", req{method: "POST", path: "/tweaks/2/work"}))
 	refused(t, resp, body, 500, "internal")
-	if want := "tweak 2 wasn't started: undo capture of tweak 1 couldn't end"; !strings.Contains(string(body), want) || !strings.Contains(string(body), "run tweak work 2 again") {
+	if want := "tweak 2 wasn't started: undo capture of tweak 1 couldn't end"; !strings.Contains(string(body), want) || !strings.Contains(string(body), "run niptuck work 2 again") {
 		t.Fatalf("refusal %s", body)
 	}
 	if tw, _ := h.b.store.Tweak(2); tw.Status == "working" || tw.Change != nil {

@@ -9,11 +9,11 @@ import (
 	"net/url"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/brief"
 	"github.com/joelmoss/niptuck/internal/store"
 	"github.com/joelmoss/niptuck/internal/version"
-	"github.com/coder/websocket"
 )
 
 // The WebSocket half of the bridge contract: the extension's service worker
@@ -126,7 +126,7 @@ const readLimit = 4 << 20
 func (b *Bridge) socket(w http.ResponseWriter, r *http.Request) {
 	// guard has already checked the Origin is exactly the extension's; the
 	// library checks it again against the same ID.
-	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: []string{tweak.ExtensionID}})
+	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: []string{niptuck.ExtensionID}})
 	if err != nil {
 		return
 	}
@@ -334,7 +334,7 @@ func (b *Bridge) create(in createIn) resultOut {
 		if u, err := url.Parse(in.URL); err == nil {
 			origin = u.Scheme + "://" + u.Host
 		}
-		out.Error, out.Message = "no-claim", "No session claims this page. Claim it from Claude Code with /tweak "+origin
+		out.Error, out.Message = "no-claim", "No session claims this page. Claim it from Claude Code with /niptuck "+origin
 	case err != nil:
 		b.log.Print(err)
 		out.Error, out.Message = "internal", "the bridge failed: "+err.Error()

@@ -413,7 +413,7 @@
     .entry.kind-reply { padding-left: 10px; border-left: 2px solid var(--line); }
     .entry.kind-reply .entry-text, .entry.kind-plan .entry-text { color: var(--muted); }
     .entry.kind-reason .entry-label { color: var(--tone-ended); }
-    /* Tweak's own word, such as a handover: set apart from the conversation */
+    /* Niptuck's own word, such as a handover: set apart from the conversation */
     .entry.kind-notice { padding: 6px 8px; border-radius: 6px; background: var(--surface); }
     .entry.kind-notice .entry-text { color: var(--muted); font-size: 12px; }
     /* Undo, or where an undo with Claude stands */
@@ -588,7 +588,7 @@
     root: null,
     attach() {
       if (this.host?.isConnected) return;
-      const host = document.createElement("niptuck");
+      const host = document.createElement("niptuck-overlay");
       host.setAttribute("popover", "manual");
       const root = host.attachShadow({ mode: "closed" });
       const sheet = new CSSStyleSheet();

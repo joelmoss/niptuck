@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/pattern"
 	"github.com/joelmoss/niptuck/internal/store"
 	"github.com/joelmoss/niptuck/internal/version"
@@ -65,7 +65,7 @@ func (b *Bridge) versioned(next http.Handler) http.Handler {
 
 // extensionOrigin is the Niptuck extension's exact origin: its ID is
 // fixed by the manifest's pinned key, so no other extension can call the bridge.
-var extensionOrigin = "chrome-extension://" + tweak.ExtensionID
+var extensionOrigin = "chrome-extension://" + niptuck.ExtensionID
 
 // guard is the Security section of docs/design.md: only 127.0.0.1:<port> or
 // localhost:<port> as Host (no DNS rebinding), no Origin but the extension's,
@@ -111,7 +111,7 @@ func (b *Bridge) checkProtocol(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		out := errorOut{Error: "protocol", Message: fmt.Sprintf("tweak speaks protocol %s; the bridge speaks %d: update the plugin, then /reload-plugins", got, version.Protocol)}
+		out := errorOut{Error: "protocol", Message: fmt.Sprintf("niptuck speaks protocol %s; the bridge speaks %d: update the plugin, then /reload-plugins", got, version.Protocol)}
 		if got == "" {
 			out.Message = fmt.Sprintf("no %s header; the bridge speaks protocol %d: update the plugin, then /reload-plugins", HeaderProtocol, version.Protocol)
 		}
@@ -234,7 +234,7 @@ func (b *Bridge) claim(w http.ResponseWriter, r *http.Request) {
 		holder := claimJSON(overlap.Holder)
 		reply(w, 409, errorOut{Error: "overlap", Message: err.Error(), Holder: &holder})
 	case errors.Is(err, store.ErrNoSession):
-		refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: run tweak claim", id))
+		refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: run niptuck claim", id))
 	case err != nil:
 		b.internal(w, err)
 	default:
@@ -268,7 +268,7 @@ func (b *Bridge) release(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case errors.Is(err, store.ErrNotClaimed):
-		refuse(w, 404, "not-claimed", fmt.Sprintf("%s isn't claimed by this session: run tweak claims", want))
+		refuse(w, 404, "not-claimed", fmt.Sprintf("%s isn't claimed by this session: run niptuck claims", want))
 	case err != nil:
 		b.internal(w, err)
 	default:
@@ -282,7 +282,7 @@ func (b *Bridge) release(w http.ResponseWriter, r *http.Request) {
 func sessionID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := r.Header.Get(HeaderSession)
 	if id == "" {
-		refuse(w, 400, "no-session-id", "no session ID: run tweak inside Claude Code, or pass --session <id>")
+		refuse(w, 400, "no-session-id", "no session ID: run niptuck inside Claude Code, or pass --session <id>")
 	}
 	return id, id != ""
 }
@@ -307,7 +307,7 @@ type claimOut struct {
 	LapsedAt  string `json:"lapsedAt,omitempty"`
 }
 
-// claimReply is the reply to POST /claims: the claim, and the lines tweak
+// claimReply is the reply to POST /claims: the claim, and the lines niptuck
 // claim prints as warnings.
 type claimReply struct {
 	claimOut

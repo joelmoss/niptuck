@@ -26,7 +26,7 @@ test("the decision comes once Claude is done, or a change is undone", () => {
   assert.equal(moment(done, { ...done, entries: [] }), null, "done again is no new change");
   assert.equal(moment(done, { ...done, change: { ...recorded, state: "undone" } }), "settle");
   const asked = { ...done, change: { ...recorded, state: "undo-requested" } };
-  assert.equal(moment(asked, { ...done, change: { ...recorded, state: "undone" } }), "settle", "Claude's tweak undone");
+  assert.equal(moment(asked, { ...done, change: { ...recorded, state: "undone" } }), "settle", "Claude's niptuck undone");
   assert.equal(moment(asked, done), "declined", "Claude declined the undo: the change stands");
   // A resolved tweak has left the tab, and an Undo from the side panel's
   // resolved list still reloads it; any other event about one doesn't.

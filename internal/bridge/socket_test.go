@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/coder/websocket"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/pattern"
 	"github.com/joelmoss/niptuck/internal/version"
-	"github.com/coder/websocket"
 )
 
 // Any write to the event log wakes the sockets, not only the HTTP handlers'.
@@ -32,7 +32,7 @@ func TestAnEventFromOutsideTheHTTPHandlersReachesTheSocket(t *testing.T) {
 	}
 }
 
-var ourOrigin = "chrome-extension://" + tweak.ExtensionID
+var ourOrigin = "chrome-extension://" + niptuck.ExtensionID
 
 // dial opens /ws the way the extension's service worker does.
 func (h *harness) dial(origin, host string) (*websocket.Conn, *http.Response, error) {
@@ -128,7 +128,7 @@ func TestSocketOnlyFromTheExtensionsExactOrigin(t *testing.T) {
 		{"null origin", "null", ""},
 		{"another extension", "chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh", ""},
 		{"our ID with a suffix", ourOrigin + "x", ""},
-		{"our ID on another scheme", "https://" + tweak.ExtensionID, ""},
+		{"our ID on another scheme", "https://" + niptuck.ExtensionID, ""},
 		{"rebinding host", ourOrigin, fmt.Sprintf("evil.example:%d", port)},
 	} {
 		t.Run(c.name, func(t *testing.T) {

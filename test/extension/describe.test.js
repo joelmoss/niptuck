@@ -16,7 +16,7 @@ test("each status reads as the card shows it", () => {
   assert.equal(status({ status: "done" }).tone, "done");
 });
 
-// One way to say a length of time, everywhere Tweak shows one (the CLI's
+// One way to say a length of time, everywhere Niptuck shows one (the CLI's
 // too): its largest whole unit, s, min and h, then days from 2 days on.
 test("a length of time reads in its largest whole unit", () => {
   const { span } = ns.describe;
@@ -106,7 +106,7 @@ test("each entry carries its classes, and whether to announce it", () => {
     [
       ["entry kind-question from-claude", "Claude asks: Solid or outline?"],
       ["entry kind-reply from-you", ""], // the developer's own words aren't read back
-      ["entry kind-notice from-bridge", "Tweak: passed to another session"],
+      ["entry kind-notice from-bridge", "Niptuck: passed to another session"],
     ],
   );
 });
@@ -261,7 +261,7 @@ test("a finished change offers Undo, then says where the undo is", () => {
   assert.deepEqual({ ...undo(tweak("done", { state: "undo-requested", conflicts: 1, waiting: true })) }, {
     kind: "waiting",
     text: "Needs a session to resolve: run",
-    command: "/tweak https://ernie.localhost:3000",
+    command: "/niptuck https://ernie.localhost:3000",
   });
   assert.deepEqual({ ...undo(tweak("done", { state: "undone" })) }, { kind: "undone", text: "Undone" });
 

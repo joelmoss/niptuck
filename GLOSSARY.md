@@ -45,7 +45,7 @@ A tweak you took back before Claude finished it. It is resolved, and any edits a
 _Avoid_: cancelled, aborted, deleted
 
 **Bridge**:
-The local Tweak service that holds tweaks and connects the browser to sessions. In the browser it is just "Tweak".
+The local Niptuck service that holds tweaks and connects the browser to sessions. In the browser it is just "Niptuck".
 _Avoid_: server, daemon, backend
 
 **Brief**:

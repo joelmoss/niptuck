@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/inbox.json",
   "title": "inbox",
-  "description": "GET /inbox?after=<seq>: the session's event lines after seq, for tweak watch to print. Asking after a seq acknowledges every line up to it; with no after, the inbox starts where the last watcher left off.",
+  "description": "GET /inbox?after=<seq>: the session's event lines after seq, for niptuck watch to print. Asking after a seq acknowledges every line up to it; with no after, the inbox starts where the last watcher left off.",
   "type": "object",
   "properties": {
     "seq": {
@@ -11,7 +11,7 @@
       "minimum": 0
     },
     "claims": {
-      "description": "The session's claims now; tweak watch exits when none are left.",
+      "description": "The session's claims now; niptuck watch exits when none are left.",
       "type": "integer",
       "minimum": 0
     },

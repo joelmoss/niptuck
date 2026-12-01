@@ -14,7 +14,7 @@ export const LIVE_PORT = 47391; // the developer's own bridge: never used here
 const LINKED = ["node_modules", "vendor"]; // a fixture's installed dependencies
 // The file each start writes into the folder its fixture's server serves at
 // the root (fixture.json's `public`), holding a token only that start knows.
-const MARKER = "tweak-e2e-marker.txt";
+const MARKER = "niptuck-e2e-marker.txt";
 
 // A free port: one no server holds on either loopback address. Listening on
 // 127.0.0.1 alone isn't enough: a server on localhost can be on ::1, whose
@@ -101,7 +101,7 @@ class PortTaken extends Error {}
 const FOREIGN_POLLS = 5;
 
 async function startOnce(fixture, port, { readyTimeout = 60_000, host = "localhost" } = {}) {
-  const folder = mkdtempSync(join(tmpdir(), `tweak-e2e-${fixture.name}-`));
+  const folder = mkdtempSync(join(tmpdir(), `niptuck-e2e-${fixture.name}-`));
   // Round trips edit files, so the app runs from a copy. Installed
   // dependencies (node_modules, and vendor/ for gems) are linked, not
   // copied, and may not exist (static has none).

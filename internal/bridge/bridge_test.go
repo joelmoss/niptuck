@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/config"
 	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -191,7 +191,7 @@ func TestBridgeInfo(t *testing.T) {
 	}
 }
 
-// tweak version asks the bridge for the extension's version: the one
+// niptuck version asks the bridge for the extension's version: the one
 // connected now, from its hello, or none.
 func TestBridgeInfoNamesTheConnectedExtension(t *testing.T) {
 	t.Parallel()
@@ -230,7 +230,7 @@ func TestSecurityRefusals(t *testing.T) {
 		{"dev server origin", req{method: "GET", path: "/claims", header: map[string]string{"Origin": fmt.Sprintf("http://localhost:%d", port)}}},
 		{"null origin", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "null"}}},
 		{"another extension", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh"}}},
-		{"our ID with a suffix", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://" + tweak.ExtensionID + "x"}}},
+		{"our ID with a suffix", req{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://" + niptuck.ExtensionID + "x"}}},
 		{"no x-niptuck header", req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck": ""}}},
 		{"wrong x-niptuck header", req{method: "GET", path: "/claims", header: map[string]string{"x-niptuck": "yes"}}},
 		{"preflight", req{method: "OPTIONS", path: "/claims", header: map[string]string{
@@ -262,7 +262,7 @@ func TestAcceptedOrigins(t *testing.T) {
 	port := h.b.Port()
 	for _, r := range []req{
 		{method: "GET", path: "/claims"}, // the CLI: no Origin
-		{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://" + tweak.ExtensionID}},
+		{method: "GET", path: "/claims", header: map[string]string{"Origin": "chrome-extension://" + niptuck.ExtensionID}},
 		{method: "GET", path: "/claims", host: fmt.Sprintf("localhost:%d", port)},
 	} {
 		if resp, body := h.do(r); resp.StatusCode != 200 {
@@ -279,7 +279,7 @@ func TestProtocolMismatchIsRefused(t *testing.T) {
 	refused(t, resp, body, 400, "protocol")
 	var e struct{ Message string }
 	json.Unmarshal(body, &e)
-	want := fmt.Sprintf("tweak speaks protocol %s; the bridge speaks %d: update the plugin, then /reload-plugins", other, version.Protocol)
+	want := fmt.Sprintf("niptuck speaks protocol %s; the bridge speaks %d: update the plugin, then /reload-plugins", other, version.Protocol)
 	if e.Message != want {
 		t.Fatalf("message %q\nwant    %q", e.Message, want)
 	}

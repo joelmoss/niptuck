@@ -19,7 +19,7 @@ const stamped = [
 ];
 
 function copyOfRepo() {
-  const root = mkdtempSync(join(tmpdir(), "tweak-release-"));
+  const root = mkdtempSync(join(tmpdir(), "niptuck-release-"));
   for (const file of [...stamped, ".claude-plugin/marketplace.json", "LICENSE", "plugins/niptuck/LICENSE", "scripts/check-consistency.js", "docs/design.md", "plugins/niptuck/skills/niptuck/SKILL.md"]) {
     cpSync(join(repo, file), join(root, file));
   }
@@ -48,18 +48,18 @@ test("check refuses anything that isn't a higher X.Y.Z", () => {
 });
 
 test("checksums writes the SHA-256 of each binary, in sha256sum's format", () => {
-  const dist = mkdtempSync(join(tmpdir(), "tweak-dist-"));
-  writeFileSync(join(dist, "tweak-linux-amd64"), "abc");
-  writeFileSync(join(dist, "tweak-darwin-arm64"), "");
-  writeFileSync(join(dist, "tweak-windows-amd64.exe"), "x");
+  const dist = mkdtempSync(join(tmpdir(), "niptuck-dist-"));
+  writeFileSync(join(dist, "niptuck-linux-amd64"), "abc");
+  writeFileSync(join(dist, "niptuck-darwin-arm64"), "");
+  writeFileSync(join(dist, "niptuck-windows-amd64.exe"), "x");
   const root = copyOfRepo();
   const res = release(root, "checksums", dist);
   assert.equal(res.status, 0, res.stderr);
   // Known SHA-256 values of "", "abc" and "x".
   const want =
-    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tweak-darwin-arm64\n" +
-    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  tweak-linux-amd64\n" +
-    "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  tweak-windows-amd64.exe\n";
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  niptuck-darwin-arm64\n" +
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  niptuck-linux-amd64\n" +
+    "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  niptuck-windows-amd64.exe\n";
   assert.equal(readFileSync(join(dist, "checksums.txt"), "utf8"), want);
   // The plugin ships the same file beside the launcher.
   assert.equal(readFileSync(join(root, "plugins/niptuck/bin/checksums.txt"), "utf8"), want);
@@ -72,9 +72,9 @@ test("checksums writes the SHA-256 of each binary, in sha256sum's format", () =>
 });
 
 test("checksums refuses a folder with no binaries", () => {
-  const res = release(copyOfRepo(), "checksums", mkdtempSync(join(tmpdir(), "tweak-dist-")));
+  const res = release(copyOfRepo(), "checksums", mkdtempSync(join(tmpdir(), "niptuck-dist-")));
   assert.equal(res.status, 1);
-  assert.match(res.stderr, /no tweak-\* binaries/);
+  assert.match(res.stderr, /no niptuck-\* binaries/);
 });
 
 test("stamp writes the version everywhere it lives", () => {

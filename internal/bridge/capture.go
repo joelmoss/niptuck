@@ -17,7 +17,7 @@ import (
 	"github.com/joelmoss/niptuck/internal/store"
 )
 
-// Undo capture (docs/design.md, "Capture"): tweak work starts it for the
+// Undo capture (docs/design.md, "Capture"): niptuck work starts it for the
 // session, the edit hook's POST /edits/before records each file's before
 // copy, and it ends at done, ask or decline of the capturing tweak, at a
 // release covering its page, or when work moves to another tweak, reading
@@ -140,7 +140,7 @@ func (b *Bridge) ending(session string, n int64, g *gitEnd) (*store.CaptureEnd, 
 	return end, nil
 }
 
-// captureSwitchError refuses a tweak work whose previous capture couldn't
+// captureSwitchError refuses a niptuck work whose previous capture couldn't
 // end: nothing changed, and the line says what to do.
 type captureSwitchError struct {
 	n, from int64
@@ -148,10 +148,10 @@ type captureSwitchError struct {
 }
 
 func (e *captureSwitchError) Error() string {
-	return fmt.Sprintf("tweak %d wasn't started: undo capture of tweak %d couldn't end (%v): run tweak work %d again", e.n, e.from, e.err, e.n)
+	return fmt.Sprintf("tweak %d wasn't started: undo capture of tweak %d couldn't end (%v): run niptuck work %d again", e.n, e.from, e.err, e.n)
 }
 
-// startWork is tweak work: tweak n becomes working and the session's
+// startWork is niptuck work: tweak n becomes working and the session's
 // capturing tweak, ending any other capture first, all or nothing. Working
 // on the tweak already capturing changes nothing, so its first snapshot
 // stays.

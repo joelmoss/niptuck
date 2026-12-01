@@ -51,7 +51,7 @@ func (e *LostError) Error() string { return e.Line }
 
 // LostLine says a lapsed claim was lost, to whom, and what to do.
 func (s *Store) LostLine(c Claim) string {
-	return fmt.Sprintf("claim lost: %s is now claimed by the session in %s: leave its tweaks to that session, or claim another page with /tweak <url>",
+	return fmt.Sprintf("claim lost: %s is now claimed by the session in %s: leave its tweaks to that session, or claim another page with /niptuck <url>",
 		c.Pattern, s.Shown(c.LostTo))
 }
 

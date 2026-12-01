@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	tweak "github.com/joelmoss/niptuck"
+	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
@@ -18,7 +18,7 @@ import (
 // the signature.
 var png = append([]byte("\x89PNG\r\n\x1a\n"), []byte("\x00\x00\x00\x0dIHDR")...)
 
-var extension = map[string]string{"Origin": "chrome-extension://" + tweak.ExtensionID}
+var extension = map[string]string{"Origin": "chrome-extension://" + niptuck.ExtensionID}
 
 // put sends a screenshot the way the worker does: raw bytes, x-niptuck and the
 // protocol, from the extension's origin.

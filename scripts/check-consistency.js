@@ -31,12 +31,12 @@ if (read("LICENSE") !== read("plugins/niptuck/LICENSE")) {
 }
 
 // The shipped skill is design.md's agreed text, byte for byte: the
-// four-backtick markdown block under "### The /tweak skill".
-const skill = read("docs/design.md").match(/^### The \/tweak skill\n[\s\S]*?^````markdown\n([\s\S]*?)^````$/m)?.[1];
+// four-backtick markdown block under "### The /niptuck skill".
+const skill = read("docs/design.md").match(/^### The \/niptuck skill\n[\s\S]*?^````markdown\n([\s\S]*?)^````$/m)?.[1];
 if (skill === undefined) {
-  problems.push("docs/design.md: no ````markdown block under ### The /tweak skill");
+  problems.push("docs/design.md: no ````markdown block under ### The /niptuck skill");
 } else if (read("plugins/niptuck/skills/niptuck/SKILL.md") !== skill) {
-  problems.push("plugins/niptuck/skills/niptuck/SKILL.md differs from the skill text in docs/design.md § The /tweak skill");
+  problems.push("plugins/niptuck/skills/niptuck/SKILL.md differs from the skill text in docs/design.md § The /niptuck skill");
 }
 
 if (problems.length) {

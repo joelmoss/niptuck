@@ -270,7 +270,7 @@ func TestAnEditInTheIndexsClockTickIsSeen(t *testing.T) {
 // the temporary indexes and the database: the check leaves it all out.
 func TestAStateFolderInsideTheRepoIsLeftOut(t *testing.T) {
 	dir := repo(t)
-	state := filepath.Join(dir, "tweak-state")
+	state := filepath.Join(dir, "niptuck-state")
 	write(t, filepath.Join(state, "tweak.db"), "one")
 	base, err := Snapshot(dir, state)
 	if err != nil {

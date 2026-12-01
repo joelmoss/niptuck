@@ -37,7 +37,7 @@
       "$ref": "#/$defs/claim"
     },
     "patterns": {
-      "description": "With protocol, to a session: the patterns it claims, which tweak watch names in its bridge updated line. Every protocol keeps this field, so an older watcher can read it.",
+      "description": "With protocol, to a session: the patterns it claims, which niptuck watch names in its bridge updated line. Every protocol keeps this field, so an older watcher can read it.",
       "type": "array",
       "items": {
         "type": "string",

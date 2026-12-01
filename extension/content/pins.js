@@ -85,7 +85,7 @@
         }
         p.tweak = tweak;
         const { text: status } = ns.describe.status(tweak);
-        const text = ns.worker.down() ? `${status} (not connected to Tweak)` : status;
+        const text = ns.worker.down() ? `${status} (not connected to Niptuck)` : status;
         p.el.className = `pin ${ns.describe.classes(tweak)}${ns.panel.showing() === tweak.number ? " open" : ""}`;
         p.el.title = `Tweak ${tweak.number}: ${text}`;
         p.el.setAttribute("aria-label", `Tweak ${tweak.number}: ${text}`);

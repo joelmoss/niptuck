@@ -45,13 +45,13 @@
     summary: "Claude",
     reason: "Why Claude declined",
     undo: { you: "You undid it", claude: "Claude undid it" },
-    notice: "Tweak",
+    notice: "Niptuck",
   };
   const ANNOUNCED = { you: false, claude: true, bridge: true }; // your own words aren't read back
   // SENDING is a card's tweak that the bridge hasn't sent back yet.
   const SENDING = { text: "Sending…", tone: "sent" };
 
-  // span is a length of time as Tweak says it everywhere (the CLI's
+  // span is a length of time as Niptuck says it everywhere (the CLI's
   // "last seen" too): its largest whole unit, "12 s", "6 min", "5 h", then
   // "3 days" from 2 days on. A time gone by rounds down; round is Math.ceil
   // for a time left, so it never says less than there is.
@@ -189,7 +189,7 @@
     const state = tweak.change.state;
     if (state === "undone") return { kind: "undone", text: "Undone" };
     if (state === "undo-requested") {
-      if (tweak.change.waiting) return { kind: "waiting", text: "Needs a session to resolve: run", command: `/tweak ${origin(tweak.url)}` };
+      if (tweak.change.waiting) return { kind: "waiting", text: "Needs a session to resolve: run", command: `/niptuck ${origin(tweak.url)}` };
       const why = c.files.length ? `${tweak.change.conflicts ?? 0} of ${c.files.length} files changed since` : "no edits were recorded";
       return { kind: "asked", text: `Undo needs Claude: ${why}` };
     }
@@ -213,7 +213,7 @@
     const left = Date.parse(tweak?.deleteAt) - now;
     return left > 0 ? `Kept for ${span(Math.max(left, 60_000), Math.ceil)}` : "";
   }
-  // origin is a page URL's scheme, host and port: what /tweak claims.
+  // origin is a page URL's scheme, host and port: what /niptuck claims.
   const origin = (url = "") => url.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]+/i)?.[0] ?? url;
   const UNRECORDED = "Also changed while Claude worked, not recorded:";
   const OUTSIDE = "outside this project";

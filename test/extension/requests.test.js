@@ -28,8 +28,8 @@ test("dropping every request answers each, even after one throws", () => {
     throw new Error("Attempting to use a disconnected port object");
   });
   r.add((answer) => got.push(answer));
-  assert.doesNotThrow(() => r.dropAll("Not connected to Tweak"));
-  assert.deepEqual(got, [{ error: "Not connected to Tweak" }]);
+  assert.doesNotThrow(() => r.dropAll("Not connected to Niptuck"));
+  assert.deepEqual(got, [{ error: "Not connected to Niptuck" }]);
   assert.doesNotThrow(() => r.answer({ type: "result", ref: "w1", number: 1 }));
 });
 

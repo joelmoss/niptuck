@@ -93,7 +93,7 @@ func TestANewerDatabaseIsRefused(t *testing.T) {
 	s.Close()
 
 	_, err = openWith(path, "1.3.2", migrations)
-	if err == nil || err.Error() != "database is from Tweak 1.4.0; this is 1.3.2" {
+	if err == nil || err.Error() != "database is from Niptuck 1.4.0; this is 1.3.2" {
 		t.Fatalf("got %v", err)
 	}
 }

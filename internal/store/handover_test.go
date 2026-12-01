@@ -247,7 +247,7 @@ func TestAnOverlappingClaimMeanwhileLosesTheLapsedOne(t *testing.T) {
 	if err != nil || len(back.Restored) != 0 || len(back.Lost) != 1 {
 		t.Fatalf("return %+v %v", back, err)
 	}
-	want := "claim lost: https://ernie.localhost/* is now claimed by the session in /dev/ernie-2: leave its tweaks to that session, or claim another page with /tweak <url>"
+	want := "claim lost: https://ernie.localhost/* is now claimed by the session in /dev/ernie-2: leave its tweaks to that session, or claim another page with /niptuck <url>"
 	if s.LostLine(back.Lost[0]) != want {
 		t.Fatalf("lost line %q", s.LostLine(back.Lost[0]))
 	}

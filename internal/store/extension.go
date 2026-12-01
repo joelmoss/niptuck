@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// The extension, as tweak claim's warnings and the watchers need it
+// The extension, as niptuck claim's warnings and the watchers need it
 // (docs/design.md, "The extension never connects"): when it was last
 // connected, kept across restarts so "never connected" means never, and its
 // connecting, which each session with claims hears as a line.

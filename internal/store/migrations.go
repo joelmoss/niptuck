@@ -108,7 +108,7 @@ UPDATE tweaks SET wait_from = status_at WHERE status = 'delivered';
 	// 4: undo capture. A tweak has one change. capturing is the session
 	// whose edits it records, while it does (one change per session);
 	// folder is that session's project; repo and base_tree are the git
-	// check's working tree from tweak work ('' outside a repo); checked says
+	// check's working tree from niptuck work ('' outside a repo); checked says
 	// the last check ran. A file is recorded once per change, the first
 	// time it's touched; shown is its path as the card lists it (project-
 	// relative, or absolute outside the project); recordable is 0 for a

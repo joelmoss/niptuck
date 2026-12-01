@@ -71,7 +71,7 @@ describe("static, withdrawn and resolved tweaks", { skip: skipReason(fixture) ??
       await finishFromCard(env, n, "Stop and withdraw");
       await env.tab.until(text(".toasts"), { is: (s) => s?.includes(`Tweak ${n} withdrawn`), what: "a toast saying where it went" });
       await env.watcher.line(new RegExp(`^tweak ${n} withdrawn$`), { from: heard });
-      assert.equal(await env.claude.tweak("decline", String(n), "withdrawn"), `tweak ${n}: withdrawn, change kept for Undo\n`);
+      assert.equal(await env.claude.niptuck("decline", String(n), "withdrawn"), `tweak ${n}: withdrawn, change kept for Undo\n`);
       assert.equal(await env.claude.work(n), `tweak ${n}: withdrawn, skip it\n`);
 
       const panel = await sidePanel(env);
@@ -111,17 +111,17 @@ describe("static, withdrawn and resolved tweaks", { skip: skipReason(fixture) ??
       }),
       { what: "the side panel to say why it lists no resolved tweaks" },
     );
-    assert.deepEqual(shown, { note: "Tweak needs site access to list this site's resolved tweaks.", rows: 0 });
+    assert.deepEqual(shown, { note: "Niptuck needs site access to list this site's resolved tweaks.", rows: 0 });
   });
 });
 
 // An Undo from the side panel on a page no session claims: it waits, and
-// the list says which /tweak brings a session (the card is hidden there).
+// the list says which /niptuck brings a session (the card is hidden there).
 describe("static, a resolved tweak's undo with no session", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
   const c = fixture.cases.find((x) => x.edit);
 
-  test("the side panel's Undo conflicts with no claim, and says to run /tweak with the command to copy", async () => {
+  test("the side panel's Undo conflicts with no claim, and says to run /niptuck with the command to copy", async () => {
     const path = join(env.app.folder, c.edit.file);
     const original = readFileSync(path);
     try {
@@ -140,7 +140,7 @@ describe("static, a resolved tweak's undo with no session", { skip: skipReason(f
         () => panel.evaluate((sel) => ({ text: document.querySelector(`${sel} .tweak-undo > p`)?.textContent, command: document.querySelector(`${sel} .tweak-undo code`)?.textContent }), RESOLVED_ROW(n)),
         { is: (w) => w.command, what: "the waiting text and its command" },
       );
-      assert.deepEqual(waiting, { text: "Needs a session to resolve: run", command: `/tweak ${origin}` });
+      assert.deepEqual(waiting, { text: "Needs a session to resolve: run", command: `/niptuck ${origin}` });
       assert.equal(await panel.evaluate((sel) => document.querySelector(`${sel} .tweak-undo .copy`)?.textContent, RESOLVED_ROW(n)), "Copy");
     } finally {
       writeFileSync(path, original);
@@ -167,7 +167,7 @@ describe("static, resolved tweaks are deleted after they're kept", { skip: skipR
     const panel = await sidePanel(env);
     await finishFromCard(env, n, "Stop and withdraw");
     await until(() => panel.evaluate((sel) => Boolean(document.querySelector(sel)), RESOLVED_ROW(n)), { what: `tweak ${n} listed` });
-    await env.claude.tweak("decline", String(n), "withdrawn"); // its capture ends: until then it's kept
+    await env.claude.niptuck("decline", String(n), "withdrawn"); // its capture ends: until then it's kept
     await until(() => !existsSync(shot), { timeout: 15_000, what: "the screenshot to be deleted" });
     await assert.rejects(env.claude.work(n), new RegExp(`there is no tweak ${n}`));
     await until(() => panel.evaluate((sel) => !document.querySelector(sel), RESOLVED_ROW(n)), { what: `tweak ${n} gone from the side panel` });

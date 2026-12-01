@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/entry-request.json",
   "title": "entry-request",
-  "description": "POST /tweaks/:n/entries from the CLI: tweak plan, Claude's optional plan while it works. The bridge answers with status.json.",
+  "description": "POST /tweaks/:n/entries from the CLI: niptuck plan, Claude's optional plan while it works. The bridge answers with status.json.",
   "type": "object",
   "properties": {
     "kind": {

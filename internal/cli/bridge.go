@@ -12,7 +12,7 @@ import (
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// testBridge breaks `tweak bridge` in a test build, for the handover's
+// testBridge breaks `niptuck bridge` in a test build, for the handover's
 // rollback tests: "exit" exits at once, saying nothing, and "hang" never
 // answers. Only those tests set it, with -ldflags -X; a release never does.
 var testBridge string
@@ -22,7 +22,7 @@ var testBridge string
 // release never sets it.
 var testBuild string
 
-// runBridge is `tweak bridge`: it runs the bridge in the foreground until it
+// runBridge is `niptuck bridge`: it runs the bridge in the foreground until it
 // is shut down, idles out, or gets SIGINT or SIGTERM.
 //
 // Started by the CLI (NIPTUCK_STARTED_BY_CLI), stdout is a pipe to the CLI that
@@ -30,7 +30,7 @@ var testBuild string
 // so the CLI, and the agent's shell above it, don't wait on the bridge.
 func runBridge(c *context, args []string) error {
 	if len(args) != 0 {
-		return usageError("usage: tweak bridge")
+		return usageError("usage: niptuck bridge")
 	}
 	switch testBridge {
 	case "exit":
@@ -92,7 +92,7 @@ func runBridge(c *context, args []string) error {
 //   - NIPTUCK_TEST_UNWATCHED_AFTER: how long a session with claims may have
 //     no watcher before its commands warn (60 seconds);
 //   - NIPTUCK_TEST_KEEP_RESOLVED: how long a resolved tweak is kept (7 days);
-//   - NIPTUCK_TEST_WATCH_START_AFTER: how long tweak watch goes without an
+//   - NIPTUCK_TEST_WATCH_START_AFTER: how long niptuck watch goes without an
 //     answer before it starts the bridge itself (10 seconds);
 //   - NIPTUCK_TEST_HANDOVER_STOP and NIPTUCK_TEST_HANDOVER_START: how long a
 //     handover gives the old bridge to free the port, and the new one to
