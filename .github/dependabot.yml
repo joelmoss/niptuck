@@ -36,6 +36,12 @@ updates:
     groups:
       vite-react18:
         patterns: ["*"]
+    # The fixture is React 18 (its _debugSource); React 19 has its own fixture.
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /fixtures/vite-react19
     schedule:
