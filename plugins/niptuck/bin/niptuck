@@ -3,7 +3,7 @@
 # It runs the niptuck binary for this plugin version, downloading it from the
 # GitHub Release on first run. The release workflow stamps VERSION; see
 # docs/design.md, "The launcher". Plain POSIX sh: no bashisms.
-VERSION=0.1.0
+VERSION=1.0.0
 
 # Working on Niptuck itself: run a local build and skip any download.
 if [ -n "${NIPTUCK_BIN:-}" ]; then

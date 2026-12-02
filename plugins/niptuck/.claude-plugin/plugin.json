@@ -1,7 +1,7 @@
 {
   "name": "niptuck",
   "description": "Niptuck: point at things in your running app in Chrome and have Claude Code change them.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "author": { "name": "Joel Moss" },
   "homepage": "https://github.com/joelmoss/niptuck",
   "repository": "https://github.com/joelmoss/niptuck",
