@@ -6,7 +6,7 @@ rem PowerShell at the end of this file. The release workflow stamps VERSION.
 rem Build-only in v1: Windows is untested. Keep CRLF line endings (.gitattributes):
 rem cmd misreads labels in a file with LF endings.
 setlocal
-set "VERSION=1.0.0"
+set "VERSION=1.0.1"
 
 rem Working on Niptuck itself: run a local build and skip any download.
 if defined NIPTUCK_BIN goto local

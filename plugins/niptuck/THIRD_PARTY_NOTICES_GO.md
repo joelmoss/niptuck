@@ -1,6 +1,6 @@
 # Go licence notices
 
-The licences of the Go code compiled into the `niptuck` binary of Niptuck 1.0.0, built with go1.27.4 for darwin/arm64, darwin/amd64, linux/amd64, linux/arm64, windows/amd64. Each release generates this file with `scripts/notices`: don't edit it by hand.
+The licences of the Go code compiled into the `niptuck` binary of Niptuck 1.0.1, built with go1.27.4 for darwin/arm64, darwin/amd64, linux/amd64, linux/arm64, windows/amd64. Each release generates this file with `scripts/notices`: don't edit it by hand.
 
 ## Go standard library go1.27.4
 
