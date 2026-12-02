@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 <!-- Niptuck icon: a pointer with its corner folded in. Drawn on a 16-unit grid so its edges land on whole pixels at 16 px.
      Master for 32 px and up (rounded joins) and the favicon.
-     Rebuild the PNGs: see docs/icons.md. -->
-<rect width="16" height="16" rx="3.5" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#ffffff" stroke="#ffffff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>
+     Rebuild the PNGs: see docs/icons.md.
+     In a dark tab strip or side panel the tile lifts a step and takes an edge, as the site's logo does.
+     The PNGs are always the light drawing. -->
+<style>@media (prefers-color-scheme: dark) { .tile { fill: #2c323b; stroke: #5b6470; stroke-width: 1; } }</style>
+<rect class="tile" width="16" height="16" rx="3.5" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#ffffff" stroke="#ffffff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>

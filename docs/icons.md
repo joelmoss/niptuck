@@ -16,6 +16,28 @@ magick icon-16.png icon-32.png icon-48.png favicon.ico
 magick mogrify -strip *.png
 ```
 
+`niptuck.svg` also carries a dark-mode rule: in a dark tab strip or side panel its tile lifts to
+`#2c323b` with a `#5b6470` edge, as the site's logo does. `rsvg-convert` ignores it, so the PNGs are
+always the light drawing.
+
+## Website icons and share card
+
+The site uses the same icon: `site/assets/icon.svg` and `favicon.ico` are copies of the extension's
+(`test/site/` fails when they differ), so copy them across after rebuilding. The Apple touch icon is
+the drawing on a square tile, since iOS rounds the corners itself:
+
+```sh
+cp extension/icons/niptuck.svg site/assets/icon.svg
+cp extension/icons/favicon.ico site/assets/favicon.ico
+rsvg-convert -w 180 docs/logo/apple-touch-icon.svg -o site/assets/apple-touch-icon.png
+magick mogrify -strip site/assets/apple-touch-icon.png
+```
+
+The share card is `docs/logo/share-card.html`, rendered in headless Chrome with the site's own fonts
+by `npm run render:share` into `site/assets/share-card.png` (1200×630, the pages' Open Graph and X
+card) and `docs/logo/social-preview.png` (1280×640, the repo's social preview, uploaded by hand
+under Settings → General → Social preview, since GitHub has no API for it).
+
 ## Logo
 
 `docs/logo/niptuck-logo.svg` (for light backgrounds) and `niptuck-logo-dark.svg` put the icon beside

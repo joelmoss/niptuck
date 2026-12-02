@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- Niptuck's share card: the source of site/assets/share-card.png (1200×630, the site's
+     Open Graph and X card) and docs/logo/social-preview.png (1280×640, the GitHub repo's
+     social preview). Render both with `npm run render:share`; ?w=&h= sets the size. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Niptuck share card</title>
+<style>
+  @font-face { font-family: "Geist"; src: url("../../site/assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Mono"; src: url("../../site/assets/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --paper: #ffffff; --ink: #1f2328; --ink-2: #4a5058; --grid: #eef1f4;
+    --line: #3b5bdb; --line-soft: #c9d2f4; --cloud: #ff8a3d;
+    --sans: "Geist", sans-serif; --mono: "Geist Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: var(--w); height: var(--h); overflow: hidden;
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame {
+    position: absolute; inset: 28px;
+    border: 1.5px solid var(--line);
+    background-color: var(--paper);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px; background-position: -1px -1px;
+  }
+  .zones { position: absolute; display: flex; justify-content: space-around; font: 500 11px/1 var(--mono); color: var(--line); letter-spacing: 0.04em; }
+  .zones.top { top: 9px; left: 28px; right: 28px; }
+  .zones.bottom { bottom: 9px; left: 28px; right: 28px; }
+  .zones.left, .zones.right { flex-direction: column; top: 28px; bottom: 28px; align-items: center; }
+  .zones.left { left: 10px; } .zones.right { right: 10px; }
+  .brand { position: absolute; top: 58px; left: 84px; display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 34px; letter-spacing: -0.03em; }
+  h1 { position: absolute; left: 84px; top: 186px; margin: 0; font-weight: 600; font-size: 104px; line-height: 1.0; letter-spacing: -0.045em; }
+  h1 span { display: block; }
+  .lede { position: absolute; left: 84px; bottom: 64px; margin: 0; max-width: 640px; font-size: 25px; line-height: 1.38; color: var(--ink-2); letter-spacing: -0.01em; }
+  .lede kbd { font: 500 0.82em/1 var(--mono); border: 1.5px solid var(--ink-2); border-radius: 5px; padding: 1px 6px; color: var(--ink); }
+  .block { position: absolute; right: 56px; bottom: 56px; border: 1.5px solid var(--line); background: var(--paper); font-family: var(--mono); min-width: 330px; }
+  .block div { padding: 11px 16px; display: flex; justify-content: space-between; gap: 24px; font-size: 15px; }
+  .block div + div { border-top: 1px solid var(--line-soft); }
+  .block small { color: var(--line); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  svg.cloud { position: absolute; overflow: visible; }
+  svg.cloud path { fill: none; stroke: var(--cloud); stroke-width: 3.25; stroke-linejoin: round; }
+  .delta { position: absolute; width: 58px; height: 51px; }
+  .delta span { position: absolute; inset: 19px 0 0; text-align: center; font: 700 22px/1 var(--mono); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="zones top"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span></div>
+<div class="zones bottom"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span></div>
+<div class="zones left"><span>1</span><span>2</span><span>3</span></div>
+<div class="zones right"><span>1</span><span>2</span><span>3</span></div>
+<div class="frame"></div>
+<div class="brand">
+  <svg width="44" height="44" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>
+  niptuck
+</div>
+<h1><span>Point at it.</span><span>Say what to change.</span></h1>
+<p class="lede">Any web app, no changes to it. <kbd>⌥</kbd>-click an element in Chrome, describe the tweak, and your Claude&nbsp;Code session edits the source.</p>
+<div class="block">
+  <div><small>For</small><span>Claude Code + Chrome</span></div>
+  <div><small>Docs</small><span>developwithstyle.com/niptuck</span></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.documentElement.style.setProperty("--w", `${q.get("w") || 1200}px`);
+  document.documentElement.style.setProperty("--h", `${q.get("h") || 630}px`);
+  // The same scallops as the site's revision clouds (site/assets/demo.js).
+  function scallops(w, h, unit) {
+    const nx = Math.max(2, Math.round(w / unit)), ny = Math.max(1, Math.round(h / unit));
+    const rx = w / (2 * nx), ry = h / (2 * ny);
+    let d = "M0 0";
+    for (let i = 0; i < nx; i++) d += ` a${rx} ${rx} 0 0 1 ${2 * rx} 0`;
+    for (let i = 0; i < ny; i++) d += ` a${ry} ${ry} 0 0 1 0 ${2 * ry}`;
+    for (let i = 0; i < nx; i++) d += ` a${rx} ${rx} 0 0 1 ${-2 * rx} 0`;
+    for (let i = 0; i < ny; i++) d += ` a${ry} ${ry} 0 0 1 0 ${-2 * ry}`;
+    return d;
+  }
+  document.fonts.ready.then(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector("h1"));
+    const r = range.getBoundingClientRect();
+    const pad = 22, x = r.left - pad, y = r.top - pad + 6, w = r.width + 2 * pad, h = r.height + 2 * pad - 4;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "cloud");
+    Object.assign(svg.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+    svg.innerHTML = `<path d="${scallops(w, h, 40)}"/>`;
+    const delta = document.createElement("div");
+    delta.className = "delta";
+    Object.assign(delta.style, { left: `${x + w - 34}px`, top: `${y - 44}px` });
+    delta.innerHTML = '<svg viewBox="0 0 34 30" width="58" height="51"><path d="M17 1.5 L32.5 28.5 L1.5 28.5 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/></svg><span>1</span>';
+    document.body.append(svg, delta);
+    document.body.dataset.ready = "";
+  });
+</script>
+</body>
+</html>

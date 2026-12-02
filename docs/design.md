@@ -1744,6 +1744,10 @@ The landing page's demo draws the extension's real card: `site/assets/card.css` 
 overlay's stylesheet (`extension/content/overlay.js`), refreshed by `npm run sync:card`, and
 `test/site/card.test.js` fails when it falls behind.
 
+Every page links the extension's icon (SVG, with `favicon.ico` as the fallback) and an Apple touch
+icon, and every page but the 404 carries its canonical address and Open Graph and X card tags, all
+sharing one card (`site/assets/share-card.png`); `docs/icons.md` says how each is made.
+
 The `pages` workflow publishes `site/` on a push to `main` that touches it, after the site tests, but
 only once a release exists, since the install steps need its binaries; the release workflow calls it
 after pushing, so each release publishes its own stamped version. Pages must be enabled in the repo's
