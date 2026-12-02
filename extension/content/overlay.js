@@ -290,7 +290,8 @@
       overscroll-behavior: contain;
     }
     .head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .title { font-weight: 650; font-size: 13px; }
+    /* The title keeps its line; a long chip beside it truncates instead. */
+    .title { flex: none; white-space: nowrap; font-weight: 650; font-size: 13px; }
     .chip {
       min-width: 0;
       padding: 1px 7px;
