@@ -1,0 +1,62 @@
+name: Pages
+
+# Publishes site/ to GitHub Pages: plain files, no build step. Nothing is
+# published until the first release exists, since the site's install steps
+# need its binaries. The release workflow calls this once it has pushed.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  released:
+    runs-on: ubuntu-latest
+    outputs:
+      yes: ${{ steps.release.outputs.yes }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No release yet: the site goes live with the first one."
+            echo "yes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: released
+    if: needs.released.outputs.yes == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # main, so a call from the release publishes its stamped version.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # Its links and its copy of the extension's card stylesheet, before it goes out.
+      - name: Site tests
+        run: node --test "test/site/**/*.test.js"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

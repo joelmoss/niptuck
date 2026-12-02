@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- Plain HTML, no build step: this is the source. The header, drawing index, pager and title strip repeat on every docs page; test/site/docs.test.js checks they agree. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Using Niptuck · Niptuck docs</title>
+  <meta name="description" content="Everything you can do from the page and from Claude Code: claiming, pointing, the card, undo, pins, the side panel and shortcuts.">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/docs.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+  <div class="zones zones-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="zones zones-left" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-right" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-bottom" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame">
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="Niptuck home"><svg width="30" height="30" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../#how">How it works</a></li>
+          <li><a href="../../docs/" aria-current="page">Docs</a></li>
+          <li><a class="ext" href="https://github.com/joelmoss/niptuck">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+    <div class="docs">
+      <nav class="index" aria-label="Docs">
+        <div class="index-inner">
+          <p class="index-title">Drawing index</p>
+          <button class="index-toggle" type="button" aria-expanded="false" aria-controls="index-list">
+            <span>Contents: D-02 Using Niptuck</span>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ol class="index-list" id="index-list"><li><a href="../../docs/"><span class="sheet-no">D-01</span><span>Getting started</span></a></li><li><a href="../../docs/using/" aria-current="page"><span class="sheet-no">D-02</span><span>Using Niptuck</span></a><ol class="page-sections"><li><a href="#claiming">Claiming pages</a></li><li><a href="#pointing">Pointing at things</a></li><li><a href="#writing">Writing a tweak</a></li><li><a href="#card">The card</a></li><li><a href="#undo">Undo</a></li><li><a href="#pins">Pins</a></li><li><a href="#side-panel">The side panel</a></li><li><a href="#reloading">Reloading after a change</a></li><li><a href="#shortcuts">Keyboard shortcuts</a></li></ol></li><li><a href="../../docs/how-it-works/"><span class="sheet-no">D-03</span><span>How it works</span></a></li><li><a href="../../docs/troubleshooting/"><span class="sheet-no">D-04</span><span>Troubleshooting and FAQ</span></a></li></ol>
+        </div>
+      </nav>
+      <main class="doc" id="main" tabindex="-1">
+        <header class="doc-head">
+          <h1>Using Niptuck</h1>
+          <p class="doc-lede">Everything you can do from the page and from Claude Code: claiming, pointing, the card, undo, pins, the side panel and shortcuts.</p>
+        </header>
+        <section id="claiming" aria-labelledby="claiming-h" tabindex="-1"><h2 id="claiming-h">Claiming pages</h2>
+<p>A claim gives one Claude Code session the pages that match a URL pattern. Tweaks from those pages go to that session, and to no other. Run these in the session:</p>
+<div class="table-wrap" role="region" aria-labelledby="t-commands" tabindex="0"><table><caption id="t-commands">Commands</caption><thead><tr><th scope="col">Command</th><th scope="col">Does</th></tr></thead><tbody><tr><th scope="row"><code>/niptuck http://localhost:3000/*</code></th><td>Claims the pages matching the pattern and starts listening for tweaks</td></tr><tr><th scope="row"><code>/niptuck</code></th><td>Lists the current claims</td></tr><tr><th scope="row"><code>/niptuck release [pattern]</code></th><td>Releases one claim, or all of this session's</td></tr></tbody></table></div>
+<h3>Patterns</h3>
+<p>Patterns use Chrome's match-pattern syntax: a scheme (<code>http</code>, <code>https</code> or <code>*</code>), a host that may start with <code>*.</code>, and a path where <code>*</code> matches anything. A bare origin means the whole site. Leave out the port to match every port, or add one, like <code>:3000</code>, to match only that.</p>
+<ul>
+<li><code>http://localhost:3000/*</code>: everything on port 3000.</li>
+<li><code>https://*.myapp.test/*</code>: every subdomain of <code>myapp.test</code>.</li>
+<li><code>https://myapp.test/admin/*</code>: only the admin pages.</li>
+</ul>
+<h3>Several sessions</h3>
+<p>Several sessions can claim pages at once, as long as their patterns don't overlap. Niptuck refuses a claim that overlaps another session's, and names the session that holds it: release it there, or claim a narrower pattern.</p>
+<h3>When a claim ends</h3>
+<ul>
+<li>You run <code>/niptuck release</code>.</li>
+<li>The session ends, which includes <code>/clear</code>. Run <code>/niptuck &lt;url&gt;</code> again afterwards.</li>
+<li>The session goes quiet. A claim lapses after 10 minutes without hearing from its session; any Niptuck command, the watcher, or an edit counts. If the same session comes back within 24 hours and nobody else has claimed the pages, it gets them back.</li>
+</ul>
+<p>Tweaks follow the page, not the session: if another session claims the pages, unfinished tweaks go to it, with a note of which files were already changed.</p></section><section id="pointing" aria-labelledby="pointing-h" tabindex="-1"><h2 id="pointing-h">Pointing at things</h2>
+<div class="table-wrap" role="region" aria-labelledby="t-gestures" tabindex="0"><table><caption id="t-gestures">Gestures</caption><thead><tr><th scope="col">Gesture</th><th scope="col">Picks</th></tr></thead><tbody><tr><th scope="row"><kbd>⌥</kbd>-click</th><td>The element under the pointer. Alt-click on Windows and Linux.</td></tr><tr><th scope="row"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>C</kbd>, or the toolbar button</th><td>Pick mode: the next click or drag picks, without holding <kbd>⌥</kbd>. <kbd>esc</kbd> leaves it.</td></tr><tr><th scope="row"><kbd>⇧</kbd>-click, while writing a tweak</th><td>Adds another element to the same tweak, or takes it out again. Elements are numbered.</td></tr><tr><th scope="row">Select text, then <kbd>⌥</kbd>-click it</th><td>Exactly that text.</td></tr><tr><th scope="row"><kbd>⌥</kbd>-drag</th><td>A box over any area, empty space included. <kbd>esc</kbd> cancels the drag.</td></tr></tbody></table></div>
+<p>Holding <kbd>⌥</kbd> outlines what you'd pick. Picking works in the top frame only, not inside iframes.</p></section><section id="writing" aria-labelledby="writing-h" tabindex="-1"><h2 id="writing-h">Writing a tweak</h2>
+<p>The composer opens next to what you picked, titled <strong>New tweak</strong>, with a chip naming it: <code>Button “Save”</code>, <code>3 elements</code>, <code>Area 320×180</code>. Type what should change. <kbd>↵</kbd> sends, <kbd>⇧</kbd><kbd>↵</kbd> starts a new line and <kbd>esc</kbd> cancels. Your draft is saved as you type and survives a reload.</p>
+<p>Write it the way you'd say it to someone looking at the same screen: "more space above this", "match the other buttons", "this should say Save draft". Claude sees what you picked, so "this" is enough.</p></section><section id="card" aria-labelledby="card-h" tabindex="-1"><h2 id="card-h">The card</h2>
+<p>Sending opens the tweak's card in place of the composer. It stays open until you close it (<kbd>esc</kbd> or ×), reopens in place after a reload, and shows the status, Claude's plan, any question, a summary of what changed, and the buttons.</p>
+<div class="table-wrap" role="region" aria-labelledby="t-statuses" tabindex="0"><table><caption id="t-statuses">Statuses</caption><thead><tr><th scope="col">Status</th><th scope="col">Means</th></tr></thead><tbody><tr><th scope="row"><span class="status" data-tone="sent">Waiting for a session</span></th><td>Sent, and waiting for the claiming session to pick it up.</td></tr><tr><th scope="row"><span class="status" data-tone="sent">Claude has it</span></th><td>The session has received it.</td></tr><tr><th scope="row"><span class="status" data-tone="sent">Queued</span></th><td>Claude will get to it after what it's doing.</td></tr><tr><th scope="row"><span class="status" data-tone="working">Claude is working on it · 2 min</span></th><td>Claude is making the change.</td></tr><tr><th scope="row"><span class="status" data-tone="question">Claude has a question</span></th><td>Reply in the card; your reply goes straight back.</td></tr><tr><th scope="row"><span class="status" data-tone="done">Change saved</span></th><td>Claude has finished and saved the change.</td></tr><tr><th scope="row"><span class="status" data-tone="ended">Declined</span></th><td>Claude won't make this change, and says why.</td></tr><tr><th scope="row"><span class="status" data-tone="ended">Withdrawn</span></th><td>You stopped it.</td></tr></tbody></table></div>
+<h3>Questions</h3>
+<p>A question opens its card by itself. Type your answer and press <kbd>↵</kbd>.</p>
+<h3>Stopping and resolving</h3>
+<p><strong>Stop and withdraw</strong> takes back a tweak Claude hasn't finished; anything it has already changed stays undoable. <strong>Resolve</strong> is for when you're done with a finished tweak: its pin leaves the page and it moves to the side panel's resolved tweaks.</p>
+<h3>When nobody picks it up</h3>
+<p>If the session doesn't pick a tweak up, Niptuck sends it again after 3 minutes, twice. After that the card says <em>Claude hasn't picked this up. The session may be busy.</em> with a <strong>Send again</strong> button. If Claude is in the middle of something when a tweak arrives, it finishes its current step, handles the tweak, then carries on.</p></section><section id="undo" aria-labelledby="undo-h" tabindex="-1"><h2 id="undo-h">Undo</h2>
+<p>While Claude works on a tweak, Niptuck saves each file before Claude first edits it. <strong>Undo</strong> puts them back, in one step, for the whole tweak.</p>
+<ul>
+<li>If you've edited the same files since, Niptuck reverses Claude's change around yours. If they clash, it writes nothing and Claude reverses the change by hand.</li>
+<li>Niptuck records text files up to 2 MB that Claude edits with Claude Code's edit tools. If something changed another way, through a shell command for instance, the card offers <strong>Ask Claude to undo</strong> instead.</li>
+<li>Undo is final; there's no redo. Send the tweak again instead.</li>
+<li>Undo stays available until the tweak is deleted, 7 days after you resolve it.</li>
+</ul></section><section id="pins" aria-labelledby="pins-h" tabindex="-1"><h2 id="pins-h">Pins</h2>
+<p>Every tweak still on the page has a pin on its element, coloured by status. Click a pin to open its card. <kbd>⌥</kbd><kbd>⇧</kbd><kbd>H</kbd> hides or shows the pins for the whole site, and Niptuck remembers. If an element can't be found after a reload, its pin is hidden and the side panel lists it under <strong>Not found on this page</strong>, with <strong>Show</strong> to open its card.</p></section><section id="side-panel" aria-labelledby="side-panel-h" tabindex="-1"><h2 id="side-panel-h">The side panel</h2>
+<p>Open it with <kbd>⌥</kbd><kbd>⇧</kbd><kbd>N</kbd>. It follows the tab you're on and shows:</p>
+<ul>
+<li>whether it's connected to Niptuck;</li>
+<li><strong>Allow access</strong>, until you've granted it;</li>
+<li>the command to claim the page, when no session has;</li>
+<li>the claimed pages;</li>
+<li>tweaks whose element isn't on the page;</li>
+<li>this site's resolved tweaks, with Undo where it applies, kept for 7 days;</li>
+<li>switches for this site's pins and for reloading after a change;</li>
+<li>Niptuck's port, which you only need if you've set <code>NIPTUCK_PORT</code>.</li>
+</ul></section><section id="reloading" aria-labelledby="reloading-h" tabindex="-1"><h2 id="reloading-h">Reloading after a change</h2>
+<p>After <span class="status" data-tone="done">Change saved</span>, Niptuck waits about a second for your dev server to update the page itself. If it doesn't, Niptuck reloads the page. It holds the reload while you're in the middle of something: a form with unsaved input, an open dialog or popover, a tweak or reply you're writing, or another tweak still in progress. The card then says <em>Not reloaded</em> and why, with a <strong>Reload</strong> button, and the reload happens by itself once nothing holds it.</p>
+<p>Turn it off for a site in the side panel: <em>Reload the page when it doesn't update itself</em>.</p>
+<aside class="note"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M17 1.5 L32.5 28.5 L1.5 28.5 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/></svg><div><p>Some hot reloads that change only JavaScript, outside Vite, go unnoticed, so Niptuck reloads once more than it needs to. Turn the switch off for that site if it bothers you.</p></div></aside></section><section id="shortcuts" aria-labelledby="shortcuts-h" tabindex="-1"><h2 id="shortcuts-h">Keyboard shortcuts</h2>
+<div class="table-wrap" role="region" aria-labelledby="t-shortcuts" tabindex="0"><table><caption id="t-shortcuts">Shortcuts</caption><thead><tr><th scope="col">Keys</th><th scope="col">Does</th></tr></thead><tbody><tr><th scope="row"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>C</kbd></th><td>Pick an element to tweak</td></tr><tr><th scope="row"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>N</kbd></th><td>Open the side panel</td></tr><tr><th scope="row"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>H</kbd></th><td>Hide or show this site's pins</td></tr><tr><th scope="row"><kbd>↵</kbd></th><td>Send a tweak or a reply</td></tr><tr><th scope="row"><kbd>⇧</kbd><kbd>↵</kbd></th><td>New line</td></tr><tr><th scope="row"><kbd>esc</kbd></th><td>Cancel, or close the card</td></tr></tbody></table></div>
+<p>On Windows and Linux, <kbd>⌥</kbd> is Alt. Change the first three at <code>chrome://extensions/shortcuts</code>.</p></section>
+        <nav class="pager" aria-label="Previous and next"><a href="../../docs/"><small>Previous · D-01</small><strong>Getting started</strong></a><a href="../../docs/how-it-works/"><small>Next · D-03</small><strong>How it works</strong></a></nav>
+      </main>
+    </div>
+    <dl class="title-strip">
+      <div><dt>Project</dt><dd><a class="brand" href="../../"><svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a></dd></div>
+      <div><dt>Sheet</dt><dd>D-02 Using Niptuck</dd></div>
+      <div><dt>Version</dt><dd data-version>0.1.0</dd></div>
+      <div><dt>Source</dt><dd><a class="ext" href="https://github.com/joelmoss/niptuck">joelmoss/niptuck</a></dd></div>
+      <div><dt>Licence</dt><dd>MIT, © 2026 Joel Moss</dd></div>
+    </dl>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Not found · Niptuck</title>
+  <!-- Served for any missing path, so every URL here is absolute. -->
+  <link rel="icon" href="/niptuck/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/niptuck/assets/site.css">
+  <style>
+    .lost { flex: 1; display: grid; align-content: center; gap: 20px; padding: clamp(48px, 10vw, 120px) var(--gutter); }
+    .lost h1 { max-width: 14ch; font-size: clamp(2.5rem, 6vw, 4.5rem); }
+    .lost p { max-width: 44ch; font-size: 1.125rem; color: var(--ink-2); }
+    .lost ul { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 8px 0 0; padding: 0; list-style: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="sheet">
+  <div class="zones zones-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="zones zones-left" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+  <div class="zones zones-right" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+  <div class="zones zones-bottom" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame">
+    <header class="site-header">
+      <a class="brand" href="/niptuck/" aria-label="Niptuck home"><svg width="30" height="30" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg> niptuck</a>
+    </header>
+    <main class="lost">
+      <h1>There's no sheet at this address.</h1>
+      <p>The page may have moved, or the link has a typo.</p>
+      <ul>
+        <li><a href="/niptuck/">Niptuck home</a></li>
+        <li><a href="/niptuck/docs/">Getting started</a></li>
+        <li><a href="/niptuck/docs/troubleshooting/">Troubleshooting</a></li>
+      </ul>
+    </main>
+    <dl class="title-strip">
+      <div><dt>Project</dt><dd>niptuck</dd></div>
+      <div><dt>Sheet</dt><dd>404 Not found</dd></div>
+      <div><dt>Version</dt><dd data-version>0.1.0</dd></div>
+    </dl>
+  </div>
+</div>
+</body>
+</html>

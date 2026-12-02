@@ -1,0 +1,83 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-02T21:51:03.774Z",
+        "reason": "Brand typeface: the Niptuck wordmark is set in Geist SemiBold (commit b4207ee), and the site's surface brief pins Geist"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-02T21:51:03.789Z",
+        "reason": "Brand typeface pairing: the surface brief pins Geist Mono for commands and sheet labels"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.871Z",
+        "reason": "Finish review: the flagged boxes are the full-bleed sheet, frame and sections, table wrappers whose cells pad themselves, the diagram's 1.5px connector lines and ruled note columns (28px padding beside each rule); none crowd text in the rendered pages"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/docs/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.885Z",
+        "reason": "Finish review: the flagged boxes are the full-bleed sheet, frame and sections, table wrappers whose cells pad themselves, the diagram's 1.5px connector lines and ruled note columns (28px padding beside each rule); none crowd text in the rendered pages"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/docs/using/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.897Z",
+        "reason": "Finish review: the flagged boxes are the full-bleed sheet, frame and sections, table wrappers whose cells pad themselves, the diagram's 1.5px connector lines and ruled note columns (28px padding beside each rule); none crowd text in the rendered pages"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/docs/how-it-works/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.911Z",
+        "reason": "Finish review: the flagged boxes are the full-bleed sheet, frame and sections, table wrappers whose cells pad themselves, the diagram's 1.5px connector lines and ruled note columns (28px padding beside each rule); none crowd text in the rendered pages"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/docs/troubleshooting/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.923Z",
+        "reason": "Finish review: the flagged boxes are the full-bleed sheet, frame and sections, table wrappers whose cells pad themselves, the diagram's 1.5px connector lines and ruled note columns (28px padding beside each rule); none crowd text in the rendered pages"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.936Z",
+        "reason": "Finish review: the 18px h2 is the title block's ruled-cell label, below the section h3s by design; the real scale is 112 > 48 > 20 > 17px"
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "site/docs/index.html"
+        ],
+        "createdAt": "2026-12-02T21:56:53.949Z",
+        "reason": "The name appears in the header brand and in the footer's title-strip PROJECT cell, a drawing-sheet convention"
+      }
+    ]
+  }
+}

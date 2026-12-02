@@ -1,0 +1,627 @@
+/* niptuck.dev: every page is a drawing sheet under review. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/Geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/GeistMono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --ink: #1f2328;
+  --ink-2: #4a5058;
+  --grid: #eef1f4;
+  --rule: #d6dae0;
+  --line: #3b5bdb;
+  --line-soft: #c9d2f4;
+  --cloud: #ff8a3d;
+  --on-cloud: #1f2328;
+  --wash: #f6f7f9;
+  --sent: #6d4fd0;
+  --delivered: #6d4fd0;
+  --working: #b86e00;
+  --question: #2563d9;
+  --done: #2b8a3e;
+  --ended: #6b7280;
+  --sheet-pad: 28px;
+  --gutter: clamp(20px, 4vw, 56px);
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12151a;
+    --ink: #e7e9ec;
+    --ink-2: #a6adb6;
+    --grid: #191d23;
+    --rule: #2c323b;
+    --line: #748ffc;
+    --line-soft: #2c3656;
+    --wash: #1a1e25;
+    --sent: #a18df0;
+    --delivered: #a18df0;
+    --working: #f2a531;
+    --question: #6ea1ff;
+    --done: #51cf66;
+    --ended: #9aa1ab;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--rule) var(--paper);
+  scroll-padding-top: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-size-adjust: from-font;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--cloud);
+  color: var(--on-cloud);
+}
+
+:focus-visible {
+  outline: 2px solid var(--line);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2.75rem, 7.2vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  font-variant-ligatures: none;
+}
+code {
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+  overflow-wrap: anywhere;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--ink-2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-size: 0.82em;
+  line-height: 1.4;
+  text-align: center;
+  font-family: var(--mono), system-ui;
+  background: var(--paper);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 14px;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+/* ---- The sheet: an ink border, zone marks in the margin, an indigo frame on a drawing grid ---- */
+
+.sheet {
+  display: grid;
+  grid-template-columns: var(--sheet-pad) minmax(0, 1fr) var(--sheet-pad);
+  grid-template-rows: var(--sheet-pad) auto var(--sheet-pad);
+  min-height: calc(100svh - 24px);
+  margin: 12px;
+  border: 1.5px solid var(--ink);
+}
+.zones {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--line);
+  user-select: none;
+}
+.zones span {
+  flex: 1;
+  text-align: center;
+}
+.zones-top {
+  grid-area: 1 / 2;
+}
+.zones-bottom {
+  grid-area: 3 / 2;
+}
+.zones-left,
+.zones-right {
+  flex-direction: column;
+}
+.zones-left {
+  grid-area: 2 / 1;
+}
+.zones-right {
+  grid-area: 2 / 3;
+}
+.zones-left span,
+.zones-right span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Tick marks between zones */
+.zones-top span + span,
+.zones-bottom span + span {
+  border-left: 1px solid var(--line-soft);
+}
+.zones-left span + span,
+.zones-right span + span {
+  border-top: 1px solid var(--line-soft);
+}
+
+.frame {
+  grid-area: 2 / 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+}
+
+@media (max-width: 720px) {
+  .sheet {
+    --sheet-pad: 18px;
+    margin: 6px;
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+  .zones-left,
+  .zones-right {
+    display: none;
+  }
+  .zones span:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* ---- Header ---- */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  padding: 14px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 1.375rem;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  line-height: 1;
+}
+.brand svg {
+  flex: none;
+}
+/* The mark's tile is ink on paper; on a dark sheet it lifts a step and takes an edge */
+.brand-tile {
+  fill: var(--brand-tile, #1f2328);
+  stroke: var(--brand-tile-edge, none);
+  stroke-width: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-tile: #2c323b;
+    --brand-tile-edge: #5b6470;
+  }
+}
+.site-nav ul {
+  display: flex;
+  gap: 4px 22px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav a {
+  display: inline-block;
+  padding: 10px 2px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover {
+  border-bottom-color: var(--line-soft);
+}
+.site-nav a[aria-current="page"] {
+  border-bottom-color: var(--cloud);
+}
+.ext::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.3em;
+  vertical-align: 0.1em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6M9 1 1 9' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- Buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 0.9375rem/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.button-quiet {
+  background: transparent;
+  color: var(--ink);
+}
+.button-quiet:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---- Commands with a copy button ---- */
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.command code {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.copy {
+  position: relative;
+  flex: none;
+}
+.copy-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.copy-button:hover {
+  border-color: var(--ink);
+}
+.copy-button svg {
+  width: 16px;
+  height: 16px;
+}
+.copy-button .done-icon,
+.copy-button[data-copied] .copy-icon {
+  display: none;
+}
+.copy-button[data-copied] .done-icon {
+  display: block;
+  color: var(--done);
+}
+.copy-button[data-failed] {
+  border-color: var(--cloud);
+}
+.tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tip:not(:empty) {
+  opacity: 1;
+}
+
+/* ---- Tables: drawing schedules ---- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.table-wrap:focus-visible {
+  outline-offset: 2px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  caption-side: top;
+  text-align: left;
+  padding: 10px 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+th,
+td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--rule);
+}
+thead th {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+tbody th {
+  font-weight: 600;
+}
+
+/* ---- Status labels, as the card shows them ---- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone, var(--ended));
+}
+.status[data-tone="sent"] { --tone: var(--sent); }
+.status[data-tone="working"] { --tone: var(--working); }
+.status[data-tone="question"] { --tone: var(--question); }
+.status[data-tone="done"] { --tone: var(--done); }
+.status[data-tone="ended"] { --tone: var(--ended); }
+
+/* ---- Revisions: clouds and deltas ---- */
+
+.revisions {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.cloud {
+  position: absolute;
+  overflow: visible;
+}
+.cloud path {
+  fill: none;
+  stroke: var(--cloud);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+.delta {
+  position: absolute;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--on-cloud);
+  font: 700 0.8125rem/1 var(--mono);
+}
+.delta svg {
+  position: absolute;
+  inset: 0;
+}
+.delta span {
+  position: relative;
+  display: block;
+  padding-top: 12px;
+  text-align: center;
+}
+.delta[data-size="lg"] {
+  width: 52px;
+  height: 46px;
+  font-size: 1.25rem;
+}
+.delta[data-size="lg"] span {
+  padding-top: 17px;
+}
+.cloud[data-size="lg"] path {
+  stroke-width: 3;
+}
+.delta[data-static] {
+  cursor: default;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud[data-draw] path {
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: var(--len);
+    animation: draw 0.9s var(--ease-out) forwards;
+  }
+  .delta[data-draw] {
+    animation: drop 0.45s var(--ease-out) 0.55s both;
+  }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes drop {
+  from { opacity: 0; translate: 0 -8px; }
+}
+
+/* ---- Footer: the title strip ---- */
+
+.title-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.875rem;
+}
+.title-strip > div {
+  padding: 12px 18px;
+  border-left: 1px solid var(--line-soft);
+  margin-left: -1px;
+}
+.title-strip dt {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+.title-strip dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+.title-strip .brand {
+  font-size: 1.125rem;
+}
+
+/* On a phone, commands wrap at their spaces rather than hide off the edge. */
+@media (max-width: 720px) {
+  .command code {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}

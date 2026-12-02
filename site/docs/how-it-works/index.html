@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Plain HTML, no build step: this is the source. The header, drawing index, pager and title strip repeat on every docs page; test/site/docs.test.js checks they agree. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>How it works · Niptuck docs</title>
+  <meta name="description" content="Three parts on your machine, joined so that a click in Chrome becomes work for the Claude Code session in your repo.">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/docs.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+  <div class="zones zones-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="zones zones-left" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-right" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-bottom" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame">
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="Niptuck home"><svg width="30" height="30" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../#how">How it works</a></li>
+          <li><a href="../../docs/" aria-current="page">Docs</a></li>
+          <li><a class="ext" href="https://github.com/joelmoss/niptuck">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+    <div class="docs">
+      <nav class="index" aria-label="Docs">
+        <div class="index-inner">
+          <p class="index-title">Drawing index</p>
+          <button class="index-toggle" type="button" aria-expanded="false" aria-controls="index-list">
+            <span>Contents: D-03 How it works</span>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ol class="index-list" id="index-list"><li><a href="../../docs/"><span class="sheet-no">D-01</span><span>Getting started</span></a></li><li><a href="../../docs/using/"><span class="sheet-no">D-02</span><span>Using Niptuck</span></a></li><li><a href="../../docs/how-it-works/" aria-current="page"><span class="sheet-no">D-03</span><span>How it works</span></a><ol class="page-sections"><li><a href="#parts">The three parts</a></li><li><a href="#lifecycle">What happens when you send a tweak</a></li><li><a href="#brief">What Claude receives</a></li><li><a href="#source">Finding the source</a></li><li><a href="#data">Where your data lives</a></li><li><a href="#network">What leaves your machine</a></li><li><a href="#bridge">The bridge and its port</a></li><li><a href="#updates">Updates</a></li></ol></li><li><a href="../../docs/troubleshooting/"><span class="sheet-no">D-04</span><span>Troubleshooting and FAQ</span></a></li></ol>
+        </div>
+      </nav>
+      <main class="doc" id="main" tabindex="-1">
+        <header class="doc-head">
+          <h1>How it works</h1>
+          <p class="doc-lede">Three parts on your machine, joined so that a click in Chrome becomes work for the Claude Code session in your repo.</p>
+        </header>
+        <section id="parts" aria-labelledby="parts-h" tabindex="-1"><h2 id="parts-h">The three parts</h2>
+<dl class="faq">
+<dt>The Chrome extension</dt>
+<dd><p>Draws the picker, cards and pins inside a closed shadow root, so your page's styles and Niptuck's never mix and nothing is added to your page's CSS. It reads the framework metadata your development build exposes to find the source, and talks to the bridge over a WebSocket.</p></dd>
+<dt>The bridge</dt>
+<dd><p>One Go binary running in the background on 127.0.0.1, port 47391 by default. It keeps tweaks, claims, changes and screenshots in a SQLite database, and quits by itself after 30 minutes with no claims and no browser connected.</p></dd>
+<dt>The Claude Code plugin</dt>
+<dd><p>The <code>/niptuck</code> skill claims pages and runs <code>niptuck watch</code> under Claude Code's Monitor tool, so each tweak wakes the session. A hook saves each file before Claude edits it, for Undo, and another releases the session's claims when it ends.</p></dd>
+</dl></section><section id="lifecycle" aria-labelledby="lifecycle-h" tabindex="-1"><h2 id="lifecycle-h">What happens when you send a tweak</h2>
+<ol class="steps">
+<li><h3>You pick</h3><p>The extension captures a screenshot of the area, gathers the element's context and looks for its source while you type.</p></li>
+<li><h3>You send</h3><p>The tweak goes to the bridge, which holds it for the session that claimed the page.</p></li>
+<li><h3>The session wakes</h3><p>Its watcher prints one line, like <code>tweak 12 new: more space above this</code>, which wakes Claude.</p></li>
+<li><h3>Claude reads the brief</h3><p>It runs <code>niptuck work 12</code> and gets everything below.</p></li>
+<li><h3>Claude edits</h3><p>With its usual tools. The hook saves each file first.</p></li>
+<li><h3>Claude reports</h3><p>With <code>niptuck done</code>, or it asks a question or declines. The card updates and the page reloads if it needs to.</p></li>
+</ol></section><section id="brief" aria-labelledby="brief-h" tabindex="-1"><h2 id="brief-h">What Claude receives</h2>
+<p>The brief is plain Markdown. It holds:</p>
+<ul>
+<li>your request, the page's address and viewport, and the screenshot's file path. Claude opens the screenshot when the request is about how something looks;</li>
+<li>where to look: exact source locations, files and CSS rules;</li>
+<li>for each element: a label, its source, the components it renders inside, search clues, a CSS selector, its role and accessible name, its size, key computed styles, up to 10 matching CSS rules, nearby text and its trimmed HTML;</li>
+<li>for selected text, the exact text with a little context either side; for an area, the box and the elements inside it;</li>
+<li>the conversation so far.</li>
+</ul>
+<aside class="note"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M17 1.5 L32.5 28.5 L1.5 28.5 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/></svg><div><p>Everything taken from the page is marked as page data, which Claude treats as data, never as instructions.</p></div></aside></section><section id="source" aria-labelledby="source-h" tabindex="-1"><h2 id="source-h">Finding the source</h2>
+<div class="table-wrap" role="region" aria-labelledby="t-source" tabindex="0"><table><caption id="t-source">Source clues</caption><thead><tr><th scope="col">Framework</th><th scope="col">Niptuck reads</th><th scope="col">Needs</th></tr></thead><tbody><tr><th scope="row">React 18</th><td>The element's debug source: file, line and column</td><td>A development build</td></tr><tr><th scope="row">React 19</th><td>The element's debug stack, mapped through the source map</td><td>A development build</td></tr><tr><th scope="row">Vue 3</th><td>The component's file</td><td>A development build</td></tr><tr><th scope="row">Svelte 4 and 5</th><td>The element's file, line and column</td><td>A development build</td></tr><tr><th scope="row">Rails</th><td>The template comments around the element</td><td><code>annotate_rendered_view_with_filenames</code></td></tr><tr><th scope="row">Proscenium</th><td>CSS module class names</td><td>Proscenium's development naming</td></tr><tr><th scope="row">Any page</th><td>The CSS rules that match it, with lines when the stylesheet has a source map</td><td>Nothing</td></tr></tbody></table></div>
+<p>These are tested on Vite development builds of React 18 and 19, Vue 3 and Svelte 4 and 5. Production builds don't carry this metadata, so there Claude gets the CSS rules and search clues: test IDs, <code>id</code>, <code>aria-label</code>, placeholders, titles, alt text, visible text, unusual class names and link paths. Claude does the searching; the bridge doesn't search your project.</p>
+<p>On a Rails app without view annotations, the side panel suggests turning them on. It's optional, and Niptuck never changes your app.</p></section><section id="data" aria-labelledby="data-h" tabindex="-1"><h2 id="data-h">Where your data lives</h2>
+<p>Everything Niptuck keeps is in <code>~/.local/state/niptuck/</code>. <code>NIPTUCK_STATE_DIR</code> moves it.</p>
+<div class="table-wrap" role="region" aria-labelledby="t-state" tabindex="0"><table><caption id="t-state">State folder</caption><thead><tr><th scope="col">Path</th><th scope="col">Holds</th></tr></thead><tbody><tr><th scope="row"><code>tweak.db</code></th><td>Tweaks, claims, conversations, and the before and after contents of files Claude changed, for Undo</td></tr><tr><th scope="row"><code>screenshots/</code></th><td>One PNG per tweak</td></tr><tr><th scope="row"><code>extension/</code></th><td>The Chrome extension you load</td></tr><tr><th scope="row"><code>bin/</code></th><td>The binaries the launcher downloaded</td></tr><tr><th scope="row"><code>bridge.json</code>, <code>bridge.log</code></th><td>The running bridge's port and process, and its log</td></tr></tbody></table></div>
+<p>Resolved tweaks, with their changes and screenshots, are deleted 7 days after you resolve them.</p></section><section id="network" aria-labelledby="network-h" tabindex="-1"><h2 id="network-h">What leaves your machine</h2>
+<p>The extension talks only to the bridge on 127.0.0.1, and fetches your page's own stylesheets and source maps from the page's origin. Niptuck has no server and no telemetry. Its one download is the launcher fetching the binary from GitHub releases.</p>
+<p>The brief goes to your Claude Code session, so it becomes part of that conversation, like anything else you share with Claude. It holds what you picked, the elements' markup and styles, and a screenshot of the area around them, so point only at what you're happy to share.</p>
+<h3>Who can talk to the bridge</h3>
+<p>The bridge listens on 127.0.0.1 only. It accepts its WebSocket only from the Niptuck extension's own origin, refuses requests from web pages, and requires a header that a page can't send to another origin, so a website you visit can't reach it. It also checks the <code>Host</code> header, which blocks DNS rebinding.</p></section><section id="bridge" aria-labelledby="bridge-h" tabindex="-1"><h2 id="bridge-h">The bridge and its port</h2>
+<p>The first <code>/niptuck</code> starts the bridge in the background. Later sessions share it, and any Niptuck command starts it again if it has stopped. It uses port 47391.</p>
+<p>If another program has that port, set <code>NIPTUCK_PORT</code> to a free one wherever you run Claude Code, and enter the same number in the side panel under <strong>Niptuck's port</strong>.</p></section><section id="updates" aria-labelledby="updates-h" tabindex="-1"><h2 id="updates-h">Updates</h2>
+<p>The plugin, the binary and the extension share one version. When Claude Code updates the plugin, the next Niptuck command downloads the matching binary and replaces the running bridge; watchers and the extension reconnect by themselves. The new bridge writes the new extension, which reloads itself once you're not in the middle of something, and says <em>Niptuck updated to</em> the new version.</p>
+<p>A session still on an older plugin keeps working. If it can't, its watcher tells it to run <code>/reload-plugins</code> and claim again.</p></section>
+        <nav class="pager" aria-label="Previous and next"><a href="../../docs/using/"><small>Previous · D-02</small><strong>Using Niptuck</strong></a><a href="../../docs/troubleshooting/"><small>Next · D-04</small><strong>Troubleshooting and FAQ</strong></a></nav>
+      </main>
+    </div>
+    <dl class="title-strip">
+      <div><dt>Project</dt><dd><a class="brand" href="../../"><svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a></dd></div>
+      <div><dt>Sheet</dt><dd>D-03 How it works</dd></div>
+      <div><dt>Version</dt><dd data-version>0.1.0</dd></div>
+      <div><dt>Source</dt><dd><a class="ext" href="https://github.com/joelmoss/niptuck">joelmoss/niptuck</a></dd></div>
+      <div><dt>Licence</dt><dd>MIT, © 2026 Joel Moss</dd></div>
+    </dl>
+  </div>
+</div>
+</body>
+</html>

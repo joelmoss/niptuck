@@ -17,7 +17,7 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 ```
 
 > **Status**: v1 is built and in final manual testing. It is for the author and their team for now, and has
-> no release yet, so the plugin install below works once `v0.1.0` is published. Until then, run it
+> no release yet, so the plugin install below works once `v1.0.0` is published. Until then, run it
 > from a checkout (see [Trying your changes in your own apps](#trying-your-changes-in-your-own-apps)).
 
 ## Install

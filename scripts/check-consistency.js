@@ -1,6 +1,6 @@
-// The `consistency` CI job: one X.Y.Z version across the plugin, the extension
-// and the launcher (docs/design.md, "Versions"), and matching licence copies.
-import { readFileSync } from "node:fs";
+// The `consistency` CI job: one X.Y.Z version across the plugin, the extension,
+// the launcher and the website (docs/design.md, "Versions"), and matching licence copies.
+import { readdirSync, readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const problems = [];
@@ -19,6 +19,15 @@ if (new Set(Object.values(versions)).size > 1) {
   problems.push(
     "versions differ:\n" + Object.entries(versions).map(([f, v]) => `  ${f}: ${v}`).join("\n"),
   );
+}
+
+// The website shows the version in data-version elements, which the release stamps.
+const plugin = versions["plugins/niptuck/.claude-plugin/plugin.json"];
+const site = readdirSync(new URL("../site", import.meta.url), { recursive: true }).filter((name) => name.endsWith(".html"));
+const shown = site.flatMap((name) => [...read(`site/${name}`).matchAll(/data-version>([^<]*)</g)].map((m) => [name, m[1]]));
+if (shown.length === 0) problems.push("site: no page shows the version (a data-version element)");
+for (const [name, v] of shown) {
+  if (v !== plugin) problems.push(`site/${name}: shows version ${JSON.stringify(v)}, want ${plugin}`);
 }
 
 const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));

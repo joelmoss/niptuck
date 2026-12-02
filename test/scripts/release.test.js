@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,8 @@ function copyOfRepo() {
   for (const file of [...stamped, ".claude-plugin/marketplace.json", "LICENSE", "plugins/niptuck/LICENSE", "scripts/check-consistency.js", "docs/design.md", "plugins/niptuck/skills/niptuck/SKILL.md"]) {
     cpSync(join(repo, file), join(root, file));
   }
+  // The website's pages, which show the version too.
+  cpSync(join(repo, "site"), join(root, "site"), { recursive: true, filter: (src) => !src.includes("/fonts") });
   return root;
 }
 
@@ -79,7 +81,10 @@ test("checksums refuses a folder with no binaries", () => {
 
 test("stamp writes the version everywhere it lives", () => {
   const root = copyOfRepo();
-  const before = Object.fromEntries(stamped.map((f) => [f, readFileSync(join(root, f), "utf8")]));
+  const pages = readdirSync(join(root, "site"), { recursive: true })
+    .filter((name) => name.endsWith(".html"))
+    .map((name) => join("site", name));
+  const before = Object.fromEntries([...stamped, ...pages].map((f) => [f, readFileSync(join(root, f), "utf8")]));
 
   const res = release(root, "stamp", "4.5.6");
   assert.equal(res.status, 0, res.stderr);
@@ -88,8 +93,12 @@ test("stamp writes the version everywhere it lives", () => {
   assert.equal(JSON.parse(readFileSync(join(root, stamped[1]), "utf8")).version, "4.5.6");
   assert.match(readFileSync(join(root, stamped[2]), "utf8"), /^VERSION=4\.5\.6$/m);
   assert.match(readFileSync(join(root, stamped[3]), "utf8"), /^set "VERSION=4\.5\.6"\r?$/m);
+  // Every version the website shows, the landing page's two included.
+  const shown = pages.flatMap((f) => [...readFileSync(join(root, f), "utf8").matchAll(/data-version>([^<]*)</g)].map((m) => m[1]));
+  assert.ok(shown.length >= 2, "the site shows the version");
+  assert.deepEqual([...new Set(shown)], ["4.5.6"]);
   // Only the version changes: formatting, the manifest's manifest_version and the rest stay.
-  for (const f of stamped) {
+  for (const f of [...stamped, ...pages]) {
     const after = readFileSync(join(root, f), "utf8");
     assert.equal(after.replaceAll("4.5.6", current), before[f], `${f} changed beyond its version`);
   }
@@ -113,4 +122,25 @@ test("stamp refuses an invalid version", () => {
   const res = release(copyOfRepo(), "stamp", "1.2");
   assert.equal(res.status, 1);
   assert.match(res.stderr, /version/);
+});
+
+test("stamp refuses a site that shows no version", () => {
+  const root = copyOfRepo();
+  for (const name of readdirSync(join(root, "site"), { recursive: true }).filter((n) => n.endsWith(".html"))) {
+    const file = join(root, "site", name);
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll("data-version>", "data-v>"));
+  }
+  const res = release(root, "stamp", "4.5.6");
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /site: found no data-version/);
+  assert.equal(JSON.parse(readFileSync(join(root, stamped[0]), "utf8")).version, current);
+});
+
+test("the consistency job refuses a site page showing another version", () => {
+  const root = copyOfRepo();
+  const page = join(root, "site/index.html");
+  writeFileSync(page, readFileSync(page, "utf8").replace(/data-version>[^<]*</, "data-version>9.9.9<"));
+  const res = spawnSync(process.execPath, [join(root, "scripts/check-consistency.js")], { encoding: "utf8" });
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /site\/index\.html: shows version "9\.9\.9"/);
 });

@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- Plain HTML, no build step: this is the source. The header, drawing index, pager and title strip repeat on every docs page; test/site/docs.test.js checks they agree. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Troubleshooting and FAQ · Niptuck docs</title>
+  <meta name="description" content="What Niptuck&#x27;s messages mean and what to do about them, plus answers to common questions.">
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/docs.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sheet">
+  <div class="zones zones-top" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="zones zones-left" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-right" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+  <div class="zones zones-bottom" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame">
+    <header class="site-header">
+      <a class="brand" href="../../" aria-label="Niptuck home"><svg width="30" height="30" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../#how">How it works</a></li>
+          <li><a href="../../docs/" aria-current="page">Docs</a></li>
+          <li><a class="ext" href="https://github.com/joelmoss/niptuck">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+    <div class="docs">
+      <nav class="index" aria-label="Docs">
+        <div class="index-inner">
+          <p class="index-title">Drawing index</p>
+          <button class="index-toggle" type="button" aria-expanded="false" aria-controls="index-list">
+            <span>Contents: D-04 Troubleshooting and FAQ</span>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ol class="index-list" id="index-list"><li><a href="../../docs/"><span class="sheet-no">D-01</span><span>Getting started</span></a></li><li><a href="../../docs/using/"><span class="sheet-no">D-02</span><span>Using Niptuck</span></a></li><li><a href="../../docs/how-it-works/"><span class="sheet-no">D-03</span><span>How it works</span></a></li><li><a href="../../docs/troubleshooting/" aria-current="page"><span class="sheet-no">D-04</span><span>Troubleshooting and FAQ</span></a><ol class="page-sections"><li><a href="#nothing-happens"><kbd>⌥</kbd>-click does nothing</a></li><li><a href="#messages">Messages</a></li><li><a href="#uninstall">Uninstalling</a></li><li><a href="#faq">Questions</a></li></ol></li></ol>
+        </div>
+      </nav>
+      <main class="doc" id="main" tabindex="-1">
+        <header class="doc-head">
+          <h1>Troubleshooting and FAQ</h1>
+          <p class="doc-lede">What Niptuck's messages mean and what to do about them, plus answers to common questions.</p>
+        </header>
+        <section id="nothing-happens" aria-labelledby="nothing-happens-h" tabindex="-1"><h2 id="nothing-happens-h"><kbd>⌥</kbd>-click does nothing</h2>
+<ul>
+<li><strong>No site access.</strong> The toolbar button shows a grey <strong>!</strong> in every tab. Open the side panel and click <strong>Allow access</strong>.</li>
+<li><strong>The page isn't claimed.</strong> The side panel says <em>No session claims this page</em>. On a local dev address, or a site a session claimed before, the toolbar button shows a grey <strong>!</strong> too. Run <code>/niptuck &lt;url&gt;</code>; the side panel has the command ready to copy.</li>
+<li><strong>Niptuck isn't running.</strong> The toolbar button shows a grey <strong>!</strong> in every tab, the side panel says <em>Not connected to Niptuck</em>, and <kbd>⌥</kbd>-click opens the side panel instead. Any <code>/niptuck</code> command starts it.</li>
+<li><strong>It's inside an iframe.</strong> Picking works in the top frame only.</li>
+<li><strong>Windows or Linux.</strong> Use Alt.</li>
+</ul></section><section id="messages" aria-labelledby="messages-h" tabindex="-1"><h2 id="messages-h">Messages</h2>
+<div class="table-wrap" role="region" aria-labelledby="t-messages" tabindex="0"><table><caption id="t-messages">Messages</caption><thead><tr><th scope="col">Message</th><th scope="col">What to do</th></tr></thead><tbody><tr><th scope="row"><code>extension not connected: to install it, open chrome://extensions, …</code></th><td>The extension has never connected. Load it: see <a href="../#extension">Getting started</a>.</td></tr><tr><th scope="row"><code>Chrome extension not connected (last seen 5 min ago): is Chrome open with Niptuck enabled?</code></th><td>Open Chrome and check Niptuck is enabled in <code>chrome://extensions</code>, with Developer mode on.</td></tr><tr><th scope="row"><code>site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won&#x27;t work</code></th><td>Click <strong>Allow access</strong> in the side panel.</td></tr><tr><th scope="row"><code>Chrome has Niptuck X.Y.Z loaded from another folder: …</code></th><td>Remove that copy in <code>chrome://extensions</code> and load <code>~/.local/state/niptuck/extension</code>, the copy that keeps itself up to date.</td></tr><tr><th scope="row"><em>Not connected to Niptuck</em></th><td>The bridge isn't running; it stops after 30 minutes with no claims and no browser. Run <code>/niptuck &lt;url&gt;</code>. Pins and cards stay, read-only, and drafts are kept.</td></tr><tr><th scope="row"><em>No session claims this page</em></th><td>Run <code>/niptuck &lt;origin&gt;</code> in the session that should get its tweaks.</td></tr><tr><th scope="row"><em>The session stopped responding</em></th><td>The claiming session has been silent for 10 minutes. Go back to it and it gets the page back, or claim the page from another session with the command the side panel shows.</td></tr><tr><th scope="row"><em>Waiting for the session in ~/dev/app, which isn't listening right now</em></th><td>That session's watcher has stopped. Switch to it: the skill restarts the watcher, or run <code>/niptuck &lt;url&gt;</code> there.</td></tr><tr><th scope="row"><em>Claude hasn't picked this up. The session may be busy.</em></th><td>Check the session, then click <strong>Send again</strong>.</td></tr><tr><th scope="row"><code>no watcher running: start a Monitor with niptuck watch</code></th><td>The session's watcher has been gone for a minute. The skill restarts it; if it doesn't, run <code>/niptuck &lt;url&gt;</code> again.</td></tr><tr><th scope="row"><code>claim lost: … is now claimed by the session in …</code></th><td>Another session claimed these pages after yours went quiet. Leave their tweaks to it, or claim other pages.</td></tr><tr><th scope="row"><code>bridge updated: run /reload-plugins, then /niptuck &lt;pattern&gt; again</code></th><td>This session's plugin is older than the bridge. Do as it says.</td></tr><tr><th scope="row"><code>port 47391 is in use by another program: set NIPTUCK_PORT</code></th><td>See <a href="../how-it-works/#bridge">The bridge and its port</a>.</td></tr><tr><th scope="row"><code>couldn&#x27;t download niptuck X.Y.Z (…): check your connection and run the command again</code></th><td>The first-run download failed. Check your connection and that <code>curl</code> is installed. Niptuck has builds for macOS, Linux x64 and arm64, and Windows x64 only.</td></tr><tr><th scope="row"><code>couldn&#x27;t start the bridge: … (log: ~/.local/state/niptuck/bridge.log)</code></th><td>Read the log it names.</td></tr><tr><th scope="row"><em>Undo needs Claude: 2 of 3 files changed since</em></th><td>You've edited those files since, and Niptuck couldn't reverse the change around your edits cleanly, so Claude reverses it by hand.</td></tr><tr><th scope="row"><em>Not reloaded: a form on the page has unsaved input.</em></th><td>Niptuck is holding the reload. It happens once you're done, or click <strong>Reload</strong>.</td></tr></tbody></table></div></section><section id="uninstall" aria-labelledby="uninstall-h" tabindex="-1"><h2 id="uninstall-h">Uninstalling</h2>
+<ol class="steps">
+<li><h3>Remove the plugin</h3><p>In Claude Code: <code>/plugin uninstall niptuck@niptuck</code>, then <code>/plugin marketplace remove niptuck</code>.</p></li>
+<li><h3>Remove the extension</h3><p>In <code>chrome://extensions</code>.</p></li>
+<li><h3>Delete the state folder</h3><p>Delete <code>~/.local/state/niptuck/</code>. A running bridge quits by itself 30 minutes after its last claim and browser have gone.</p></li>
+<li><h3>Tidy your allow list</h3><p>If you allowed <code>"Bash(niptuck *)"</code>, remove it from <code>permissions.allow</code> in your Claude Code settings.</p></li>
+</ol></section><section id="faq" aria-labelledby="faq-h" tabindex="-1"><h2 id="faq-h">Questions</h2>
+<dl class="faq">
+<dt>Does Niptuck change my app?</dt>
+<dd><p>No. Nothing goes into your app to make it work. The extension draws in its own closed shadow root and adds nothing to your page's CSS. Claude changes your source files, as it would if you'd asked in the terminal.</p></dd>
+<dt>Does it commit for me?</dt>
+<dd><p>No. Changes stay in your working tree.</p></dd>
+<dt>Which browsers does it work in?</dt>
+<dd><p>Chrome 116 or later. Other browsers aren't supported.</p></dd>
+<dt>Which platforms?</dt>
+<dd><p>macOS and Linux. Windows x64 builds exist but haven't been tested.</p></dd>
+<dt>Can I use it on a production site?</dt>
+<dd><p>It's made for a dev server. Claims work for any http or https address, but Claude needs the source in its repo, and production builds don't carry the metadata Niptuck uses to find it, so Claude gets only CSS rules and search clues.</p></dd>
+<dt>Can I use it with several apps or sessions?</dt>
+<dd><p>Yes. Each session claims its own pages; claims can't overlap.</p></dd>
+<dt>What if Claude is busy when I send a tweak?</dt>
+<dd><p>It finishes its current step, handles the tweak, then carries on. If the work can't be paused, it queues the tweak and the card says <span class="status" data-tone="sent">Queued</span>.</p></dd>
+<dt>Why does Chrome ask for access to all websites?</dt>
+<dd><p>Screenshots need it: Chrome only lets an extension capture a tab whenever it likes with access to every site. Niptuck still runs only on pages a session has claimed.</p></dd>
+<dt>Does it work with agents other than Claude Code?</dt>
+<dd><p>Not yet.</p></dd>
+<dt>How do I update?</dt>
+<dd><p>Claude Code updates the plugin; the binary, bridge and extension follow by themselves.</p></dd>
+</dl></section>
+        <nav class="pager" aria-label="Previous and next"><a href="../../docs/how-it-works/"><small>Previous · D-03</small><strong>How it works</strong></a></nav>
+      </main>
+    </div>
+    <dl class="title-strip">
+      <div><dt>Project</dt><dd><a class="brand" href="../../"><svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3.5" class="brand-tile" fill="#1f2328"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>niptuck</a></dd></div>
+      <div><dt>Sheet</dt><dd>D-04 Troubleshooting and FAQ</dd></div>
+      <div><dt>Version</dt><dd data-version>0.1.0</dd></div>
+      <div><dt>Source</dt><dd><a class="ext" href="https://github.com/joelmoss/niptuck">joelmoss/niptuck</a></dd></div>
+      <div><dt>Licence</dt><dd>MIT, © 2026 Joel Moss</dd></div>
+    </dl>
+  </div>
+</div>
+</body>
+</html>

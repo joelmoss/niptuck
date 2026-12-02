@@ -30,8 +30,8 @@ can undo it. It works with any web application, without changes to that applicat
 | npm, if ever needed | `niptuck` |
 
 Audience: v1 is for the author and their team. A public release follows if it proves itself on the
-Harley Therapy apps (Bert and Ernie). v1 has no docs site, onboarding or support. Nothing in v1 may
-block a public release.
+Harley Therapy apps (Bert and Ernie). v1 has no onboarding or support; its first release, 1.0.0, is
+public, with a website (see [Website](#website)). Nothing in v1 may block a public release.
 
 ## Pieces
 
@@ -1606,7 +1606,8 @@ One version number, `X.Y.Z`, for the plugin, the binary and the extension. It is
 in `plugin.json`, so a push without a version change ships nothing, and Claude Code updates a plugin
 only when it changes. The same number is in the extension's `manifest.json` `version` (Chrome takes
 only dot-separated integers, so there are no prerelease suffixes), the launcher's `VERSION=` line, and
-the binary, set with `-ldflags -X`. The protocol version is a separate integer, raised only when the
+the binary, set with `-ldflags -X`, and on the website, in every `data-version` element under
+`site/`. The protocol version is a separate integer, raised only when the
 bridge contract changes (see [Bridge contract](#bridge-contract)).
 
 ### The launcher
@@ -1714,21 +1715,39 @@ never edited by hand. It:
 
 1. checks it runs on `main`, the version is `X.Y.Z` above the current one, and the tag doesn't exist;
 2. runs every CI job (the CI workflow, called) and stops on any failure;
-3. stamps the version (`plugin.json`, `manifest.json`, the `VERSION=` line in both launchers), before
-   building, since the binary embeds the manifest;
+3. stamps the version (`plugin.json`, `manifest.json`, the `VERSION=` line in both launchers, the
+   website's `data-version` elements), before building, since the binary embeds the manifest;
 4. builds the five binaries with the version, checks the built binary reports it, and writes
    `checksums.txt` (attached to the release and committed as `bin/checksums.txt`) and the Go licence
    notices (attached, and committed as `THIRD_PARTY_NOTICES_GO.md`; see
    [Third-party notices](#third-party-notices));
 5. commits the stamp and tags that commit `vX.Y.Z`, after checking `main` hasn't moved since CI;
 6. pushes the tag, creates the GitHub Release on it with the binaries and `checksums.txt`, and only
-   then pushes the stamp commit to `main`.
+   then pushes the stamp commit to `main`;
+7. publishes the website (the Pages workflow, called).
 
 That order means `main`, which the marketplace reads, never points at a release that doesn't exist
 yet. The tag goes up before the Release so the Release is created on the stamp commit. The stamp
 commit gets no CI run of its own (pushes made with `GITHUB_TOKEN` don't trigger workflows), and
 `main`'s branch protection must let the workflow push. If a run fails after pushing the tag, delete
 the tag and any draft Release, then run it again.
+
+### Website
+
+`site/` is the public website, a landing page and four docs pages, published by GitHub Pages at
+`/niptuck/`. It is plain files with no build step: the HTML is the source, so the docs pages' shared
+parts (header, drawing index, pager, title strip) are edited on every page, and `test/site/` checks
+that each page's index lists every docs page and that the pager runs through them in order, with every
+internal link and `#fragment` resolving. Its design system is `DESIGN.md`.
+
+The landing page's demo draws the extension's real card: `site/assets/card.css` is a copy of the
+overlay's stylesheet (`extension/content/overlay.js`), refreshed by `npm run sync:card`, and
+`test/site/card.test.js` fails when it falls behind.
+
+The `pages` workflow publishes `site/` on a push to `main` that touches it, after the site tests, but
+only once a release exists, since the install steps need its binaries; the release workflow calls it
+after pushing, so each release publishes its own stamped version. Pages must be enabled in the repo's
+settings (Source: GitHub Actions) before the first release.
 
 ## Before building
 
@@ -1771,7 +1790,7 @@ Status after the build. Each item is done (with where), or left for the manual c
 - intent and severity labels, output detail levels, freehand drawing, design mode
 - the channel launcher
 - the bridge as a launchd service
-- the Chrome Web Store, and a docs site
+- the Chrome Web Store
 - Chrome's debugging interface (shows a permanent "is debugging this browser" bar); possibly later
   as a per-site opt-in
 - a project search in the bridge, unless the open measurement calls for it

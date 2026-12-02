@@ -104,7 +104,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add plugins/niptuck/.claude-plugin/plugin.json extension/manifest.json \
             plugins/niptuck/bin/niptuck plugins/niptuck/bin/niptuck.cmd plugins/niptuck/bin/checksums.txt \
-            plugins/niptuck/THIRD_PARTY_NOTICES_GO.md
+            plugins/niptuck/THIRD_PARTY_NOTICES_GO.md site
           git commit -m "Release v$VERSION"
           git tag -a "v$VERSION" -m "Niptuck v$VERSION"
 
@@ -129,3 +129,13 @@ jobs:
 
       - name: Push the version stamp to main
         run: git push origin "HEAD:refs/heads/main"
+
+  # The website shows the new version, and goes live with the first release.
+  # Called, since a push made with GITHUB_TOKEN starts no workflow.
+  pages:
+    needs: release
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

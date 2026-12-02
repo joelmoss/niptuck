@@ -12,3 +12,8 @@ node_modules/
 /fixtures/sveltekit/.svelte-kit/
 # Claude Code agent worktrees
 /.claude/worktrees/
+# Impeccable's working files: review screenshots, mock-ups, its hook cache and question seeds
+/.impeccable/review/
+/.impeccable/mocks/
+/.impeccable/questions/
+/.impeccable/hook.cache.json

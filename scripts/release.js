@@ -21,6 +21,14 @@ const stamps = {
   "plugins/niptuck/bin/niptuck.cmd": new RegExp(`^(set "VERSION=)(${versionPattern})(")(?=\\r?$)`, "gm"),
 };
 
+// The website shows the version too: every data-version element in its pages,
+// some pages more than once. The release refuses if the site shows none.
+const siteVersion = new RegExp(`(data-version>)(${versionPattern})(<)`, "g");
+const sitePages = () =>
+  readdirSync("site", { recursive: true })
+    .filter((name) => name.endsWith(".html"))
+    .map((name) => join("site", name));
+
 class ReleaseError extends Error {}
 
 function parseVersion(v) {
@@ -64,7 +72,12 @@ function stamp(version) {
     }
     return [file, text.replace(pattern, (_, before, _old, after) => `${before}${version}${after}`)];
   });
-  for (const [file, text] of changed) writeFileSync(file, text);
+  const pages = sitePages()
+    .map((file) => [file, readFileSync(file, "utf8")])
+    .filter(([, text]) => text.match(siteVersion))
+    .map(([file, text]) => [file, text.replace(siteVersion, (_, before, _old, after) => `${before}${version}${after}`)]);
+  if (pages.length === 0) throw new ReleaseError("site: found no data-version element to stamp");
+  for (const [file, text] of [...changed, ...pages]) writeFileSync(file, text);
 }
 
 const [command, ...args] = process.argv.slice(2);

@@ -7,9 +7,10 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test \"test/extension/**/*.test.js\" \"test/scripts/**/*.test.js\" \"test/e2e/harness/**/*.test.js\"",
+    "test": "node --test \"test/extension/**/*.test.js\" \"test/scripts/**/*.test.js\" \"test/e2e/harness/**/*.test.js\" \"test/site/**/*.test.js\"",
     "e2e": "go build -o node_modules/.cache/niptuck-e2e/niptuck ./cmd/niptuck && node --test \"test/e2e/*.test.js\"",
-    "check:consistency": "node scripts/check-consistency.js"
+    "check:consistency": "node scripts/check-consistency.js",
+    "sync:card": "node scripts/sync-site-card.js"
   },
   "devDependencies": {
     "ajv": "8.20.0",
