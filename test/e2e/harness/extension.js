@@ -18,6 +18,8 @@ globalThis.e2eHeldCaptures = () => [...tabs].reduce((n, port) => n + port.shots.
 // How many retries the worker has scheduled since the bridge last answered:
 // the socket closing schedules the first, each refused try one more.
 globalThis.e2eRetries = () => bridge.attempt;
+// Which toolbar icon the worker last set: "light" or "dark".
+globalThis.e2eToolbarScheme = () => toolbarScheme;
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "e2e:handler") return;
   const fail = (err) => reply({ ok: false, error: String(err?.message ?? err) });

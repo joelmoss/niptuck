@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<!-- Niptuck icon, dark: the toolbar icon in a dark browser theme (32 px; the worker swaps it in).
+     The tile lifts a step and takes a 1 px edge, as the site's logo does; the pointer is the master's.
+     Rebuild the PNGs: see docs/icons.md. -->
+<rect x="0.25" y="0.25" width="15.5" height="15.5" rx="3.25" fill="#2c323b" stroke="#5b6470" stroke-width="0.5"/><path d="M5 1.5 L11 6.8 L11 10 L10.3 10 L12.2 13.7 L10.3 14.5 L8.4 10.9 L5 14 Z" fill="#ffffff" stroke="#ffffff" stroke-width="0.5" stroke-linejoin="round"/><path d="M11 6.8 L11 10 L7.4 10 Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="0.5" stroke-linejoin="round"/></svg>

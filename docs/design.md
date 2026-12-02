@@ -1220,6 +1220,12 @@ written is open.
   extension). Chrome keeps a tab's badge across navigation, so the worker
   recomputes it on `tabs.onUpdated` and on every event that changes a tweak's status.
 - Works best pinned to the toolbar. The shortcuts work either way.
+- Icon: the light drawing is the manifest's default; in a dark browser theme the worker swaps in the
+  dark one (a lifted tile with an edge) with `action.setIcon`. A service worker has no `matchMedia`,
+  so an offscreen document (`offscreen/scheme.html`, reason `MATCH_MEDIA`, the `offscreen`
+  permission) reports the scheme. It never renders, so a media query's change event can't be relied
+  on there: it reads `matches` once a second and messages the worker only on a change. The worker
+  creates it at every wake unless one is open.
 
 ### Side panel
 

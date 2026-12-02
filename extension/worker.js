@@ -7,6 +7,7 @@ import { retryDelay } from "./lib/backoff.js";
 import { apply, coverOf, heldBy, registered } from "./lib/claims.js";
 import { GREY, badge, claimedBefore, tabBadge } from "./lib/badge.js";
 import { toolbar } from "./lib/toolbar.js";
+import { TOOLBAR_ICONS } from "./lib/icons.js";
 import { nextStatus } from "./lib/status.js";
 import { DEFAULT_PORT, PROTOCOL, validPort } from "./lib/bridge.js";
 import { createSelfUpdate, reloadedFor } from "./self-update.js";
@@ -107,6 +108,30 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.type === "side-panel" && sender.tab) openSidePanel(sender.tab).catch(warnPanel);
 });
+
+// ---- The toolbar icon follows the colour scheme ----
+
+// The offscreen document (offscreen/scheme.js) watches prefers-color-scheme,
+// which a service worker can't, and reports it now and on every change. It
+// stays open, so it's created once; the check runs at every wake, since
+// Chrome closes it when the extension reloads.
+let toolbarScheme = "light";
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "color-scheme" || sender.tab) return;
+  toolbarScheme = msg.dark ? "dark" : "light";
+  chrome.action.setIcon({ path: TOOLBAR_ICONS[toolbarScheme] }).catch(() => {});
+});
+async function watchScheme() {
+  const open = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  if (open.length > 0) return;
+  await chrome.offscreen.createDocument({
+    url: "offscreen/scheme.html",
+    reasons: ["MATCH_MEDIA"],
+    justification: "Show the dark toolbar icon while the browser is in dark mode.",
+  });
+}
+// Two wakes can race to create it; the loser's error is that it exists.
+watchScheme().catch(() => {});
 
 // ---- The toolbar button, its menu and the shortcuts ----
 

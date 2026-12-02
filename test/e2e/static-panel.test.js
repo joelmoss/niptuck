@@ -190,6 +190,22 @@ describe("static, the badge", { skip: skipReason(fixture) ?? false }, () => {
     );
   const badgeIs = (text, colour) => until(tabBadge, { is: ([t, c]) => t === text && (!colour || c === colour), what: `the badge "${text}" ${colour ?? ""}` });
 
+  test("the toolbar icon follows the browser's colour scheme", async () => {
+    const scheme = () => inWorker(env.browser, "e2eToolbarScheme()");
+    const target = await env.browser.waitForTarget((t) => t.url().endsWith("/offscreen/scheme.html"));
+    // Emulation lasts while this session is attached.
+    const cdp = await target.createCDPSession();
+    try {
+      // Headless Chrome starts in the machine's scheme, so each step sets one.
+      for (const value of ["light", "dark", "light"]) {
+        await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
+        await until(scheme, { is: (s) => s === value, what: `the ${value} icon` });
+      }
+    } finally {
+      await cdp.detach().catch(() => {});
+    }
+  });
+
   test("it counts the page's open tweaks, coloured by the most urgent, and clears once it ends", async () => {
     await open(env);
     await badgeIs("");
