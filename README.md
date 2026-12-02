@@ -1,4 +1,9 @@
-# Niptuck
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/niptuck-logo-dark.svg" />
+    <img src="docs/logo/niptuck-logo.svg" alt="Niptuck" width="296" height="80" />
+  </picture>
+</h1>
 
 Point at any element of your running web app in Chrome, describe a **tweak**, and the Claude Code
 session that claimed the page makes the change. You follow it in a card pinned to the element, and
