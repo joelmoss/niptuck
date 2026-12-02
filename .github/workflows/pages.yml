@@ -45,10 +45,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # main, so a call from the release publishes its stamped version.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       # Its links and its copy of the extension's card stylesheet, before it goes out.

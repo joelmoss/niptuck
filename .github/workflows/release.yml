@@ -30,8 +30,8 @@ jobs:
         run: |
           echo "::error::Run the release workflow on main, not $GITHUB_REF"
           exit 1
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Version is X.Y.Z and above the current one
@@ -58,13 +58,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       # The commit CI just tested.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
