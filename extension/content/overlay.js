@@ -463,6 +463,13 @@
     .send.icon:hover::after, .send.icon:focus-visible::after { opacity: 1; transform: none; transition-delay: 300ms; }
     .send.icon:focus-visible::after { transition-delay: 0s; }
     @media (prefers-reduced-motion: reduce) { .send.icon::after { transition: none; } }
+    /* On a touchscreen a fingertip needs 44 px: the small buttons keep their look and grow a hit area, spaced so two never meet. */
+    @media (pointer: coarse) {
+      .close { position: relative; }
+      .close::before, .send.icon::before { content: ""; position: absolute; inset: -10px; }
+      .send.icon::before { inset: -7px; }
+      .actions { gap: 14px; }
+    }
     .answer { display: grid; gap: 8px; animation: rise 140ms cubic-bezier(0.2, 0.8, 0.2, 1); }
     .answer textarea { min-height: 52px; }
 
