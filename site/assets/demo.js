@@ -8,6 +8,8 @@
   if (!main || !revsBody || !tryIt) return;
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // On a touchscreen there are no keys to hint at: you tap.
+  const touch = matchMedia("(pointer: coarse)");
   const PICKABLE =
     "a, h1, h2, h3, p, li, th, td, caption, figcaption, pre, kbd, .button, .wire-node, .keynote";
   const SVG = "http://www.w3.org/2000/svg";
@@ -41,6 +43,8 @@
     .catch((err) => {
       console.warn("Niptuck demo is off:", err);
       tryIt.disabled = true;
+      const note = document.getElementById("try-note");
+      if (note) note.textContent = "The demo didn't load. Reload the page to try it.";
     });
   // Keys typed in the card stay in it, as in the extension, except esc, which closes it.
   for (const type of ["keyup", "keypress", "input", "beforeinput"]) root.addEventListener(type, (e) => e.stopPropagation());
@@ -189,7 +193,8 @@
 
   function candidate(target) {
     if (!(target instanceof Element)) return null;
-    if (target.closest(".revisions, #try-it")) return null;
+    // The install commands are what the demo leads to: they stay as they are.
+    if (target.closest(".revisions, #try-it, .title-block")) return null;
     const el = target.closest(PICKABLE);
     return el && main.contains(el) ? el : null;
   }
@@ -225,7 +230,8 @@
     tryIt.setAttribute("aria-pressed", String(on));
     tryIt.textContent = on ? "Cancel" : "Try it on this page";
     if (on) {
-      hint.replaceChildren(h("span", "", "Click what you want to tweak"), h("kbd", "", "esc"));
+      if (touch.matches) hint.replaceChildren(h("span", "", "Tap what you want to tweak"));
+      else hint.replaceChildren(h("span", "", "Click what you want to tweak"), h("kbd", "", "esc"));
       requestAnimationFrame(() => requestAnimationFrame(() => picking && hint.classList.add("shown")));
     } else {
       hint.classList.remove("shown");
@@ -235,6 +241,8 @@
   }
 
   tryIt.setAttribute("aria-pressed", "false");
+  // "Cancel" is shorter than "Try it on this page": keep the button's width so the note beside it stays put.
+  document.fonts?.ready.then(() => (tryIt.style.minInlineSize = `${tryIt.offsetWidth}px`));
   tryIt.addEventListener("click", (event) => {
     if (picking) return setPicking(false);
     // From the keyboard there is no pointer to pick with: tweak the intro.
@@ -324,7 +332,6 @@
     { re: /\b(round|rounded|rounder)\b/, plan: "rounded corners", label: "rounded its corners", apply: (el) => (el.style.borderRadius = "999px") },
     { re: /\bcent(er|re)(d|s)?\b/, plan: "centred text", label: "centred it", apply: (el) => (el.style.textAlign = "center") },
   ];
-  const SUGGESTIONS = ["Make it orange", "Make it bigger", "Set it in italics", "Underline it"];
 
   function intentsFor(text) {
     const lower = text.toLowerCase();
@@ -394,31 +401,70 @@
     root.append(panel);
     openCard = { tweak, panel, key: null };
     render(tweak);
-    positionCard(tweak);
+    positionCard(tweak, { fit: true });
     (panel.querySelector("textarea") || panel).focus({ preventScroll: true });
   }
 
   // Beside what was picked when there's room, so it covers whole blocks, not
-  // parts of lines; otherwise below it, or above when below won't fit. Fixed,
-  // like the real card, and kept in the viewport.
-  function positionCard(tweak) {
-    if (!openCard || openCard.tweak !== tweak) return;
+  // parts of lines; otherwise below it, above it, or to its left. Fixed, like
+  // the real card, and kept in the viewport. Of those places it takes the one
+  // that hides least of what the demo is showing: the picked element above
+  // all, then the title block (the install commands the demo leads to), the
+  // revision log (where the tweak's status ticks) and the headline (revision 1),
+  // weighted in that order.
+  const keepClear = [
+    [".title-block", 3],
+    [".revs-wrap", 2],
+    ["[data-revision='1']", 1],
+  ]
+    .map(([selector, weight]) => ({ el: document.querySelector(selector), weight }))
+    .filter(({ el }) => el);
+  const overlap = (a, b) =>
+    Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+    Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  // Set while the page scrolls to make room below: the card is already where
+  // the scroll will leave it, so scroll events mustn't move it meanwhile.
+  let settling = false;
+
+  function positionCard(tweak, { fit = false } = {}) {
+    if (!openCard || openCard.tweak !== tweak || settling) return;
     const { panel } = openCard;
     const r = textRect(tweak.el);
     const w = panel.offsetWidth;
     const ph = panel.offsetHeight;
     const vw = document.documentElement.clientWidth;
-    let left;
-    let top;
-    if (vw - r.right >= w + 56) {
-      left = r.right + 32;
-      top = r.top - 12;
-    } else {
-      left = r.left;
-      top = r.bottom + 24 + ph < innerHeight || r.top < ph + 40 ? r.bottom + 24 : r.top - ph - 40;
+    const box = (x, y) => ({ left: x, top: y, right: x + w, bottom: y + ph });
+    const at = (x, y) => box(Math.min(Math.max(8, x), vw - w - 8), Math.min(Math.max(8, y), innerHeight - ph - 8));
+    const places = [
+      vw - r.right >= w + 56 ? at(r.right + 32, r.top - 12) : null,
+      at(r.left, r.bottom + 24),
+      at(r.left, r.top - ph - 40),
+      r.left >= w + 56 ? at(r.left - w - 32, r.top - 12) : null,
+    ].filter(Boolean);
+    const others = keepClear
+      .filter(({ el }) => !el.contains(tweak.el))
+      .map(({ el, weight }) => ({ rect: el.getBoundingClientRect(), weight }));
+    const cost = (p) => overlap(p, r) * 100 + others.reduce((sum, o) => sum + overlap(p, o.rect) * o.weight, 0);
+    let spot = places.reduce((best, p) => (cost(p) < cost(best) ? p : best));
+
+    // Nothing clear here, but there would be below it after a short scroll: make that scroll.
+    const need = r.bottom + 24 + ph + 8 - innerHeight;
+    const room = document.documentElement.scrollHeight - innerHeight - scrollY;
+    const below = box(Math.min(Math.max(8, r.left), vw - w - 8), r.bottom + 24);
+    if (fit && cost(spot) > 0 && need > 0 && need <= room && cost(below) === 0) {
+      spot = box(below.left, below.top - need);
+      settling = true;
+      const settle = () => {
+        if (!settling) return;
+        settling = false;
+        positionCard(tweak);
+      };
+      addEventListener("scrollend", settle, { once: true });
+      setTimeout(settle, 900);
+      scrollBy({ top: need, behavior: reduceMotion.matches ? "instant" : "smooth" });
     }
-    panel.style.left = `${Math.min(Math.max(8, left), vw - w - 8)}px`;
-    panel.style.top = `${Math.min(Math.max(8, top), innerHeight - ph - 8)}px`;
+    panel.style.left = `${spot.left}px`;
+    panel.style.top = `${spot.top}px`;
   }
   addEventListener(
     "scroll",
@@ -493,7 +539,7 @@
       const focused = root.activeElement;
       const hadFocus = focused === panel || panel.contains(focused);
       panel.replaceChildren(...(phase === "compose" ? composer(tweak) : card(tweak, phase)));
-      positionCard(tweak);
+      positionCard(tweak, { fit: true });
       if (hadFocus) (panel.querySelector(".answer textarea") || panel).focus({ preventScroll: true });
     }
     const status = panel.querySelector(".status");
@@ -513,6 +559,7 @@
   }
 
   function keyHint(...parts) {
+    if (touch.matches) return null;
     return h("span", "hint", ...parts.flatMap(([key, words], i) => [i ? "  " : "", h("kbd", "", key), ` ${words}`]));
   }
 
@@ -590,18 +637,51 @@
     return parts;
   }
 
+  // The wide sheet (landing.css stacks the hero at 1080 px) puts the log above the headline.
+  const revsWrap = revsBody.closest(".revs-wrap");
+  const revsWide = matchMedia("(min-width: 1081px)");
+  revsWide.addEventListener("change", () => {
+    if (!revsWrap) return;
+    revsWrap.style.height = "";
+    // Back on the wide sheet with several revisions: show one row again, the newest.
+    if (revsWide.matches && revsBody.rows.length > 1) {
+      const head = revsWrap.scrollHeight - [...revsBody.rows].reduce((sum, r) => sum + r.offsetHeight, 0);
+      revsWrap.style.height = `${head + revsBody.rows[revsBody.rows.length - 1].offsetHeight + 2}px`;
+      revsWrap.scrollTop = revsWrap.scrollHeight;
+    }
+  });
+
+  // The closing title block counts the revisions made on this sheet: the
+  // headline's, and every tweak sent and not withdrawn.
+  const revisionCounts = document.querySelectorAll("[data-revision-count]");
+  function countRevisions() {
+    const n = [...tweaks.values()].filter((t) => t.n === 1 || (t.state && t.state !== "compose" && t.state !== "withdrawn")).length;
+    for (const node of revisionCounts) node.textContent = String(n);
+  }
+
   function renderRow(tweak) {
     if (tweak.state === "compose") return;
+    countRevisions();
     let row = revsBody.querySelector(`tr[data-rev="${tweak.n}"]`);
     if (!row) {
+      // Where the log sits above the headline, it keeps the height it has and
+      // scrolls to the new revision, so the headline never moves. Stacked
+      // below everything else, it just grows.
+      const wrap = revsWide.matches ? revsWrap : null;
+      if (wrap && !wrap.style.height) wrap.style.height = `${wrap.offsetHeight}px`;
       row = h("tr", "", h("td", "", String(tweak.n)), h("td"), h("td"));
       row.dataset.rev = tweak.n;
       revsBody.append(row);
+      wrap?.scrollTo({ top: wrap.scrollHeight, behavior: reduceMotion.matches ? "auto" : "smooth" });
       row.dataset.fresh = "";
       setTimeout(() => delete row.dataset.fresh, 1400);
     }
-    const request = tweak.request.length > 48 ? `${tweak.request.slice(0, 48)}…` : tweak.request;
-    row.children[1].textContent = request;
+    // As on a drawing, the row describes the revision: the request while it's
+    // open, then what was changed (an answer may have changed it). One line a
+    // row: the cell cuts a long description short, and its title holds it all.
+    const description = tweak.description ?? tweak.request;
+    row.children[1].textContent = description;
+    row.children[1].title = description;
     row.children[2].replaceChildren(statusNode(tweak));
   }
 
@@ -641,7 +721,7 @@
     if (!intents.length) {
       tweak.log.push({
         kind: "question",
-        text: "In this simulation I can change its colour, size, weight, slant, underline or case. Which would you like?",
+        text: "In this simulation I can change its colour, size, weight, slant, underline, case, corners or alignment. Which would you like?",
       });
       tweak.state = "question";
       render(tweak);
@@ -657,7 +737,8 @@
     for (const intent of intents) intent.apply(tweak.el, computed);
     tweak.changes = before;
     const summary = intents.map((i) => i.label).join(", and ");
-    tweak.log.push({ kind: "summary", text: `${summary[0].toUpperCase()}${summary.slice(1)}.` });
+    tweak.description = `${summary[0].toUpperCase()}${summary.slice(1)}`;
+    tweak.log.push({ kind: "summary", text: `${tweak.description}.` });
     tweak.state = "done";
     render(tweak);
     placeAll();

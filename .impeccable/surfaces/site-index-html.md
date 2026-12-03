@@ -16,7 +16,7 @@ up (gestures, statuses, messages, how it works).
 
 Proof: a live on-page demo, labelled as a simulation; no testimonials, numbers or screenshots exist.
 Avoid: AI hype, surgery puns, the generic SaaS template (hero + three cards + logos + pricing).
-Release: documented as published (v0.1.0).
+Release: documented as published; the version comes from the release.
 
 ## Direction contract
 

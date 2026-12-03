@@ -77,6 +77,15 @@
         ],
         "createdAt": "2026-12-02T21:56:53.949Z",
         "reason": "The name appears in the header brand and in the footer's title-strip PROJECT cell, a drawing-sheet convention"
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-03T21:46:33.639Z",
+        "reason": "Claude: the repeated text is '-click', the tail of '⌥-click' in three different sentences (lede, try note, step 2), split off by the .combo span that keeps the key and gesture on one line; not a repeated status or label"
       }
     ]
   }

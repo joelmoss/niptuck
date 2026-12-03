@@ -55,7 +55,7 @@ source, and on anything else it gives Claude search clues and the page's CSS rul
 - Changes are never committed for the user.
 - Platforms: macOS (arm64, Intel), Linux (x64, arm64); Windows x64 is built but untested. Chrome
   only. Claude Code only.
-- Release: the site documents Niptuck as published (v0.1.0, installed with
+- Release: the site documents Niptuck as published (installed with
   `/plugin marketplace add joelmoss/niptuck` then `/plugin install niptuck@niptuck`).
 - Not in v1: Chrome Web Store listing, picking inside iframes, Redo, other agents.
 

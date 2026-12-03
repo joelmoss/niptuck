@@ -32,6 +32,8 @@
   --done: #2b8a3e;
   --ended: #6b7280;
   --sheet-pad: 28px;
+  /* The header's height on one line; the landing hero fills the rest of the first screen */
+  --header-h: 62px;
   --gutter: clamp(20px, 4vw, 56px);
   --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -149,6 +151,10 @@ code {
   border-radius: 4px;
   padding: 0.05em 0.35em;
   overflow-wrap: anywhere;
+}
+/* A key and its gesture (⌥-click) never part at a line break */
+.combo {
+  white-space: nowrap;
 }
 kbd {
   display: inline-block;
@@ -280,6 +286,7 @@ kbd {
   justify-content: space-between;
   gap: 16px 24px;
   flex-wrap: wrap;
+  min-height: var(--header-h);
   padding: 14px var(--gutter);
   border-bottom: 1px solid var(--line);
   background: var(--paper);
@@ -408,6 +415,13 @@ kbd {
   color: var(--ink);
   cursor: pointer;
 }
+/* A fingertip needs 44 px */
+@media (pointer: coarse) {
+  .copy-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
 .copy-button:hover {
   border-color: var(--ink);
 }
@@ -493,18 +507,18 @@ tbody th {
 
 /* ---- Status labels, as the card shows them ---- */
 
+/* Inline, not inline-flex, so a label inside a sentence keeps the text's baseline */
 .status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   font-weight: 500;
   white-space: nowrap;
 }
 .status::before {
   content: "";
-  flex: none;
+  display: inline-block;
   width: 8px;
   height: 8px;
+  margin-right: 7px;
+  vertical-align: 0.06em;
   border-radius: 50%;
   background: var(--tone, var(--ended));
 }
@@ -545,6 +559,14 @@ tbody th {
   cursor: pointer;
   color: var(--on-cloud);
   font: 700 0.8125rem/1 var(--mono);
+}
+/* On a touchscreen the delta's hit area grows to 44 px; the triangle stays the same */
+@media (pointer: coarse) {
+  .delta::after {
+    content: "";
+    position: absolute;
+    inset: -7px -5px;
+  }
 }
 .delta svg {
   position: absolute;

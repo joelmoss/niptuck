@@ -35,7 +35,7 @@ colors:
 typography:
   display:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 7.8vw, 7rem)"
+    fontSize: "clamp(2.5rem, min(7.8vw, 12vh), 7rem)"
     fontWeight: 600
     lineHeight: 0.98
     letterSpacing: "-0.04em"
@@ -213,7 +213,7 @@ A drafting palette: white paper and near-black ink, one indigo for the drawing's
 **Character:** One grotesque in two cuts, like lettering on a drawing: SemiBold display set tight and large for the headline, plain text at a generous 1.6 line height, and the mono cut for anything you would find stencilled on a sheet (zone letters, sheet numbers, REV, schedule headings) or type into a terminal. Geist is also the wordmark's face.
 
 ### Hierarchy
-- **Display** (600, up to 7rem / 112 px, 0.98, -0.04em): the landing headline only, one per site.
+- **Display** (600, up to 7rem / 112 px, 0.98, -0.04em): the landing headline only, one per site. It scales with the viewport's width and, capped at 12vh, its height. On a short wide sheet (up to 920 px tall) it caps at 9vh and at the width of the left column, staying on two lines, and the title block rises beside it, so a 1280 by 720 screen still shows the lede, Try it and the install commands.
 - **Headline** (600, up to 4rem, 0.98, -0.04em): a docs page title. The 404 title uses the same treatment at up to 4.5rem.
 - **Section** (600, up to 3rem on the landing, up to 2.125rem in the docs, 1.05, -0.035em): section headings, balanced.
 - **Title** (600, 1.25rem, 1.25, -0.015em): part and note headings, docs subheadings. Smaller boxed headings (the title block) step down to 1.125rem.
@@ -231,7 +231,7 @@ A drafting palette: white paper and near-black ink, one indigo for the drawing's
 
 ## Layout
 
-The page is one sheet: a 12 px margin (6 px on phones), a 1.5 px ink border, then a 28 px band on every side (18 px on phones) holding zone marks, A to H across the top and bottom and numbers down the sides, divided by indigo-hairline ticks. On phones the side bands collapse and only the first four letters show. Inside sits the indigo frame, a column with the header, the content and the title strip, the strip pushed to the bottom so the sheet always fills the viewport.
+The page is one sheet: a 12 px margin (6 px on phones), a 1.5 px ink border, then a 28 px band on every side (18 px on phones) holding zone marks, A to H across the top and bottom and numbers down the sides, divided by indigo-hairline ticks. On phones the side bands collapse and only the first four letters show. Inside sits the indigo frame, a column with the header (62 px on one line, `--header-h`), the content and the title strip, the strip pushed to the bottom so the sheet always fills the viewport. The landing hero takes the rest of the first screen below the header, with the title block at its foot.
 
 The frame's background is the drawing grid: 40 px square, 1 px grid-line rules. Landing sections lay paper at 55% over it and docs pages at 70%, so the grid stays visible but faint behind text; boxed elements (tables, title block, notes, flow, pager) are solid paper.
 
@@ -268,18 +268,19 @@ Ink, square-shouldered and plain.
 
 ### Commands
 The install commands, always with a copy button.
-- **Row:** a mono command (0.875 to 1.125rem) beside a 36 px square copy button with a 4 px radius and a rule-grey border that turns ink on hover. A copied state swaps the copy icon for a status-done tick and announces "Copied" in an ink tooltip; a failed copy borders the button in orange.
-- **Containers:** the landing's title block and closing commands box and the docs' command box are 1.5 px ink boxes with rule-grey rows between commands.
+- **Row:** a mono command (0.875 to 1.125rem) beside a 36 px square copy button (44 px on touch screens) with a 4 px radius and a rule-grey border that turns ink on hover. A copied state swaps the copy icon for a status-done tick and announces "Copied" in an ink tooltip; a failed copy borders the button in orange.
+- **Containers:** the landing's two title blocks and the docs' command box are 1.5 px ink boxes with rule-grey rows between commands.
 
 ### Title block
-The landing's primary action, drawn as a drawing's title block: a 1.5 px ink box, an identity row with the mark and wordmark beside a REV cell, a heading row, one ruled row per command, and a foot with the next step. Cells are divided by indigo and indigo-hairline rules.
+The landing's primary action, drawn as a drawing's title block: a 1.5 px ink box, an identity row with the mark and wordmark beside a REV cell, a heading row, one ruled row per command, and a foot with the next step. Cells are divided by indigo and indigo-hairline rules. The hero's sits at the foot of the first screen. A second closes the page in the sheet's bottom right corner, as on a drawing: its identity row adds a REVISIONS cell that counts the revisions made on the sheet (the headline's and every tweak sent in the demo and not withdrawn), and its rows hold both commands and the extension step, linked to the docs. On phones its identity row puts the mark on a line of its own.
 
 ### Title strip
 Every page's footer: an auto-fitting row of cells (180 px minimum), each a mono uppercase field name over its value, divided by indigo hairlines, with an indigo rule above. It holds the project mark, version, docs link, source and licence.
 
 ### Schedules (tables)
 - **Style:** solid paper in a 1 px indigo box, a SemiBold caption ruled off in indigo, mono uppercase graphite column heads with an indigo rule under them, rule-grey row lines, tabular numerals, 10 by 14 px cells.
-- **Revision table:** REV, DESCRIPTION, STATUS, with a mono rev column and status labels; a new row arrives tinted orange and fades.
+- **Revision table:** REV, DESCRIPTION, STATUS, with a mono rev column and status labels; a new row arrives tinted orange and fades. Fixed columns and one line a row (a long description ends in an ellipsis), so a ticking status never moves it. A row describes the revision as a drawing does: the request while it's open, then what was changed once it's saved. On the wide sheet, where it sits above the headline, it keeps its first height and scrolls to each new revision under a pinned caption and column heads, so the headline never moves; stacked on narrow sheets, it sits straight after Try it, so a tweak's status ticks within sight, and grows.
+- **General notes:** the landing's "You stay in charge" list, a schedule beside its heading: a mono uppercase GENERAL NOTES caption, then numbered notes in one column, divided by indigo hairlines. The heading stays in view beside it on wide sheets.
 
 ### Status labels
 An 8 px dot in the status colour followed by the product's own label in medium weight. Labels are never invented or paraphrased.
@@ -290,10 +291,10 @@ An 8 px dot in the status colour followed by the product's own label in medium w
 - **Pager:** previous and next sheet in a 1 px indigo box, a mono uppercase direction with the sheet number over a SemiBold title.
 
 ### Revision cloud and delta (signature)
-The system's signature. A cloud draws its scallops on over 0.9 s on the expo-out curve; its delta drops 8 px into place 0.55 s later. Reduced motion shows both at their end state. The delta is a button that opens the tweak it numbers. In the docs, a static delta heads each note.
+The system's signature. A cloud draws its scallops on over 0.9 s on the expo-out curve; its delta drops 8 px into place 0.55 s later. Reduced motion shows both at their end state. The delta is a button that opens the tweak it numbers; on touch screens its hit area grows to 44 px. The landing headline keeps 96 px below it (72 px on phones) so a cloud and delta around the lede never touch its cloud. In the docs, a static delta heads each note.
 
 ### Tweak card (the product's own)
-The demo shows the extension's real composer and card, not a drawing of them, so a developer sees on this page exactly what they'll see in their app. They are the one thing on the site outside this system: the extension's own stylesheet (`extension/content/overlay.js`, copied to `site/assets/card.css` by `npm run sync:card`, which `test/site/card.test.js` keeps in step), in a shadow root in the top layer, with the extension's markup, labels, statuses and icons (system font, 12 px radius, soft shadow, its own light and dark tokens). The hover outline and the pick hint come from the same stylesheet. The only difference is the composer's tip line, which says what the simulation can do where the real one says ⇧-click adds an element.
+The demo shows the extension's real composer and card, not a drawing of them, so a developer sees on this page exactly what they'll see in their app. They are the one thing on the site outside this system: the extension's own stylesheet (`extension/content/overlay.js`, copied to `site/assets/card.css` by `npm run sync:card`, which `test/site/card.test.js` keeps in step), in a shadow root in the top layer, with the extension's markup, labels, statuses and icons (system font, 12 px radius, soft shadow, its own light and dark tokens). The hover outline and the pick hint come from the same stylesheet. The differences are the composer's tip line, which says what the simulation can do where the real one says ⇧-click adds an element, and on touch screens a pick hint that says tap and no key hints. The card is placed beside the picked element, below, above or to its left, whichever hides least of what the demo is showing: the picked element above all, then the title block, the revision log and the headline. When every place covers something and a short scroll would clear the place below, the page makes that scroll. The title block can't be picked; its install commands stay as they are. On touch screens the card's close and icon buttons keep their look and grow 44 px hit areas, set in the extension.
 
 **The Real Card Rule.** Never restyle the demo's card to suit the sheet. Change the extension's card, run `npm run sync:card`, and the site follows.
 
