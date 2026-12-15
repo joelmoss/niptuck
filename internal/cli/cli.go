@@ -61,6 +61,7 @@ func Run(args []string, env Env) int {
 		"undo":    undo,
 		"undone":  undone,
 		"version": showVersion,
+		"mcp":     runMCP,
 	}
 	f, ok := commands[cmd]
 	if !ok {

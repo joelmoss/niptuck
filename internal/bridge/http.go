@@ -175,10 +175,13 @@ func (b *Bridge) shutdown(w http.ResponseWriter, r *http.Request) {
 	b.Shutdown()
 }
 
+// registerSession registers a session and checks it in. Without a session
+// ID it starts a new session, minting its token: a conversation's first
+// claim (ADR 0004).
 func (b *Bridge) registerSession(w http.ResponseWriter, r *http.Request) {
-	id, ok := sessionID(w, r)
-	if !ok {
-		return
+	id := r.Header.Get(HeaderSession)
+	if id == "" {
+		id = NewToken()
 	}
 	var body struct{ Agent, Folder, Label string }
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Agent == "" || body.Folder == "" {
