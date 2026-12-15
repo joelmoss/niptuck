@@ -1,6 +1,6 @@
 # Niptuck
 
-Niptuck lets a developer point at part of a running web page and ask the Claude Code session working on that app to change it, then follow and undo the result from the page.
+Niptuck lets a developer point at part of a running web page and ask the agent session working on that app to change it, then follow and undo the result from the page.
 
 ## Language
 
@@ -9,7 +9,7 @@ A request to change something on the page, attached to the element(s), text or a
 _Avoid_: note, comment, annotation, request, feedback
 
 **Change**:
-The edits Claude makes to the code for one tweak; the thing Undo reverses.
+The edits the agent makes to the code for one tweak; the thing Undo reverses.
 _Avoid_: edit, fix, patch (for the concept as a whole)
 
 **Claim**:
@@ -20,12 +20,16 @@ _Avoid_: subscription, binding, registration
 A claim that ended because its session stopped responding. The session gets it back if it returns before another session claims those pages.
 _Avoid_: expired claim, stale claim
 
+**Agent**:
+The coding tool a session runs in, such as Claude Code or OpenCode, whatever model it uses.
+_Avoid_: harness, host, client, Claude (for the agent in general)
+
 **Session**:
-One agent conversation (in v1, a Claude Code session) that can claim pages and receive their tweaks. It ends when the conversation does, including when it is cleared, and its claims end with it.
+One agent conversation that can claim pages and receive their tweaks. Every claim it makes belongs to the same session. It ends when the conversation does, including when it is cleared, and its claims end with it.
 _Avoid_: client, worker, listener
 
 **Watcher**:
-What a session runs to hear about new tweaks and replies on its claimed pages, one event at a time.
+What wakes a session for each new tweak, reply or claim change on its claimed pages, one event at a time. While its watcher is connected, a session counts as present, even when idle.
 _Avoid_: listener, poller, subscriber
 
 **Inbox**:
@@ -33,7 +37,7 @@ The events waiting for a session, held until the session has taken each one up, 
 _Avoid_: mailbox, backlog
 
 **Done**:
-A tweak whose change Claude has finished and reported.
+A tweak whose change the agent has finished and reported.
 _Avoid_: complete, fixed
 
 **Resolved**:
@@ -41,7 +45,7 @@ A tweak you have finished with, whatever its outcome; its pin leaves the page.
 _Avoid_: closed, dismissed, archived
 
 **Withdrawn**:
-A tweak you took back before Claude finished it. It is resolved, and any edits already made stay undoable.
+A tweak you took back before the agent finished it. It is resolved, and any edits already made stay undoable.
 _Avoid_: cancelled, aborted, deleted
 
 **Bridge**:
@@ -49,7 +53,7 @@ The local Niptuck service that holds tweaks and connects the browser to sessions
 _Avoid_: server, daemon, backend
 
 **Brief**:
-Everything Claude receives about a tweak: the request, what it points at, where that lives in the source, and how it looks and is built.
+Everything the agent receives about a tweak: the request, what it points at, where that lives in the source, and how it looks and is built.
 _Avoid_: context, payload, prompt
 
 **Mapper**:
@@ -57,7 +61,7 @@ A way of finding where an element lives in the source from one kind of clue the 
 _Avoid_: resolver, locator, detector
 
 **Search clue**:
-A distinctive string from an element (visible text, an unusual class, a label) that Claude can search the project for when no mapper gives an exact location.
+A distinctive string from an element (visible text, an unusual class, a label) that the agent can search the project for when no mapper gives an exact location.
 _Avoid_: hint, keyword
 
 **Pin**:
