@@ -1,6 +1,8 @@
 package bridge
 
 import (
+	"bytes"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,6 +12,9 @@ import (
 	"time"
 
 	"github.com/joelmoss/niptuck/internal/capture"
+	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/pattern"
+	"github.com/joelmoss/niptuck/internal/store"
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
@@ -551,6 +556,43 @@ func TestALapsedSessionEndingForgetsItsLapsedClaimsOnTheSocket(t *testing.T) {
 	}
 	if gone := s.eventOf("claim-forgotten")["claim"].(map[string]any); gone["pattern"] != "https://ernie.localhost/*" {
 		t.Fatalf("claim-forgotten %v", gone)
+	}
+}
+
+// A session from before session tokens (marked by the store's upgrade, ADR
+// 0004) ends as the bridge starts: its claims are released, so the pages'
+// tweaks reach whichever session claims them next.
+func TestASessionFromBeforeTokensEndsWhenTheBridgeStarts(t *testing.T) {
+	t.Parallel()
+	state := t.TempDir()
+	db := config.Config{StateDir: state}.Database()
+	st, err := store.Open(db, "1.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.RegisterSession(store.Session{ID: "3f0c1d2e-claude", Agent: "claude-code", Folder: "/dev/ernie"})
+	p, _ := pattern.Parse("https://ernie.localhost/*")
+	if _, err := st.Claim("3f0c1d2e-claude", p); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	// What the upgrade does to a session that was there before it.
+	raw, err := sql.Open("sqlite", db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`INSERT INTO ending (session) VALUES ('3f0c1d2e-claude')`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+
+	h := start(t, func(o *Options) { o.Config.StateDir = state })
+	resp, body := h.do(req{method: "GET", path: "/claims"})
+	if resp.StatusCode != 200 || !bytes.Contains(body, []byte(`"claims":[]`)) {
+		t.Fatalf("claims after starting: %d %s", resp.StatusCode, body)
+	}
+	if pending, err := h.b.store.PendingEnds(); err != nil || len(pending) != 0 {
+		t.Fatalf("still pending %v %v", pending, err)
 	}
 }
 

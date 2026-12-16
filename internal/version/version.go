@@ -13,7 +13,7 @@ var Version = "dev"
 
 // Protocol is the bridge contract version. It changes only when the contract
 // between the bridge, the CLI and the extension changes, never with Version.
-const Protocol = 1
+const Protocol = 2
 
 // Parse reads a release version, X.Y.Z, as its three numbers. A development
 // build ("dev") or anything else isn't one.

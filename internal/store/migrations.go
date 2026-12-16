@@ -170,4 +170,13 @@ UPDATE tweaks SET line = 'reply' WHERE EXISTS (SELECT 1 FROM entries e WHERE e.t
 ALTER TABLE tweaks ADD COLUMN delivered_at INTEGER;
 ALTER TABLE tweaks ADD COLUMN first_edit_at INTEGER;
 `,
+	// 8: session tokens (ADR 0004). Every session from before was keyed by
+	// its agent's own session ID, which nothing sends the bridge any more:
+	// ending marks each for the bridge to end when it starts, releasing its
+	// claims so their open tweaks reach whichever session claims the page
+	// next.
+	`
+CREATE TABLE ending (session TEXT PRIMARY KEY REFERENCES sessions (id));
+INSERT INTO ending (session) SELECT id FROM sessions;
+`,
 }

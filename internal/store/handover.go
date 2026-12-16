@@ -510,9 +510,30 @@ func (s *Store) Resume() error {
 	return s.MarkUp()
 }
 
-// EndSession is the session ending (exit or /clear): its claims are
-// released, its lapsed ones forgotten, and its open tweaks and held undos
-// go back to waiting for a session. An unknown session is fine.
+// PendingEnds lists the sessions marked for ending when the bridge starts,
+// in ID order: those from before session tokens (migration 8). Ending one
+// (EndSession) takes it off.
+func (s *Store) PendingEnds() ([]string, error) {
+	rows, err := s.db.Query(`SELECT session FROM ending ORDER BY session`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+// EndSession is the session ending (an agent's exit or /clear, an OpenCode
+// session archived or deleted, or a session from before tokens): its claims
+// are released, its lapsed ones forgotten, and its open tweaks and held
+// undos go back to waiting for a session. An unknown session is fine.
 func (s *Store) EndSession(session string) error {
 	tx, err := s.begin()
 	if err != nil {
@@ -545,6 +566,9 @@ func (s *Store) EndSession(session string) error {
 		}
 	}
 	if _, err := tx.Exec(`DELETE FROM lapsed_claims WHERE session = ?`, session); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM ending WHERE session = ?`, session); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`UPDATE tweaks SET left_why = ? WHERE left_by = ? AND left_why = ?`, WhyEnded, session, WhyLapsed); err != nil {
