@@ -16,11 +16,26 @@ const stamped = [
   "extension/manifest.json",
   "plugins/niptuck/bin/niptuck",
   "plugins/niptuck/bin/niptuck.cmd",
+  // The OpenCode plugin, with its own copy of the launcher (ADR 0004).
+  "plugins/opencode/package.json",
+  "plugins/opencode/bin/niptuck",
+  "plugins/opencode/bin/niptuck.cmd",
 ];
 
 function copyOfRepo() {
   const root = mkdtempSync(join(tmpdir(), "niptuck-release-"));
-  for (const file of [...stamped, ".claude-plugin/marketplace.json", "LICENSE", "plugins/niptuck/LICENSE", "scripts/check-consistency.js", "docs/design.md", "plugins/niptuck/skills/niptuck/SKILL.md"]) {
+  for (const file of [
+    ...stamped,
+    ".claude-plugin/marketplace.json",
+    "LICENSE",
+    "plugins/niptuck/LICENSE",
+    "plugins/opencode/LICENSE",
+    "plugins/niptuck/bin/checksums.txt",
+    "plugins/opencode/bin/checksums.txt",
+    "scripts/check-consistency.js",
+    "docs/design.md",
+    "plugins/niptuck/skills/niptuck/SKILL.md",
+  ]) {
     cpSync(join(repo, file), join(root, file));
   }
   // The website's pages, which show the version too.
@@ -63,8 +78,9 @@ test("checksums writes the SHA-256 of each binary, in sha256sum's format", () =>
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  niptuck-linux-amd64\n" +
     "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  niptuck-windows-amd64.exe\n";
   assert.equal(readFileSync(join(dist, "checksums.txt"), "utf8"), want);
-  // The plugin ships the same file beside the launcher.
+  // Both plugins ship the same file beside their launcher.
   assert.equal(readFileSync(join(root, "plugins/niptuck/bin/checksums.txt"), "utf8"), want);
+  assert.equal(readFileSync(join(root, "plugins/opencode/bin/checksums.txt"), "utf8"), want);
   // The launcher's own check agrees, where sha256sum or shasum is installed.
   const tool = ["sha256sum", "shasum"].find((t) => spawnSync("sh", ["-c", `command -v ${t}`]).status === 0);
   if (tool) {
@@ -93,6 +109,9 @@ test("stamp writes the version everywhere it lives", () => {
   assert.equal(JSON.parse(readFileSync(join(root, stamped[1]), "utf8")).version, "4.5.6");
   assert.match(readFileSync(join(root, stamped[2]), "utf8"), /^VERSION=4\.5\.6$/m);
   assert.match(readFileSync(join(root, stamped[3]), "utf8"), /^set "VERSION=4\.5\.6"\r?$/m);
+  assert.equal(JSON.parse(readFileSync(join(root, stamped[4]), "utf8")).version, "4.5.6");
+  assert.match(readFileSync(join(root, stamped[5]), "utf8"), /^VERSION=4\.5\.6$/m);
+  assert.match(readFileSync(join(root, stamped[6]), "utf8"), /^set "VERSION=4\.5\.6"\r?$/m);
   // Every version the website shows, the landing page's two included.
   const shown = pages.flatMap((f) => [...readFileSync(join(root, f), "utf8").matchAll(/data-version>([^<]*)</g)].map((m) => m[1]));
   assert.ok(shown.length >= 2, "the site shows the version");
@@ -103,6 +122,7 @@ test("stamp writes the version everywhere it lives", () => {
     assert.equal(after.replaceAll("4.5.6", current), before[f], `${f} changed beyond its version`);
   }
   assert.ok(statSync(join(root, stamped[2])).mode & 0o111, "launcher lost its exec bit");
+  assert.ok(statSync(join(root, stamped[5])).mode & 0o111, "the OpenCode plugin's launcher lost its exec bit");
   // The consistency job agrees with the result.
   execFileSync(process.execPath, [join(root, "scripts/check-consistency.js")]);
 });
@@ -143,4 +163,15 @@ test("the consistency job refuses a site page showing another version", () => {
   const res = spawnSync(process.execPath, [join(root, "scripts/check-consistency.js")], { encoding: "utf8" });
   assert.equal(res.status, 1);
   assert.match(res.stderr, /site\/index\.html: shows version "9\.9\.9"/);
+});
+
+test("the consistency job refuses an OpenCode launcher that differs from the Claude plugin's", () => {
+  for (const file of ["bin/niptuck", "bin/niptuck.cmd", "bin/checksums.txt"]) {
+    const root = copyOfRepo();
+    const copy = join(root, "plugins/opencode", file);
+    writeFileSync(copy, readFileSync(copy, "utf8") + "\n# changed\n");
+    const res = spawnSync(process.execPath, [join(root, "scripts/check-consistency.js")], { encoding: "utf8" });
+    assert.equal(res.status, 1, `${file}: ${res.stdout}`);
+    assert.match(res.stderr, new RegExp(`plugins/opencode/${file.replace(".", "\\.")} differs from plugins/niptuck/${file.replace(".", "\\.")}`));
+  }
 });
