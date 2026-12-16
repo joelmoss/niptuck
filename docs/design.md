@@ -1,19 +1,22 @@
 # Niptuck: design
 
 Status: agreed design for v1 (2026-11-25). A prototype, since retired, validated the core loop.
+Updated for agents through MCP ([ADR 0004](adr/0004-agents-use-niptuck-through-mcp.md), protocol 2):
+any agent drives Niptuck through `niptuck mcp`, and Claude Code and OpenCode each have a plugin.
 
 ## What it is
 
-On your dev server you point at any element, write a **tweak**, and the Claude Code session that
-claimed that page makes the **change**. You watch it happen in a card pinned to the element, and you
+On your dev server you point at any element, write a **tweak**, and the agent session that claimed
+that page makes the **change**: Claude Code or OpenCode, with any model. You watch it happen in a card pinned to the element, and you
 can undo it. It works with any web application, without changes to that application.
 
 ## Vocabulary
 
 - **tweak**: what you leave on the page. A request, with a conversation, a status and a result.
-- **change**: what Claude makes in the code for a tweak. Undo reverses a change.
+- **agent**: the coding tool a session runs in (Claude Code, OpenCode), whatever model it uses.
+- **change**: what the agent makes in the code for a tweak. Undo reverses a change.
 - **claim**: a session's ownership of a set of pages, given as a URL pattern.
-- **brief**: everything Claude receives about a tweak: the request, the elements, where their source
+- **brief**: everything the agent receives about a tweak: the request, the elements, where their source
   lives, and their styles and markup.
 - **mapper**: a module that finds source locations for an element from one kind of clue (React dev
   metadata, Rails template comments, and so on).
@@ -26,6 +29,8 @@ can undo it. It works with any web application, without changes to that applicat
 | Licence | MIT |
 | Repo | `joelmoss/niptuck` on GitHub |
 | Claude Code plugin / skill | `niptuck` / `niptuck`, so `/niptuck:niptuck` and `/niptuck` |
+| OpenCode plugin / command | `plugins/opencode` (package `opencode-niptuck`) / `/niptuck` |
+| MCP server | `niptuck` (`niptuck mcp`); its tools are `mcp__plugin_niptuck_niptuck__*` in Claude Code, `niptuck_*` in OpenCode |
 | Local state | `~/.local/state/niptuck/` |
 | npm, if ever needed | `niptuck` |
 
@@ -36,11 +41,15 @@ public, with a website (see [Website](#website)). Nothing in v1 may block a publ
 ## Pieces
 
 ```
-Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──CLI──  Claude Code session
-  overlay, pins,                           tweaks, claims, changes,           /niptuck skill,
-  card, side panel                         inbox, screenshots                 Monitor watcher,
-                                                                              undo hook
+Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──HTTP──  niptuck mcp, hooks  <──MCP──  agent session
+  overlay, pins,                           tweaks, claims, changes,             (and niptuck watch)            (Claude Code, OpenCode):
+  card, side panel                         inbox, screenshots                                                  /niptuck, MCP tools,
+                                                                                                               Events or a watcher
 ```
+
+Every agent drives Niptuck through one MCP server, `niptuck mcp`; only how a session is woken differs
+by agent (see [Delivery to the agent](#delivery-to-the-agent)). Why is in
+[ADR 0004](adr/0004-agents-use-niptuck-through-mcp.md).
 
 ### Chrome extension
 
@@ -66,9 +75,9 @@ access is granted, the worker can't read tab URLs (that would need the `tabs` pe
 install warning), so it shows one grey `!` on the toolbar icon in every tab, meaning "action
 needed", and the side panel shows **Allow access**. If
 access is removed in `chrome://extensions`, `permissions.onRemoved` returns the extension to that
-state. Registrations stay in place but don't inject until access is granted again. So that Claude
+state. Registrations stay in place but don't inject until access is granted again. So that the agent
 can say why ⌥-click does nothing, the worker tells the bridge whether access is granted (in `hello`,
-and in an `access` message on each change), and `niptuck claim` warns `site access not granted: open
+and in an `access` message on each change), and the claim tool warns `site access not granted: open
 the Niptuck side panel and click Allow access, or ⌥-click won't work`.
 
 **What runs where**:
@@ -190,53 +199,91 @@ the extension's own parts are not in `schema/`, which is the bridge contract onl
 
 ### The `niptuck` binary (Go)
 
-One binary, three roles:
+One binary, four roles:
 
 - **bridge**: an HTTP server on `127.0.0.1` with SQLite storage (pure-Go `modernc.org/sqlite`, no
   cgo). Holds tweaks, claims, changes, the inbox and screenshots.
-- **CLI**: the commands the skill runs (`claim`, `watch`, `work`, `done`, ...; see
-  [The niptuck CLI](#the-niptuck-cli)). Every command the skill uses goes through this binary, so one
-  permission rule, `Bash(niptuck *)`, covers them all, including the Monitor running `niptuck watch`.
-- **hooks**: `niptuck hook pre-edit`, the undo hook (see Undo), and `niptuck hook session-end`, which
-  releases a session's claims when it ends.
+- **MCP server**: `niptuck mcp`, a stdio MCP server the agent's plugin runs. Its tools (`claim`,
+  `claims`, `release`, `work`, `plan`, `ask`, `done`, `decline`, `queue`, `undo`, `undone`) are how a
+  session works on tweaks, its instructions are the one copy of how to handle them, and its
+  `tweaks` event wakes a session whose agent supports MCP Events (see
+  [The agent's side](#the-agents-side)). It talks to the bridge over HTTP.
+- **watcher**: `niptuck watch --session <token>`, for an agent without MCP Events: Claude Code runs it
+  under its Monitor tool.
+- **hooks**: `niptuck hook pre-edit` (the undo hook, see Undo), `niptuck hook claimed` (links the
+  agent's own session ID to the session's token after a claim) and `niptuck hook session-end`
+  (releases a session's claims when it ends). One entry point reads every agent's hook input.
 
-The request half (brief, statuses, questions) could be MCP tools, but delivery can't: an MCP server
-can't wake an idle session until Claude Code supports MCP Events, and the watcher and hooks must be
-shell commands anyway. v1 is CLI only; an MCP server comes with MCP Events, when it can replace the
-watcher rather than sit beside it.
+Besides these, the CLI keeps `niptuck claims` and `niptuck version` for diagnosis. The agent commands
+of v1 (`niptuck claim`, `work`, `done`, ...) became the MCP tools and are gone.
 
 Built for macOS arm64 and Intel, Linux x64 and arm64, and Windows x64 (about 11 MB each, most of it the pure-Go SQLite). The
-binaries aren't in the plugin or the repo: they are attached to each GitHub Release, and the plugin's
+binaries aren't in the plugins or the repo: they are attached to each GitHub Release, and each plugin's
 small launcher downloads the right one on first run (see [Repo, build and release](#repo-build-and-release)).
 Windows is marked untested until someone runs it there.
 
 The bridge and the extension share one JSON schema for every message (`schema/`), and both sides
 have contract tests against it.
 
-### Plugin
+### Plugins
 
-The `niptuck` plugin, from a marketplace in this repo, contains the `niptuck` skill, the launcher (which
-fetches the binary) and the hook registration. The extension isn't in it: the binary carries it. Install with
-`/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
+Niptuck ships one plugin per agent, both from this repo. The extension isn't in either: the binary
+carries it.
 
-### Delivery to Claude
+- **Claude Code**: the `niptuck` plugin, from a marketplace in this repo. It registers the MCP server
+  (`.mcp.json`: the launcher with `mcp`), holds the `/niptuck` skill and the launcher (which fetches
+  the binary), and registers the hooks: `PreToolUse` on `^(Edit|Write|NotebookEdit)$` runs
+  `niptuck hook pre-edit`, `PostToolUse` on the claim tool (`^mcp__plugin_niptuck_niptuck__claim$`)
+  runs `niptuck hook claimed`, and `SessionEnd` runs `niptuck hook session-end`. Install with
+  `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
+- **OpenCode**: `plugins/opencode`, a server plugin loaded straight from this repo by Git tag with a
+  version range, so OpenCode updates it within a major version: add
+  `"plugins": ["github:joelmoss/niptuck#semver:^1::path:plugins/opencode"]` to the global
+  `opencode.json`. Its `index.js` registers the MCP server (`niptuck`, run through the plugin's own
+  copy of the launcher), adds `/niptuck`, lets Niptuck's own tools (`niptuck_*`) run without asking
+  (a rule of the developer's that denies them still wins; nothing else is allowed), and turns
+  OpenCode's events into `niptuck hook` calls: `pre-edit` before `edit`, `write` and `patch`,
+  `claimed` after `niptuck_claim` completes, and `session-end` on `session.archived` and
+  `session.deleted`. It resolves a subagent's child session to its top-level session first.
 
-Only through the skill and Claude Code's **Monitor** tool. The skill starts a Monitor running
-`niptuck watch`, which long-polls the bridge's inbox and prints one short line per event (see
-[Event lines](#event-lines)). Each line arrives in the session as a Monitor event, which starts a
-turn in an idle session: verified in the prototype in the terminal, and in a desktop-app Code session
-(Claude Code 2.1.332) with the app in front and in the background, waking about 2 seconds after the line. No
-desktop fallback is needed. The skill re-arms the Monitor
-when it expires (at most every 30 minutes).
+`/niptuck` takes the same arguments and behaves the same in both (see
+[The /niptuck skill](#the-niptuck-skill)).
 
-There is no channel launcher. MCP Events
-(https://modelcontextprotocol.io/extensions/events/overview) gets added as a second delivery route
-once Claude Code supports it. Claude Code 2.1.332 does not.
+### Delivery to the agent
+
+Each event (one line, see [Event lines](#event-lines)) wakes the session in one of two ways,
+whichever its agent supports. The claim tool's result says which, with the exact call or command.
+
+- **MCP Events** (OpenCode today). `niptuck mcp` advertises the Events extension with one event type,
+  `tweaks`, push delivery only: its argument is the session token, its payload the tweak's number
+  (when the line is about one) and the line. OpenCode subscribes through one automation, which the
+  claim's result spells out: an event trigger on the `niptuck` server's `tweaks` event with the
+  token, and a code action that sends `Niptuck (session nt_…): <line>` to the session as a prompt. A
+  later claim in the same conversation resumes a paused automation for the session instead of making
+  another, and the release tool's result says to delete it once the session has no claims left.
+  The prototype (OpenCode 2.5.1, a free non-Claude model) woke an idle session about 2.7 seconds
+  after a tweak. Any other agent that declares Events is told to subscribe to `tweaks` with
+  `{"session": "<token>"}`.
+- **`niptuck watch` under Claude Code's Monitor** (Claude Code, which doesn't support MCP Events
+  yet). `/niptuck` starts a Monitor running `niptuck watch --session <token>`, which long-polls the
+  bridge's inbox and prints one short line per event. Each line arrives in the session as a Monitor
+  event, which starts a turn in an idle session: verified in the prototype in the terminal, and in a
+  desktop-app Code session (Claude Code 2.1.332) with the app in front and in the background, waking
+  about 2 seconds after the line. No desktop fallback is needed. The claim's result tells the session
+  to start the Monitor again when it expires (at most every 30 minutes) or a tool warns
+  `no watcher running`. An agent with neither Events nor Claude Code's Monitor is told to run
+  `niptuck watch --session <token>` in the background.
+
+Either way the line reaches the session as an ordinary message, which is acceptable only because it
+carries the developer's own words and never page text.
+
+There is no channel launcher. When Claude Code supports MCP Events, its `/niptuck` drops the Monitor
+step.
 
 ### Bridge lifetime
 
-The first `/niptuck` starts the bridge in the background, detached from any session. Later sessions
-reuse it. Any later command that finds no bridge starts one too; the hooks never do. It quits after
+The first claim starts the bridge in the background, detached from any session. Later sessions
+reuse it. Any later tool call or command that finds no bridge starts one too; the hooks never do. It quits after
 30 minutes with no claims and no browser connected, so with Chrome open a missing bridge means it
 crashed, the Mac restarted, or no session has started it yet. Nothing is lost, since state is in
 SQLite. It is not a launchd service.
@@ -245,7 +292,8 @@ SQLite. It is not a launchd service.
 
 Decided in [Installation: stable paths across plugin updates](https://github.com/joelmoss/niptuck/issues/16).
 Claude Code keeps plugin files in a per-version cache folder (`${CLAUDE_PLUGIN_ROOT}`) that changes on
-every update and is deleted 14 days later, so nothing long-lived runs from it. The binary lives in
+every update and is deleted 14 days later, and OpenCode keeps its plugin in a cache of its own, so
+nothing long-lived runs from either. The binary lives in
 `~/.local/state/niptuck/bin/<version>/` (see [The launcher](#the-launcher)) and the extension in
 `~/.local/state/niptuck/extension/`.
 
@@ -256,7 +304,7 @@ manifest's, which a release stamps with the binary's); if they differ (or the fo
 writes `extension.new/`, renames the old folder aside, renames the new one into place and deletes the
 old one. An unstamped (`dev`) build rewrites it on every start.
 
-**First install**: `niptuck claim` warns `extension not connected` until an extension has ever said
+**First install**: the claim tool warns `extension not connected` until an extension has ever said
 `hello`, with the steps: open `chrome://extensions`, turn on Developer mode, **Load unpacked**, and
 choose `~/.local/state/niptuck/extension` (on macOS the file picker hides `~/.local`: press ⌘⇧G
 and paste the path). It ends "Working on Niptuck itself? Load the repo's extension/ folder instead",
@@ -283,12 +331,13 @@ files, fires `onInstalled` with reason `update`, wipes runtime registrations and
   version still differs after the reload, Chrome has a copy loaded from somewhere else (an old
   plugin-cache path, a repo checkout), so it stops trying. The side panel says "Loaded from another
   folder: remove it in `chrome://extensions` and load `~/.local/state/niptuck/extension`", and
-  `niptuck claim` relays the same warning from the version the bridge recorded at `hello`. The
+  the claim tool relays the same warning from the version the bridge recorded at `hello`. The
   `hello` also carries that stored version (`reloadedFor`), and the bridge warns only once it equals
   its own (or is absent, from an older extension): not while a busy tab holds the reload back or
   it is under way.
 
-**Handing over to a newer bridge**: any CLI command, not only `niptuck claim`, that finds a bridge older
+**Handing over to a newer bridge**: any client in the binary (a tool of `niptuck mcp`, its `tweaks`
+stream, `niptuck watch`, `niptuck claims`; "the CLI" below), not only the claim tool, that finds a bridge older
 than itself (from `bridge.json`, or the `x-niptuck-version` header on every bridge response) replaces it
 and retries. This also covers an old session starting an old bridge after the newer one quit idle.
 Versions compare as numbers (1.10.0 is newer than 1.9.0); a development build (`dev`) never hands
@@ -315,29 +364,43 @@ before copy; `hooks.json` gives it 5 seconds, so a slow start still fits. The ha
 a `handover` file in the state folder while it runs, which is how the hook tells a restart from a
 bridge that's down; a file older than 30 seconds (its CLI died) doesn't count.
 
-**Older clients**: a bridge refuses a CLI or extension only when the protocol integer differs, not the
-version, so a session still on the previous plugin version keeps working through most releases. On a
-refusal `niptuck watch` prints `bridge updated: run /reload-plugins, then /niptuck <pattern> again` and
-exits. The session's claims stay (the session ID survives `/reload-plugins`, so claiming again is the
-same session) and lapse after 10 minutes if it doesn't. The protocol refusal names the session's
-patterns (`patterns`, a field every protocol keeps), and a session with several gets
-`/niptuck A and /niptuck B again`; with none known, `/niptuck <url> again`. A protocol refusal from an older
-bridge (kept after a failed handover) isn't an update: the watcher exits with its message instead.
+**Older clients**: a bridge refuses a client or the extension only when the protocol integer differs,
+not the version, so a session still on the previous plugin version keeps working through most
+releases. On a refusal from a newer bridge, `niptuck watch` prints `bridge updated: <step>, then
+/niptuck <pattern> again` and exits; a `niptuck mcp` left on the older protocol sends the same line as
+its stream's last `tweaks` event, ends the stream, and answers every tool with it. The step names the
+session's agent: `run /reload-plugins` for Claude Code, `run opencode plugin update` for OpenCode,
+`update Niptuck's MCP server` for any other. The session's claims stay (its token is passed again, so
+claiming again is the same session) and lapse after 10 minutes if it doesn't. The protocol refusal
+names the session's patterns (`patterns`, a field every protocol keeps), and a session with several
+gets `/niptuck A and /niptuck B again`; with none known, `/niptuck <url> again`. A protocol refusal
+from an older bridge (kept after a failed handover) isn't an update: the watcher exits with its
+message instead.
+
+**Protocol 2** (session tokens, [ADR 0004](adr/0004-agents-use-niptuck-through-mcp.md)): sessions
+before it were keyed by Claude Code's session ID, which nothing sends the bridge any more. Migration
+8 marks each of them, and the new bridge's first start ends them (`endPending`): it releases their
+claims, drops their lapsed claims and ends their capture, and their open tweaks go back to `sent` for
+whichever session claims the page next. A session still on the old plugin gets `bridge updated: run
+/reload-plugins, then /niptuck <pattern> again` from its watcher, and `/niptuck` after the reload
+makes a fresh claim. Updates mid-session: OpenCode reloads its plugin by itself, and the restarted
+server's stream resumes from its cursor; Claude Code waits for `/reload-plugins`.
 
 **Old binaries**: a starting bridge keeps the two newest version folders under `bin/` (old sessions'
-launchers still point at the previous one until `/reload-plugins`), and its own, and deletes the rest,
+launchers still point at the previous one until the agent reloads its plugin), and its own, and deletes the rest,
 ignoring failures (Windows can't delete a running `.exe`) and trying again on the next start. A folder
 whose name isn't a version is left alone. It also deletes a launcher's `.niptuck.<pid>.download` left in
 a kept folder an hour or more without a write.
 
-**Removing Niptuck**: `/plugin uninstall niptuck@niptuck`, remove the extension in `chrome://extensions`,
-and delete `~/.local/state/niptuck/`. There is no `niptuck uninstall` in v1.
+**Removing Niptuck**: `/plugin uninstall niptuck@niptuck` in Claude Code, or remove the plugin entry
+from `opencode.json` in OpenCode; remove the extension in `chrome://extensions`, and delete
+`~/.local/state/niptuck/`. There is no `niptuck uninstall` in v1.
 
 ### When the bridge or extension is down
 
 Decided in [Failure states: bridge and extension not connected](https://github.com/joelmoss/niptuck/issues/22).
-The Claude side of the same question is in [When the session goes quiet](#when-the-session-goes-quiet).
-Browser text calls the bridge "Niptuck"; CLI and skill text call it "the bridge".
+The agent's side of the same question is in [When the session goes quiet](#when-the-session-goes-quiet).
+Browser text calls the bridge "Niptuck"; tool, CLI and skill text call it "the bridge".
 
 **In the browser, while the bridge is down**:
 
@@ -346,20 +409,21 @@ Browser text calls the bridge "Niptuck"; CLI and skill text call it "the bridge"
   accepted, so nothing flickers on each try.
 - The badge shows the grey `!` ("action needed").
 - Pick mode, ⌥-click and the toolbar button open the side panel instead, which says "Not connected to
-  Niptuck. Start it from Claude Code with `/niptuck <origin>`", with the command to copy, and the port
+  Niptuck. Start it from your agent with `/niptuck <origin>`", with the command to copy, and the port
   field where the port was changed.
-- Every action that needs the bridge is refused, not held: Send, Reply, Withdraw, Undo, Ask Claude to
-  undo, Send again and Resolve are disabled with "Not connected to Niptuck". Drafts and half-written
+- Every action that needs the bridge is refused, not held: Send, Reply, Withdraw, Undo, Ask the agent
+  to undo, Send again and Resolve are disabled with "Not connected to Niptuck". Drafts and half-written
   replies are kept, and sending works again once connected. Hiding pins and the per-site reload
   setting are local and keep working.
 - On reconnect the snapshot replaces the cache, and registrations are corrected as usual. A tweak
   that became a question meanwhile (compared with the cache, which the worker reads back before its
   `hello`) opens its card in its own tab, or is a toast when that tab is gone, as a live question.
 
-**On the CLI side**:
+**On the agent's side**:
 
-- Any command that finds no bridge starts one, as `niptuck claim` does.
-- `niptuck watch` reconnects with backoff (1, 2, 5 s, then every 10 s) and, after 10 seconds without an
+- Any tool or command that finds no bridge starts one, as the claim tool does.
+- `niptuck watch`, and a `tweaks` stream in `niptuck mcp`, which follows the inbox the same way,
+  reconnect with backoff (1, 2, 5 s, then every 10 s) and, after 10 seconds without an
   answer (longer than a handover takes), starts the bridge itself. It prints nothing about this. It
   exits only on `claim released`, `bridge updated`, or a bridge that can't be started. A bridge that
   answers with a failure (a 5xx) is asked again with the same backoff, and never replaced; any other
@@ -372,11 +436,11 @@ Browser text calls the bridge "Niptuck"; CLI and skill text call it "the bridge"
   the bridge was up. Lost claims are forgotten by the same clock.
 - **The hooks never start a bridge**. `niptuck hook pre-edit` keeps its 1-second budget (the longer
   wait is only for a handover in progress), so edits made while the bridge is down go unrecorded.
-  `niptuck hook session-end`, finding no bridge, writes `~/.local/state/niptuck/released/<session-id>`,
+  `niptuck hook session-end`, finding no bridge, writes `~/.local/state/niptuck/released/<token>`,
   and the next bridge to start releases those claims at once.
 
 **The extension never connects**: the bridge records when the extension was last connected, and
-`niptuck claim` (only that command) warns in one of two forms:
+the claim tool (only that tool) warns in one of two forms:
 
 - never connected: `extension not connected`, with the install steps (see
   [Installation and updates](#installation-and-updates));
@@ -387,8 +451,8 @@ Last seen is kept in the database, stamped at `hello`, on disconnect and by the 
 connected. An extension gone less than 30 seconds (a worker restart, a self-update reload, a
 handover) isn't warned about: it's back within seconds.
 
-When the extension connects, each watcher with claims prints `extension connected`, and the skill
-relays it: only when it was away 30 seconds or more (or has never connected), so those blips stay
+When the extension connects, each session with claims gets `extension connected` (printed by its
+watcher, or as a `tweaks` event), and the agent relays it, as the MCP server's instructions say: only when it was away 30 seconds or more (or has never connected), so those blips stay
 quiet. There's no timeout: without the extension nothing can be sent.
 
 **A handover that fails**: when the new bridge fails to start or doesn't answer within 5 seconds, the
@@ -432,7 +496,7 @@ development build reads.
   `chrome-extension://<id>`, or none for the CLI, is accepted.
 - Check the `Host` header is `127.0.0.1:<port>` or `localhost:<port>`. This blocks DNS rebinding,
   where a hostile page makes itself same-origin with the bridge.
-- Content inside a brief that came from the page (text, HTML, class names) is presented to Claude as
+- Content inside a brief that came from the page (text, HTML, class names) is presented to the agent as
   data describing the element, between the notice line and `End of page data.`; the request and the
   conversation sit outside that region. Only the tweak's text is the developer's request.
 
@@ -451,38 +515,42 @@ Decided in [Bridge contract: API, message schema and data model](https://github.
   (`PUT /tweaks/:n/screenshot`, PNG) after the tweak is created, and stored as files beside the
   database (`screenshots/<n>.png`; 204, or `no-tweak`, `bad-request` for anything but a PNG, or
   `too-large` over 16 MiB).
-- **CLI ↔ bridge**: plain HTTP. Every request carries `x-niptuck: 1`, `x-niptuck-protocol: <n>` and the
-  session ID. Endpoints: `POST /sessions` (register and check in), `POST /sessions/end` (the
+- **CLI ↔ bridge** (the MCP server's tools and stream, the watcher and the hooks): plain HTTP. Every
+  request carries `x-niptuck: 1`, `x-niptuck-protocol: <n>` and, once it has one, the session token.
+  Endpoints: `POST /sessions` (`{agent, folder}`: register and check in; without a session header it
+  starts a new session and mints its token, `nt_` and 16 random characters, which the claim tool
+  returns), `POST /sessions/end` (the
   session-end hook: releases everything, answers 204), `GET/POST/DELETE /claims`,
-  `GET /inbox?after=<seq>` (long-poll; one line of at most 500 characters per event; it also
-  acknowledges, see below), `POST /tweaks/:n/work` (returns the brief as text, sets `working` and
+  `GET /inbox?after=<seq>` (long-poll; one line of at most 500 characters per event, with the tweak's
+  number when it is about one; it also acknowledges, see below), `POST /tweaks/:n/work` (returns the brief as text, sets `working` and
   starts undo capture for the session; a POST because fetching changes state),
-  `POST /tweaks/:n/status` (`{status, message}`: `done`, `question` or `declined` with Claude's
+  `POST /tweaks/:n/status` (`{status, message}`: `done`, `question` or `declined` with the agent's
   summary, question or reason, or `queued` with none; it answers `{number, status}`),
   `POST /tweaks/:n/entries` (`{kind: "plan", text}`, answered the same way), `GET /tweaks/:n/undo`
-  (`niptuck undo`: the change to reverse by hand, as text) and `POST /tweaks/:n/undone` (`{message}`,
+  (the `undo` tool: the change to reverse by hand, as text) and `POST /tweaks/:n/undone` (`{message}`,
   answered like a status change with `undo: "undone"`; a decline of an undo-requested change answers
   with `undo: "declined"`), and `POST /edits/before` (`{path}`, absolute: the edit hook sends a file's path
   before an agent edits it; the bridge saves the before copy if the session is capturing, then
-  answers 204 either way; see [Undo](#undo)). Every CLI request counts as the
+  answers 204 either way; see [Undo](#undo)). Every request with a session counts as the
   session checking in (an inbox long-poll for as long as it's held), and a reply may carry
-  `x-niptuck-warning` lines (`no watcher running`, `claim lost: …`), which the CLI prints on stderr
-  once each; the watcher's inbox and the hooks get none. Command names and event lines are in [The niptuck CLI](#the-niptuck-cli),
-  decided in [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10).
+  `x-niptuck-warning` lines (`no watcher running`, `claim lost: …`), which a tool returns as text
+  blocks after its result, once each; the watcher's inbox and the hooks get none. Tool names and
+  event lines are in [The agent's side](#the-agents-side), first decided for the CLI in
+  [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10).
 - **WebSocket messages**: to the bridge `hello {protocol, lastSeq, version, reloadedFor?, granted?}` (the
   extension's version, and the version it last reloaded itself for or `""`, recorded by the bridge
-  for `niptuck claim`'s reload warning; `granted`, whether it has site access, for its access warning),
+  for the claim tool's reload warning; `granted`, whether it has site access, for its access warning),
   `access {granted}` (site access granted or removed since the hello), `create`, `reply`, `again`, `undo`,
   `withdraw`, `resolve`; from the bridge a snapshot or events, and refusals. A request carries the worker's
   `ref`, which the bridge echoes in a `result` (`create`: the tweak's number, or why not); the
   socket stays open. `create` is `{ref, url, request, targets, anchor, screenshot?}`; the bridge refuses it with
   `bad-request` for a malformed one, and `no-claim` for a page no claim covers (so every stored
   tweak has a session). `reply` is `{ref, number, text}`, answered with the number, or `not-asked`
-  when Claude isn't waiting on a question, `no-tweak` or `bad-request`. `again` is `{ref, number}`, the card's
-  **Send again**, answered with the number, or `picked-up` once Claude has confirmed the tweak. `undo` is `{ref, number}`, the card's
-  **Undo** or **Ask Claude to undo**, answered with the number, `not-undoable` (with why, as the card shows it) or `undo-failed`
+  when the agent isn't waiting on a question, `no-tweak` or `bad-request`. `again` is `{ref, number}`, the card's
+  **Send again**, answered with the number, or `picked-up` once the agent has confirmed the tweak. `undo` is `{ref, number}`, the card's
+  **Undo** or **Ask the agent to undo**, answered with the number, `not-undoable` (with why, as the card shows it) or `undo-failed`
   (a write failed and nothing changed); a `tweak-undone` or `tweak-undo-conflict` event follows (see [Undo](#undo)). 
-  `withdraw` is `{ref, number}`, the card's **Withdraw**, answered with the number or `not-open` (Claude
+  `withdraw` is `{ref, number}`, the card's **Withdraw**, answered with the number or `not-open` (the agent
   has finished it, or it's resolved already); a `tweak-withdrawn` event follows (the session's
   `withdrawn` line), or `tweak-resolved` for a tweak still `sent` that never reached a session. `resolve`
   is `{ref, number}`, the card's **Resolve** of a `done` or `declined` tweak, answered with the number or
@@ -496,23 +564,29 @@ Decided in [Bridge contract: API, message schema and data model](https://github.
   folder and how (`lapsed`, `released`, `ended`) of the session that let go of its page. The socket
   shows every folder from `~`, as the card and side panel name it. And `tweak-created`, `tweak-handed` (passed to the session claiming its page now),
   `tweak-status`, `tweak-replied`, `tweak-again`, `tweak-undo-conflict`, `tweak-undone`, `tweak-withdrawn` and `tweak-resolved` events carry whole tweaks, entries included, and the tweak's `change` (state, whether the git check ran, recorded and unrecorded file paths, never contents) once capture has ended for it. Their shapes, with the `GET /inbox`
-  reply `{seq, claims, lines: [{seq, text}]}` (`claims` is how many the session has left, which
-  `niptuck watch` exits on), are in `schema/`.
+  reply `{seq, claims, lines: [{seq, tweak?, text}]}` (`claims` is how many the session has left, which
+  `niptuck watch` and a `tweaks` stream end on), are in `schema/`.
 - **Event log**: the bridge keeps current state plus an append-only event log with a monotonic
   sequence. Clients remember the last sequence seen and get everything newer on reconnect, or a
   fresh snapshot if too far behind. One event is for the watchers only and never reaches a socket:
   `extension-connected`, logged once for each session with claims. Inbox acknowledgement and redelivery use the same log:
   `GET /inbox?after=<seq>` acknowledges the session's lines up to `seq` (each session's cursor is
   in `deliveries`), and without `after` it starts where the last watcher left off, so a line handed
-  out but never acknowledged is handed out again.
+  out but never acknowledged is handed out again. A read without `after` is answered at once, so a
+  new watcher learns where it stands: the cursor a `tweaks` stream's heartbeat carries from the
+  start.
 - **Versioning**: one integer protocol version, in the WebSocket `hello` and every CLI request. The
   bridge accepts only its own and refuses anything else with a clear message ("This extension
   speaks protocol 2; the bridge speaks 3. Reload the extension."). No negotiation: binary, extension
   and plugin ship together.
 - **Schema**: JSON Schema files in `schema/` plus a folder of example messages are the source of
   truth. Go and JavaScript tests both check against the examples. No code generation.
-- **Not tied to one agent**: a session records which agent it is (`agent: claude-code` in v1). The
-  CLI takes the session ID from the agent's environment (`CLAUDE_CODE_SESSION_ID`) or `--session`.
+- **Not tied to one agent**: a session is the token the bridge minted at its first claim, never the
+  agent's own session ID (only OpenCode sends one with MCP calls). It records its agent, `claude-code`,
+  `opencode` or `other`, from the MCP client's name, and the browser names it. The tools take the
+  token as `session`, and `niptuck watch` as `--session`. Only the hooks read the agent's own session
+  ID, from their input, and find the token through the link the `claimed` hook wrote (see
+  [Capture](#capture)).
 
 **Tweak numbers** are bridge-wide and permanent: "Tweak 12" on cards (and a pin's accessible name;
 the pin itself shows no number, which would read as a count), `12` in the CLI.
@@ -522,19 +596,22 @@ the pin itself shows no number, which would read as a count), `12` in the CLI.
 | Status | Set by | Shown as |
 |---|---|---|
 | `sent` | bridge, on creation and after your reply | Waiting for a session |
-| `delivered` | bridge, when the watcher prints the event | Claude has it |
-| `queued` | Claude, when finishing other work or another tweak first | Queued |
-| `working` | Claude, by fetching the brief (`niptuck work`); a plan is optional | Claude is working on it |
-| `question` | Claude | Claude has a question |
-| `done` | Claude, with its summary | Change saved |
-| `declined` | Claude, with its reason | Declined |
-| `withdrawn` | you, from the card, before Claude finished; also resolves the tweak | Withdrawn |
+| `delivered` | bridge, when the watcher prints the event or the stream sends it | Claude Code has it |
+| `queued` | the agent, when finishing other work or another tweak first | Queued |
+| `working` | the agent, by fetching the brief (the `work` tool); a plan is optional | Claude Code is working on it |
+| `question` | the agent | Claude Code has a question |
+| `done` | the agent, with its summary | Change saved |
+| `declined` | the agent, with its reason | Declined |
+| `withdrawn` | you, from the card, before the agent finished; also resolves the tweak | Withdrawn |
 
-Which changes Claude may make is one table in the bridge's store, so the other tickets extend it
+Where the card names the agent, it is the session's: "Claude Code", "OpenCode", or "The agent" for
+any other (and where no session holds the page).
+
+Which changes the agent may make is one table in the bridge's store, so the other tickets extend it
 rather than add checks: `sent`, `delivered` or `queued` to `working`, `queued` or `declined`, and
 `working` to `working`, `question`, `done` or `declined`; a `question` can only be declined. Your
 reply reopens a question as `sent`, logging `tweak-replied` (the inbox's `reply` line, for the
-session that asked); the card then reads "Reply sent", then "Claude has your reply". Done and
+session that asked); the card then reads "Reply sent", then "Claude Code has your reply" (naming the agent). Done and
 declined are final. Anything else is refused with `wrong-status` (409) and a line saying what to
 do (`done` before `work`, `work` while a question waits). A session can only change tweaks sent to
 it (`not-yours`, 409), and an unknown number is `no-tweak` (404).
@@ -545,7 +622,7 @@ resolves it too. A resolved tweak carries `resolvedAt`, and `deleteAt`, when it 
 A change has its own state: `recorded`, `nothing-recorded`, `undo-requested` or `undone` (see
 [Undo](#undo)).
 
-**Conversation entries**: `{from: you|claude|bridge, kind, text, at}`, where kind is `request`, `plan`,
+**Conversation entries**: `{from: you|claude|bridge, kind, text, at}` (`claude` is the agent, whichever it is), where kind is `request`, `plan`,
 `question`, `reply`, `summary`, `reason`, `undo` or `notice` (written by the bridge, for example
 when a tweak passes to another session; see [When the session goes quiet](#when-the-session-goes-quiet)).
 
@@ -553,7 +630,8 @@ when a tweak passes to another session; see [When the session goes quiet](#when-
 
 | Table | Key fields |
 |---|---|
-| `sessions` | id (agent session ID), agent, folder, label, last check-in |
+| `sessions` | id (the session token, `nt_…`), agent (`claude-code`, `opencode` or `other`), folder, label, last check-in |
+| `ending` | session: the sessions from before tokens, which the bridge ends at its first start (migration 8) |
 | `claims` | id, session, pattern, created |
 | `lapsed_claims` | id, session, pattern, created, lapsed at, lost to (the folder that claimed an overlapping pattern since), reported |
 | `tweaks` | number, session, page, page URL, status, status at, resolved at, created/updated, targets (JSON), click anchor, screenshot path; resends and wait from (the unconfirmed-tweak wait, see [No lost tweaks](#no-lost-tweaks)); `left_*` (by, why, status, status at, capturing: the session that let go of the page, how, and the tweak's state then, so a lapsed claim's tweaks come back as they were); line (the last inbox line it had: `new` or `reply`); delivered at and first edit at (when its first line was acknowledged and its first before copy recorded, see [Open measurements](#open-measurements)) |
@@ -577,17 +655,21 @@ shaped as in [Finding the source](#finding-the-source), and in `schema/create.js
 
 ### No lost tweaks
 
-The inbox is acknowledged in two stages, because a printed line isn't proof Claude got it (the
+The inbox is acknowledged in two stages, because a line passed on isn't proof the agent got it (the
 Monitor research saw a burst lose one line and cut another):
 
 - `niptuck watch` prints at most one line every 250 ms, outside Monitor's 200 ms batching window, and
-  acknowledges each line once printed (it asks for what comes after that line). That sets `delivered`,
-  and the bridge redelivers anything unacknowledged when a watcher reconnects.
-- A printed tweak is confirmed only when Claude runs `niptuck work` or `niptuck queue` on it (or
-  `niptuck decline`: anything that moves it on from `delivered`). Otherwise
-  the bridge redelivers it as an `again:` line after 3 minutes, at most twice. Each wait runs from
+  acknowledges each line once printed (it asks for what comes after that line). A `tweaks` stream
+  does the same with each event it sends: its cursor is the inbox sequence, so a server that comes
+  back with its cursor (a restart, a plugin update) gets only what came after it. That sets
+  `delivered`, and the bridge redelivers anything unacknowledged when a watcher reconnects.
+- A delivered tweak is confirmed only when the agent calls `work` or `queue` on it (or `decline`:
+  anything that moves it on from `delivered`). Otherwise
+  the bridge redelivers it as an `again:` line after 3 minutes, at most twice (as a stream event, a
+  new event with its own `eventId`). Each wait runs from
   the ack of the line before, so a watcher that was away doesn't get both at once. After the second goes
-  unanswered, the card says "Claude hasn't picked this up. The session may be busy." with a
+  unanswered, the card says "Claude Code hasn't picked this up. The session may be busy." (naming the
+  agent) with a
   **Send again** button that sends one more `again:`. The status stays `delivered`; the card works
   out the text from the wait and the number of resends: a delivered tweak carries `resends` and
   `againAt` (when the current wait ends), and the card says so once `resends` is 2 or more and
@@ -602,14 +684,14 @@ Monitor research saw a burst lose one line and cut another):
 ### When the session goes quiet
 
 Decided in [Failure states: when the Claude side goes quiet](https://github.com/joelmoss/niptuck/issues/21).
-The bridge has two signals about a session: a fast one, whether its watcher's long-poll is
-connected, and a slow one, the [claim lapse](#claims) after 10 minutes with no check-in. Because the
+The bridge has two signals about a session: a fast one, whether its watcher is connected (a
+`niptuck watch` long-poll, or an open `tweaks` stream, which counts the same), and a slow one, the [claim lapse](#claims) after 10 minutes with no check-in. Because the
 watcher counts as checking in, a lapse in practice means the watcher has been gone for 10 minutes.
 
 - **No watcher**: after about 60 seconds without a connected watcher (counted from its last
   long-poll, its newest claim or the bridge starting), while the session still has
-  claims, every `niptuck` command from it prints `no watcher running: start a Monitor with niptuck watch`
-  on stderr (the skill re-arms), and the card of a tweak waiting on it says "Waiting for the session
+  claims, every tool call from it carries the warning `no watcher running: listen for this session's
+  tweaks again, as the claim said` (the agent starts listening again without comment), and the card of a tweak waiting on it says "Waiting for the session
   in `<folder>`, which isn't listening right now". The badge doesn't change.
 - **Tweaks follow the page, not the session**: when a session loses a claim (released, lapsed or
   ended), its open tweaks on those pages (`sent`, `delivered`, `queued`, `working`, `question`) go
@@ -619,7 +701,7 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 - **A lapse ends capture**: the bridge deletes the marker file, reads the after contents and runs the
   git check, as at `done`. A crashed session can't leave its edit hook recording.
 - **Handed over part-way**: a `working` tweak that passes to another session keeps its one change.
-  The next `niptuck work` extends it, keeping the first before copies. The bridge adds a `notice` entry
+  The next `work` extends it, keeping the first before copies. The bridge adds a `notice` entry
   to the conversation when the next session claims the page (so a restored session's conversation
   has none), shown on the card and in the brief: "The session in `~/dev/ernie` stopped
   responding. Files already changed: `app/views/x.rb`." (or "released this page", or "ended"). Every
@@ -631,34 +713,39 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
   "The session in `~/dev/ernie` stopped responding 3 min ago. It gets this page back if it returns,
   or claim it from another session with `/niptuck https://ernie.localhost/*`", with the command to copy.
 - **The same session comes back**: a lapsed claim is kept for 24 hours from its lapse and restored at the session's
-  next check-in, unless another session has since claimed an overlapping pattern. `niptuck watch`
-  prints `claim restored: <pattern>`. The session's tweaks return to it with their status from before
+  next check-in, unless another session has since claimed an overlapping pattern. Its watcher or
+  stream gets `claim restored: <pattern>`. The session's tweaks return to it with their status from before
   the lapse, with no `again:` line; a `working` tweak starts capture again, extending the same change.
   Edits made during the lapse passed the hook with no marker, so the git check (whose baseline is
   still the tree from when the tweak first entered `working`) lists them as unrecorded files.
-- **Someone else claimed it meanwhile**: the session's next command, or its watcher, says
+- **Someone else claimed it meanwhile**: the session's next tool call, or its watcher, says
   `claim lost: <pattern> is now claimed by the session in <folder>: leave its tweaks to that session,
-  or claim another page with /niptuck <url>`, and its status commands on those
+  or claim another page with /niptuck <url>`, and its status tools on those
   tweaks are refused with the same message.
 - **Working with no end**: no timeout while the session is alive, since real changes can take long.
-  The card shows the time: "Claude is working on it · 6 min". Every length of time Niptuck shows reads
+  The card shows the time: "Claude Code is working on it · 6 min". Every length of time Niptuck shows reads
   this way, in its largest whole unit: "12 s", "6 min", "5 h", then "3 days" from 2 days on.
 - **Withdraw**: the card of any open tweak has **Withdraw**. It sets `withdrawn` and resolves the
   tweak (shown with resolved tweaks, with Undo if edits were recorded). A `sent` tweak is simply
   resolved. One that already reached the session (`delivered`, `queued`, `question`, `working`) also
-  sends `tweak <n> withdrawn`; the skill stops and runs `niptuck decline <n> 'withdrawn'`, which ends
-  capture. Capture isn't ended at the click, which would lose edits Claude has started without
+  sends `tweak <n> withdrawn`; the agent stops and calls `decline(n, "withdrawn")`, which ends
+  capture. Capture isn't ended at the click, which would lose edits the agent has started without
   flagging them. A later `done`, `ask` or `decline` on a withdrawn tweak ends capture, keeps the
-  change, exits 0 and prints `tweak 12: withdrawn, change kept for Undo`; `niptuck work` on one prints
+  change, succeeds and returns `tweak 12: withdrawn, change kept for Undo`; `work` on one returns
   `tweak 12: withdrawn, skip it` and starts no capture (ending the capture of that tweak, if it was
-  still capturing). The status stays `withdrawn` throughout: Claude's `decline` doesn't make it
-  `declined`. If Claude runs nothing more on it, capture ends at the next `niptuck work`, a lapse, or the
+  still capturing). The status stays `withdrawn` throughout: the agent's `decline` doesn't make it
+  `declined`. If the agent calls nothing more on it, capture ends at the next `work`, a lapse, or the
   session ending. Any `new`, `reply` or `again:` line of a withdrawn tweak still waiting in the inbox
   isn't handed out. The card closes and says "Tweak 12 withdrawn. It's in the side panel.", as
   **Resolve** does with "resolved". **Withdraw** and **Resolve** share the card's foot: Withdraw while
-  Claude is on it, Resolve once it's `done` or `declined`.
-- **The Monitor ends unexpectedly** (crash, killed, non-zero exit): the skill starts it again once;
-  if it ends again within a minute, it tells the developer with the error and stops.
+  the agent is on it, Resolve once it's `done` or `declined`.
+- **The Monitor ends unexpectedly** (Claude Code; crash, killed, non-zero exit): as the claim's result
+  says, the agent starts it again once; if it ends again within a minute, it tells the developer
+  with the error and stops.
+- **A stream ends**: when the session has no claims left, a `tweaks` stream sends any waiting
+  events and its last line (`claim released: …` or `claim lost: …`) first, then
+  `notifications/events/terminated` (`Forbidden`). OpenCode pauses the automation on that and tells
+  the session nothing, which is why the line comes first.
 
 ## Claims
 
@@ -676,12 +763,16 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
 - Overlapping claims are refused. If any URL could match both an existing claim and the new one, the
   new claim is rejected, and the message names the pattern and session holding it. Every page has
   exactly one owner.
-- A claim ends at once with `/niptuck release`, or when its session ends: the plugin's `SessionEnd`
-  hook (`niptuck hook session-end`) releases it on exit and on `/clear`. A `/clear` starts a new
-  session without the skill's instructions, so claims are released, not re-keyed; run
-  `/niptuck <URL>` again afterwards.
+- A claim ends at once with `/niptuck release`, or when its session ends: `niptuck hook session-end`
+  releases it. In Claude Code that is the plugin's `SessionEnd` hook, on exit and on `/clear` (a
+  `/clear` starts a new conversation, so claims are released, not re-keyed; run `/niptuck <URL>`
+  again afterwards). OpenCode sessions never exit, so the OpenCode plugin runs it when a session is
+  archived or deleted; a session left open keeps its pages until they are released or claimed from
+  another session.
+- Every claim a conversation makes belongs to one session: the claim tool returns the token on the
+  first claim, and a later claim passes it back as `session` (say `/blog/*` after `/admin/*`).
 - As a backstop for crashes and missed hooks, a claim lapses after 10 minutes with no check-in from
-  its session. Any `niptuck` command, the watcher and the edit hook all count as checking in, so a
+  its session. Any tool call, the watcher (or an open `tweaks` stream) and the edit hook all count as checking in, so a
   late re-arm after a long turn doesn't lose the claim. Tweaks sent in the gap wait in the inbox. A
   lapsed claim comes back if the same session returns within 24 hours and nobody has claimed those
   pages meanwhile (see [When the session goes quiet](#when-the-session-goes-quiet)).
@@ -698,8 +789,8 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
   label; it is dashed where ⇧-click would add or take out an element.
 - **Several elements**: **⇧-click** adds elements, numbered. One tweak covers them all; each
   element's context is numbered to match, and the pin sits on element 1.
-- **Text**: select text, then tweak it ("reword this"). Claude gets the exact selected text.
-- **Area**: drag a box over any region, including empty space ("put a button here"). Claude gets the
+- **Text**: select text, then tweak it ("reword this"). The agent gets the exact selected text.
+- **Area**: drag a box over any region, including empty space ("put a button here"). The agent gets the
   box, the elements inside it, and the screenshot. Like the hover outline, the box has no label.
 - **The gestures**: ⇧-click (or ⌥⇧-click) is ours only while a composer of elements is open: it
   adds the element, or takes it out again. Otherwise a plain ⇧-click is the page's, and ⌥⇧-click
@@ -774,7 +865,7 @@ is shown as given, marked "not found in project", not dropped. A webpack source,
 dev-server URL: the scheme, the name, any loader query and a leading `./` are dropped. A symlink in the project that
 leads outside it doesn't count as in it.
 
-**Vue (file only)**: the brief gives the file and tells Claude to search that file for the element's
+**Vue (file only)**: the brief gives the file and tells the agent to search that file for the element's
 search clues.
 
 **Source maps**:
@@ -808,7 +899,7 @@ template (`component`, file only), innermost first. A Proscenium class name
 such sheet gives nothing, since the suffix alone can't tell `/` from `.` or `-`.
 
 **Selected text**: the target is the element containing the selection, mapped as element 1, plus
-the exact selected text and about 40 characters on either side, so Claude can tell which occurrence
+the exact selected text and about 40 characters on either side, so the agent can tell which occurrence
 it is.
 
 **Areas**: the box (page and viewport coordinates); the smallest element containing the whole box,
@@ -852,8 +943,8 @@ renders the brief from it and the conversation.
 
 ### The brief
 
-Rendered by the bridge (Go, tested with golden files) each time `niptuck work <n>` runs; Markdown on
-stdout. After a reply, it is the same brief, re-rendered from the targets captured at pick time
+Rendered by the bridge (Go, tested with golden files) each time the `work` tool runs; Markdown, as
+the tool's text. After a reply, it is the same brief, re-rendered from the targets captured at pick time
 (the page isn't mapped again), plus a **Latest** line and the whole conversation, plans included.
 
 Example: two elements on Ernie (React 18 + ERB), after one question and reply:
@@ -907,7 +998,7 @@ End of page data.
 2. **You** (question): Solid green, or the outline variant?
 3. **Developer** (reply): yes, the outline variant
 
-When finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.
+When finished, call exactly one of `done(12, '…')`, `ask(12, '…')` or `decline(12, '…')`.
 `````
 
 "Where to look" lists, for each element, the innermost location from each mapper, then the CSS
@@ -932,9 +1023,9 @@ Variants:
   `## Elements 6–N`: label, source location (or the top 3 clues), and selector. The screenshot still outlines them all.
 - **The page data** runs from the notice line to `End of page data.`, which every brief has. The
   request, the **Latest** line, the Conversation section and the footer are outside it: they are
-  the developer's words, Claude's own and the bridge's.
+  the developer's words, the agent's own and the bridge's.
 - **The footer** (the finishing commands, with the number filled in) ends every brief. It repeats
-  the skill, but sits where Claude is reading.
+  the MCP server's instructions, but sits where the agent is reading.
 
 **Page text can't break out**: every page-derived string is either on one line, in backticks or
 quoted with JSON escaping, newlines collapsed to spaces (a backtick inside gets a longer backtick
@@ -947,7 +1038,7 @@ own voice.
 
 Captured for every tweak: the visible area around the element or elements plus a margin, with them
 outlined, at most 1600px, saved as a PNG beside the database. The brief gives its path and says to
-view it when the request is about how something looks. Claude decides per tweak, so a text change
+view it when the request is about how something looks. The agent decides per tweak, so a text change
 costs nothing extra.
 
 How it's made (decided in [Extension architecture](https://github.com/joelmoss/niptuck/issues/12)):
@@ -979,64 +1070,108 @@ How it's made (decided in [Extension architecture](https://github.com/joelmoss/n
 Captures queue in the worker to stay within Chrome's limit of two a second: each starts at least
 550 ms after the one before, refused ones included.
 
-## Claude's side
+## The agent's side
 
-Decided in [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10).
+Decided for the CLI in [The niptuck CLI and the /niptuck skill](https://github.com/joelmoss/niptuck/issues/10),
+and moved to MCP in [ADR 0004](adr/0004-agents-use-niptuck-through-mcp.md) and
+[#109](https://github.com/joelmoss/niptuck/issues/109).
 
-- The Monitor event is a short pointer, not the brief: Monitor caps a line at 500 characters and a
-  notification at 3000 ([Monitor limits](https://github.com/joelmoss/niptuck/issues/3)). One command,
-  `niptuck work <n>`, fetches the brief and marks the tweak as being worked on.
-- The card shows "Claude has it" as soon as the watcher prints the tweak. A short plan from Claude
-  naming the file it's editing is optional.
-- Statuses: **Sent** (waiting for a session) → **Queued** (delivered while Claude is busy) →
+- The event that wakes the session is a short pointer, not the brief: Monitor caps a line at 500
+  characters and a notification at 3000 ([Monitor limits](https://github.com/joelmoss/niptuck/issues/3)).
+  One tool, `work`, fetches the brief and marks the tweak as being worked on.
+- The card shows "Claude Code has it" (naming the agent) as soon as the line is delivered. A short
+  plan from the agent naming the file it's editing is optional.
+- Statuses: **Sent** (waiting for a session) → **Queued** (delivered while the agent is busy) →
   **Working** → **Question** (waiting for your reply) / **Done** / **Declined** (with a reason, e.g.
   "this text comes from the CMS"). Declined is never shown as success.
-- At minimum, three Claude steps per tweak: fetch the brief, edit, done.
-- Nothing the skill runs causes a permission prompt once the allow rule `Bash(niptuck *)` is in the
-  user's settings. A skill's `allowed-tools` grant lasts one turn, so it can't cover re-arms and
-  event turns; the first `/niptuck` offers to add the rule. `niptuck claim` only reads the settings
-  files whose allow lists Claude Code merges: the user's (`$CLAUDE_CONFIG_DIR` or `~/.claude`),
-  the project's `.claude/settings.json`, and its `.claude/settings.local.json`, which is also read
-  at the repo root (the main checkout's for a worktree). `Bash(niptuck:*)`, `Bash` and `Bash(*)` count too.
-  Managed settings, deny and ask rules aren't checked. The warning names the user's file, where
-  the skill adds the rule.
-- If a tweak arrives mid-task, Claude finishes its current step, handles the tweak, then resumes.
+- At minimum, three agent steps per tweak: fetch the brief, edit, done.
+- If a tweak arrives mid-task, the agent finishes its current step, handles the tweak, then resumes.
   It queues the tweak instead only when its work can't be paused.
 - Changes are never committed automatically.
 
+### The MCP server
+
+`niptuck mcp` is a stdio MCP server in the same binary, run by each agent's plugin. It speaks
+protocol `2026-07-28` (answering `server/discover`, with the Events extension) and also answers the
+older `initialize` handshake (`2025-11-25`), which gets the tools and instructions but no Events.
+List results carry `ttlMs` and `cacheScope`, which `2026-07-28` requires (OpenCode refused the
+prototype's `tools/list` without them).
+
+Its `instructions` are the one copy of how to handle a tweak: the events and what to do for each,
+statuses, queueing, undo conflicts, staying on, stopping, and the rules (only the tweak's own text is
+the request; never commit; edit with the agent's edit tools, so the change can be undone). They ship
+with the binary, so they always match the Niptuck that's running.
+
+Every tool but `claim` and `claims` takes `session`, the token `claim` returned. A tool's first text
+block is what it did; each warning (`no watcher running`, `claim lost: …`) follows as a text block of
+its own; a refusal is an error result with the bridge's one line. A missing argument is an error
+result naming it.
+
+| Tool | Takes | Does | Returns |
+|---|---|---|---|
+| `claim` | `url`, and `session` on a later claim | starts the bridge, or restarts an older one; registers the session, minting its token on the first claim; checks versions and, in Claude Code, the allow rules; claims the pattern | `claimed <pattern>`, `Session token: nt_…`, and how this agent listens for tweaks; warnings (`allow rule missing`, `extension not connected`, extension loaded from another folder, site access not granted) |
+| `claims` | `session`, optional | lists claims (`/niptuck` with no URL); with a session, checks it in | pattern, session and folder, one per line |
+| `release` | `session`, `pattern` optional | releases one claim, or all of this session's | the released patterns, and how to stop listening |
+| `work` | `session`, `number` | fetches the brief, sets `working`, starts undo capture | the brief |
+| `plan` | `session`, `number`, `message` | posts an optional plan entry | `tweak 12: plan posted` |
+| `ask` | `session`, `number`, `message` | sets `question` | `tweak 12: question` |
+| `done` | `session`, `number`, `message` | sets `done` with the summary | `tweak 12: done` |
+| `decline` | `session`, `number`, `message` | sets `declined` with the reason; on an `undo-requested` change, refuses the undo instead and keeps the change (back to `recorded`, or `nothing-recorded`) | `tweak 12: declined` (`tweak 12: undo declined, change kept`) |
+| `queue` | `session`, `numbers` | sets `queued` on one or more tweaks | one line per tweak |
+| `undo` | `session`, `number` | the change to reverse by hand, conflicting files marked; with nothing recorded, the agent's summary and the unrecorded files instead; starts no capture, changes no status | each file's diff |
+| `undone` | `session`, `number`, `message` | reports a conflicting undo resolved by hand; the change becomes `undone` | `tweak 12: undone` |
+
+The `tweaks` event (see [Delivery to the agent](#delivery-to-the-agent)): `events/stream` with
+`{"session": "<token>"}` answers `notifications/events/active`, then one
+`notifications/events/event` per line (`eventId` `niptuck-<seq>`, `data` `{number?, line}`, and the
+cursor), and a `notifications/events/heartbeat` carrying the cursor when nothing else was sent for
+the heartbeat (30 s by default; a client may ask for 1 to 60 s). The cursor is the session's inbox
+sequence; a `null` cursor starts where the session's inbox was last acknowledged. A stream for a
+session with no claims is refused (`Forbidden`). When the session has no claims left, the stream
+sends its last line (`claim released: …` or `claim lost: …`), then `notifications/events/terminated`
+(`Forbidden`, -32024); after a `bridge updated` line it ends `Unsupported` (-32026). A
+`notifications/cancelled` ends it quietly.
+
+**Permissions**: nothing a session runs should stop for a prompt.
+
+- In Claude Code, the claim tool checks the settings files whose allow lists Claude Code merges: the
+  user's (`$CLAUDE_CONFIG_DIR` or `~/.claude`), the project's `.claude/settings.json`, and its
+  `.claude/settings.local.json`, which is also read at the repo root (the main checkout's for a
+  worktree). It looks for two rules: `mcp__plugin_niptuck_niptuck` (or `…__*`), for the tools, and
+  `Bash(niptuck watch *)`, for the watcher, which `Bash(niptuck watch:*)`, `Bash(niptuck *)` (the v1
+  rule), `Bash(niptuck:*)`, `Bash` and `Bash(*)` also cover. For each one missing it warns `allow rule
+  missing: add "…" to permissions.allow in ~/.claude/settings.json, or Niptuck may stop for
+  permission`, and the agent asks the developer once whether to add it. It never removes a rule.
+  Managed settings, deny and ask rules aren't checked. The skill's `allowed-tools` grants both for
+  the `/niptuck` turn only, so it can't cover later event turns.
+- In OpenCode, the plugin lets Niptuck's own tools (`niptuck_*`) run without asking, since they only
+  talk to the local bridge, and allows nothing else; a rule of the developer's that denies them still
+  wins.
+
 ### The niptuck CLI
 
-Output is plain text for Claude to read: the brief is Markdown on stdout, status commands print one
-confirmation line (`tweak 12: done`), and errors go to stderr with a non-zero exit and a line saying
-what to do (`port 47391 is in use by another program: set NIPTUCK_PORT`). A message is one quoted argument, or `-`
-to read it from stdin.
+What remains a command: what must be one (the watcher, the hooks, the bridge, the MCP server) and what
+helps diagnose. Output is plain text; errors go to stderr with a non-zero exit and a line saying what
+to do (`port 47391 is in use by another program: set NIPTUCK_PORT`).
 
 | Command | Does | Prints |
 |---|---|---|
-| `niptuck claim <url>` | starts the bridge, or restarts an older one; registers the session; checks versions and the allow rule; claims the pattern | the claim, any warnings (`allow rule missing`, `extension not connected`, extension loaded from another folder), "now run niptuck watch" |
-| `niptuck claims` | lists claims (`/niptuck` with no URL) | pattern, session and folder, one per line |
-| `niptuck release [pattern]` | releases one claim, or all of this session's | the released patterns |
-| `niptuck watch` | the Monitor command: long-polls the inbox | event lines |
-| `niptuck work <n>` | fetches the brief, sets `working`, starts undo capture | the brief |
-| `niptuck plan <n> <msg>` | posts an optional plan entry | `tweak 12: plan posted` |
-| `niptuck ask <n> <msg>` | sets `question` | `tweak 12: question` |
-| `niptuck done <n> <msg>` | sets `done` with the summary | `tweak 12: done` |
-| `niptuck decline <n> <msg>` | sets `declined` with the reason; on an `undo-requested` change, refuses the undo instead and keeps the change (back to `recorded`, or `nothing-recorded`) | `tweak 12: declined` (`tweak 12: undo declined, change kept`) |
-| `niptuck queue <n>…` | sets `queued` on one or more tweaks | one line per tweak |
-| `niptuck undo <n>` | prints the change to reverse by hand, conflicting files marked; with nothing recorded, Claude's summary and the unrecorded files instead; starts no capture, changes no status | each file's diff |
-| `niptuck undone <n> <msg>` | reports a conflicting undo resolved by hand; the change becomes `undone` | `tweak 12: undone` |
+| `niptuck mcp` | the MCP server, on stdio; the agent's plugin runs it | MCP messages |
+| `niptuck watch --session <token>` | the watcher for an agent without MCP Events (Claude Code's Monitor): long-polls the inbox | event lines |
+| `niptuck claims` | lists claims | pattern, session and folder, one per line |
 | `niptuck version` | asks the running bridge (`GET /bridge`, which names the connected extension's version); starts none | binary, protocol, bridge and extension versions, or `bridge not running` and `extension not connected` |
+| `niptuck hook <name>` | an agent hook: `pre-edit`, `claimed` or `session-end` (see [Capture](#capture)) | nothing |
+| `niptuck bridge` | runs the bridge (the other commands start it as needed) | |
 
-Internal: `niptuck bridge` (the server), `niptuck hook pre-edit`, `niptuck hook session-end`.
-
-**Versions**: any command that finds a running bridge older than itself replaces it (state is in
-SQLite; watchers and the extension reconnect). A bridge refuses a CLI only on a protocol mismatch,
-with "update the plugin, then `/reload-plugins`". The extension keeps itself at the bridge's version.
+**Versions**: any client that finds a running bridge older than itself replaces it (state is in
+SQLite; watchers, streams and the extension reconnect). A bridge refuses a client only on a protocol
+mismatch, with the agent's reload step. The extension keeps itself at the bridge's version.
 See [Installation and updates](#installation-and-updates).
 
 ### Event lines
 
-One line per event, well under Monitor's 500 characters:
+One line per event, well under Monitor's 500 characters. `niptuck watch` prints them, and a `tweaks`
+stream sends each as an event's `line`, with the tweak's `number` beside it when it is about one:
 
 ```
 tweak 12 new: make this button green and say "Save draft" [on /admin/users, 1 element]
@@ -1056,13 +1191,20 @@ An `again:` line repeats the whole line, `tweak 12 again: tweak 12 new: …`, or
 once the developer has answered a question.
 Only the developer's own words appear, cut at 300 characters with `…`. Page text (element labels,
 visible text) never goes in the line; it stays in the brief, marked as data. The path and element
-count come from the bridge. The watcher exits after `claim released` once its session has no claims
-left, and exits at once if started for a session with none.
+count come from the bridge. The watcher exits, and a stream ends, after `claim released` once its
+session has no claims left, and either ends at once if started for a session with none.
 
 ### The /niptuck skill
 
-The skill text, as agreed (frontmatter: `name: niptuck`, so bare `/niptuck` works alongside
-`/niptuck:niptuck`; `disable-model-invocation: true`, so only the developer starts a claim):
+`/niptuck` takes the same arguments in both agents: a URL or pattern claims it, nothing lists the
+claims, and `release [<pattern>]` releases one claim or all of the session's. It only claims, lists
+or releases, and starts listening as the claim's result says; how to handle tweaks is in the MCP
+server's instructions.
+
+In Claude Code it is a skill in the plugin. The skill text, as agreed (frontmatter: `name: niptuck`,
+so bare `/niptuck` works alongside `/niptuck:niptuck`; `disable-model-invocation: true`, so only the
+developer starts a claim; `allowed-tools` grants the tools and the watcher for the turn), kept the same
+as `plugins/niptuck/skills/niptuck/SKILL.md` by `npm run check:consistency`:
 
 ````markdown
 ---
@@ -1089,13 +1231,19 @@ handling tweaks: follow them.
   the pattern), say what was released, and stop.
 ````
 
+In OpenCode, `/niptuck` is a command the plugin adds (`command()` in `plugins/opencode/index.js`). It
+sends the session the same text without the frontmatter, naming the tools `niptuck_*`, with two
+differences: after a claim it starts listening with the one automation the claim's result gives,
+subscribing to the `tweaks` event; and after a release it does what the result says about that
+automation (delete it once the session has no claims left).
+
 ## In the browser
 
 ### Live card
 
 Opens when you send a tweak, in place of the composer, and stays open until **esc** or **×**.
 Clicking around the page leaves it open. It shows the status (with the time spent while working),
-Claude's plan, any question with a reply box, the summary, and **Withdraw** while the tweak is open. It reopens in place after a reload.
+the agent's plan, any question with a reply box, the summary, and **Withdraw** while the tweak is open. It reopens in place after a reload.
 **Withdraw**, **Resolve** and **Undo** are icon buttons (a stop sign, a tick, an arrow turning
 back), each named by its label, which shows as a tooltip on hover or focus. Neither the pin nor the
 card's head names the elements: the pin is a plain marker, and the card's title is "Tweak 12".
@@ -1107,7 +1255,7 @@ written is open.
 - One per tweak, at the point you clicked, coloured by status. Resolved tweaks leave the page.
 - Fade and let clicks pass through while you pick an element.
 - **⌥⇧H** hides or shows them. The setting is remembered per site. While hidden, the card for a tweak
-  you just sent still opens, Claude's questions still pop up, and finished tweaks show a toast.
+  you just sent still opens, the agent's questions still pop up, and finished tweaks show a toast.
 - Pins re-attach by selector after a reload. A pin whose element is gone is listed in the side
   panel.
 
@@ -1175,7 +1323,7 @@ while any of these is true:
 
 How "hasn't already" is detected (decided in
 [Extension architecture](https://github.com/joelmoss/niptuck/issues/12)): a hot update usually lands
-before `niptuck done` arrives, so the content script records update signals from the moment the tweak
+before `done` arrives, so the content script records update signals from the moment the tweak
 enters `working`:
 
 - a full reload (the open card is kept in `chrome.storage.session`, so it notices)
@@ -1185,7 +1333,7 @@ enters `working`:
 
 When `done` arrives, it waits about a second. If any signal arrived since `working` (or during that
 second), it doesn't reload; otherwise it reloads. An undo is treated the same, its signals recorded
-from **Undo** (or from the undo going to Claude) until about a second after `undone`. A tweak whose
+from **Undo** (or from the undo going to the agent) until about a second after `undone`. A tweak whose
 git check found no files changed reloads nothing. A held-back reload happens by itself once nothing
 holds it; **Reload** on the card reloads at once. Each tweak's part in this is one state machine in
 the content script (watching, deciding, held), driven only by what the tab hears (the tweak's
@@ -1204,31 +1352,45 @@ why the hook records and git only checks is in
 
 ### Capture
 
-- At most one tweak per session is **capturing**. `niptuck work <n>` makes it tweak *n*, ending any
-  other first. Capture ends at `niptuck done`, `ask` or `decline` of the capturing tweak (it is
+- At most one tweak per session is **capturing**. The `work` tool makes it tweak *n*, ending any
+  other first. Capture ends at `done`, `ask` or `decline` of the capturing tweak (it is
   `working`, which `queue` can't leave, so `queue`, like declining another tweak while you work,
   leaves it running), at a `release` that covers its page or leaves the session no claim (releasing
-  another page's claim leaves it capturing, since Claude can still edit it), when the session
-  ends (exit or `/clear`, through `niptuck hook session-end`), and when its claim lapses (the backstop
+  another page's claim leaves it capturing, since the agent can still edit it), when the session
+  ends (through `niptuck hook session-end`: Claude Code's exit or `/clear`, OpenCode's session
+  archived or deleted), and when its claim lapses (the backstop
   for a session that dies without its hook). Capture is kept in SQLite, so it survives a bridge restart.
-  `niptuck work` switches capture all or nothing: if the previous capture can't end, the work is
-  refused (`run niptuck work <n> again`) and nothing changes, so a tweak's edits never land in
+  `work` switches capture all or nothing: if the previous capture can't end, the work is
+  refused (`call work(<n>) again`) and nothing changes, so a tweak's edits never land in
   another's change. Git (the snapshot and the check) runs before the bridge takes its capture lock,
   so the hook's post never waits on it.
 - While a tweak is capturing, the bridge keeps a marker file at
-  `~/.local/state/niptuck/capturing/<session-id>` (any character other than a letter, digit,
+  `~/.local/state/niptuck/capturing/<token>` (any character other than a letter, digit,
   `-` or `_` written as `%XX`, so an ID can only name a file there).
-- **The edit hook** (`niptuck hook pre-edit`, a `PreToolUse` hook on `^(Edit|Write|NotebookEdit)$`)
-  reads `session_id` from its input. With no marker it exits at once, without contacting the bridge.
-  With one, it posts the file's path to `POST /edits/before`, and the bridge saves the file's
+- **Finding the session**: a hook gets the agent's own session ID, not the token. After each claim,
+  `niptuck hook claimed` (Claude Code's `PostToolUse` on the claim tool; OpenCode's plugin after
+  `niptuck_claim`) reads the token from the tool's result (`Session token: nt_…`) and writes it to a
+  link file, `~/.local/state/niptuck/links/<agent>-<agent's session ID>`, without contacting the
+  bridge. The other hooks read that link; with none, they stop at once. `session-end` removes it.
+- **The edit hook** (`niptuck hook pre-edit`) runs before each edit: in Claude Code, a `PreToolUse`
+  hook on `^(Edit|Write|NotebookEdit)$`, reading `session_id`; in OpenCode, the plugin runs it before
+  `edit`, `write` and `patch`, with the event marked `"agent": "opencode"`. With no link or no marker it
+  exits at once, without contacting the bridge.
+  With one, it posts each file's path to `POST /edits/before`, and the bridge saves the file's
   current contents as the **before copy**, the first time each file is touched in this tweak only (a
   file that doesn't exist yet is recorded as absent). The hook always exits 0 with no output, gives up
   within 1 second (up to 4 mid-handover; see "Handing over to a newer bridge"), and never blocks an
   edit; if the bridge is down, the edit just goes unrecorded. It never starts a bridge, and before the launcher's first download it exits at once.
-  The file is `tool_input.file_path` (Edit, Write) or `tool_input.notebook_path` (NotebookEdit: the
+  In Claude Code the file is `tool_input.file_path` (Edit, Write) or `tool_input.notebook_path` (NotebookEdit: the
   tool's own input names it so, but the hooks reference documents no NotebookEdit fields, so it's
-  still to be confirmed in a live session); a relative path is taken against the input's `cwd`.
-- Subagent edits (same `session_id`, with an `agent_id`) count, and so do files outside the project.
+  still to be confirmed in a live session); a relative path is taken against the input's `cwd`. In
+  OpenCode it is the input's `path` or `filePath`, or, for a `patch`, every file its patch text names
+  (`*** Add File:`, `*** Update File:`, `*** Delete File:`), taken against the plugin's directory.
+- Subagent edits count, and so do files outside the project. Claude Code's carry the same
+  `session_id` (with an `agent_id`); OpenCode runs a subagent in a child session, so its plugin
+  passes the top-level session's ID.
+- An agent with no edit hook still works, but its tweaks record no change, so Undo becomes "Ask the
+  agent to undo".
 - **Each time capture ends**, the bridge reads the after contents of every recorded file and runs the
   git check. A file whose before and after contents match (an edit denied after the hook ran) is
   dropped. Only text files up to 2 MB are recorded; larger or binary files count as unrecorded.
@@ -1238,7 +1400,7 @@ why the hook records and git only checks is in
   5,000-file repo). When capture ends it compares that tree with the files on disk. Files that changed
   without passing through the hook (shell edits, or your own) are stored as **unrecorded files**.
   Undo never touches them. Outside a git repo the check is skipped. The check covers the whole repo
-  holding the session folder, and each round's `niptuck work` takes a new tree, so your own edits
+  holding the session folder, and each round's `work` takes a new tree, so your own edits
   between a question and its reply aren't counted; the unrecorded files add up across rounds.
   Each before copy is also checked against the snapshot of the round it was recorded in, hashed
   through the repo's own filters (so a CRLF file stored as LF matches): a file
@@ -1247,7 +1409,7 @@ why the hook records and git only checks is in
 - The change on a tweak's events says whether the git check ran when capture last ended
   (`checked`): with nothing recorded and nothing unrecorded, that's "No files changed"; without
   it, "No edits recorded".
-- A reply followed by `niptuck work` again extends the same change: the first before copies are kept,
+- A reply followed by `work` again extends the same change: the first before copies are kept,
   and the after contents are read again at the next end. A tweak has one change, however many rounds
   it takes. A tweak declined after partial edits keeps them as an undoable change.
 
@@ -1257,7 +1419,7 @@ Undo is all or nothing for the whole change, and final (no Redo in v1). The brid
 before writing any:
 
 - **Unchanged since** (on disk equals the after contents): write the before contents back, or delete
-  the file if Claude created it.
+  the file if the agent created it.
 - **Already back to before**: nothing to do.
 - **Edited since**: a three-way merge in Go (base: after; one side: the file now; the other: before)
   reverses the change around the later edits. A clean merge counts as clean. The merge is
@@ -1265,25 +1427,25 @@ before writing any:
   last line with no newline), and changes on both sides that overlap or touch conflict unless
   they're the same. (Chosen over a library: the maintained candidate, `epiclabs-io/diff3`, has no
   tagged release and its reader drops line endings, so it would mean a pseudo-version dependency, a
-  third-party notice and our own line handling anyway; `niptuck undo` needs a unified diff from the same
+  third-party notice and our own line handling anyway; the `undo` tool needs a unified diff from the same
   line diff.)
-- **Conflicting merge, or the file deleted or recreated since, edited since Claude created it, or now
+- **Conflicting merge, or the file deleted or recreated since, edited since the agent created it, or now
   binary or over 2 MB**: the file conflicts.
 
 If every file is clean, the bridge writes them all (each file's old contents are moved aside first, so
 if a write fails the files already written are put back by renames, and the card says so; a file
 that is now a symlink, or has one on its path, conflicts), the change becomes `undone`, an `undo` entry from you goes in the
-conversation, and the page reloads as after a change (on the `tweak-undone` event, which `niptuck undone`
+conversation, and the page reloads as after a change (on the `tweak-undone` event, which the `undone` tool
 logs too). If any file conflicts, nothing
 is written and the change becomes `undo-requested`. It goes to the session that now claims the
 tweak's page as `tweak <n> undo-conflict: 2 of 3 files need resolving`, and the tweak passes to that
-session. Claude reverses it by hand (`niptuck undo`, then `niptuck undone` or `niptuck decline`; see the
-skill). If no session claims the page, the request waits, and the card says "Needs a session to
+session. The agent reverses it by hand (`undo`, then `undone` or `decline`; see the MCP server's
+instructions). If no session claims the page, the request waits, and the card says "Needs a session to
 resolve: run `/niptuck <origin>`"; it is delivered as soon as a claim covers the page, and goes back to
 waiting if that session releases the page first. Undo work is never captured: the bridge's writes
 don't pass the edit hook, and the card's Undo is refused while a capturing tweak has recorded one
-of its files ("Claude is still working on tweak 13, which changed app.css: undo this once tweak 13 is
-finished"); `niptuck undo` starts no capture, and it is refused (`still-capturing`) while the session
+of its files ("The agent is still working on tweak 13, which changed app.css: undo this once tweak 13 is
+finished"); the `undo` tool starts no capture, and it is refused (`still-capturing`) while the session
 is capturing another tweak. Either way, that tweak's change would record the reversal.
 
 ### On the card
@@ -1298,13 +1460,13 @@ shows depends on what was recorded:
 
 - **Every edit recorded**: **Undo**.
 - **Some unrecorded**: **Undo**, which says it reverts only the recorded files.
-- **Nothing recorded, but the git check found changes, or there's no repo to check**: **Ask Claude
-  to undo**, which goes to the session as an undo conflict
-  (`tweak 12 undo-conflict: no edits recorded, undo by hand`). `niptuck undo` then prints Claude's
+- **Nothing recorded, but the git check found changes, or there's no repo to check**: **Ask the agent
+  to undo** (naming it: "Ask Claude Code to undo"), which goes to the session as an undo conflict
+  (`tweak 12 undo-conflict: no edits recorded, undo by hand`). The `undo` tool then returns the agent's
   summary and the unrecorded files, and a declined undo leaves the change `nothing-recorded`.
 - **Nothing changed**: no Undo.
-- While `undo-requested`: "Undo needs Claude: 1 of 2 files changed since" (or "no edits were
-  recorded"); afterwards "Undone", or Claude's reason if it declined the undo, and Undo again.
+- While `undo-requested`: "Undo needs Claude Code: 1 of 2 files changed since" (or "no edits were
+  recorded"), naming the agent; afterwards "Undone", or the agent's reason if it declined the undo, and Undo again.
 
 ## Testing
 
@@ -1326,8 +1488,17 @@ Test behaviour where it lives.
   has no fixture), Vue's component instances, Rails annotation HTML, and real source maps,
   including an external webpack-style `.map` for React 19 (there is no webpack fixture). Clue order and
   the common-class filter are tested here too.
+- **The MCP server and hooks**: the CLI tests in `cmd/niptuck` run real binaries in a sandbox:
+  `server/discover` and `initialize`, `ttlMs` and `cacheScope`, each tool's result and refusal, the
+  `tweaks` stream (active, events, heartbeat cursor, resuming from a cursor, the last claim line
+  then `terminated`), `bridge updated` on a protocol mismatch, and each agent's hook input side by
+  side (Claude Code's and OpenCode's `pre-edit`, a multi-file `patch` included, `claimed` and
+  `session-end`). The OpenCode plugin has one thin `node --test` file with a fake plugin context,
+  one test per hook.
 - **End-to-end**: proves the wiring on real dev servers and the browser-only behaviour; it doesn't
   repeat the unit cases. See below.
+- **Real agents** (Claude Code and OpenCode) are manual checks before a release, run with shell and
+  outside-folder access denied.
 - **Manual**: the `<all_urls>` permission prompt, the real ⌥⇧N shortcut and the toolbar context menu
   (none can be driven headlessly), and a final check on Bert (`london`, Phlex + Proscenium) and Ernie
   (`platform`, React 18 + ERB + ViewComponent).
@@ -1399,8 +1570,8 @@ selection of that text inside the element `in`) or `{area}` (a box: `{x, y, widt
 CSS pixels, dragged; or `{around: [selectors], margin}`, the box around those elements). `brief`,
 optional, lists strings the brief must contain as written. `first`, optional, is `{click: selector}`: a page control clicked before the pick, such as the one that opens a dialog.
 Paths are project-relative.
-`edit` appears only on round-trip cases; its `text` is the picked element's text once the edit shows. Assertions are made against the **brief** that `niptuck work`
-prints, since that is what Claude reads, and it covers the bridge's path normalisation. The listed
+`edit` appears only on round-trip cases; its `text` is the picked element's text once the edit shows. Assertions are made against the **brief** that the `work` tool
+returns, since that is what the agent reads, and it covers the bridge's path normalisation. The listed
 locations must be the first N under "Where to look", in order, matched on `` `file:line` `` and the
 role and `via` tokens. The listed clues must all be present. The rest of the brief's layout is
 golden-tested in Go, not here.
@@ -1409,7 +1580,7 @@ golden-tested in Go, not here.
 
 Puppeteer 25 (`enableExtensions`) from plain `node --test`, one test file per fixture in `test/e2e/` (split into `<fixture>-<topic>.test.js` files when long, since files run in parallel and a file's describes in series).
 A test can stop the development bridge mid-test (`bridge.shutdown()` keeps its state folder) and
-start it again with the next `niptuck claim`, as `static`'s bridge-down tests do.
+start it again with the stand-in's next claim, as `static`'s bridge-down tests do.
 Files run concurrently (node's default), each with its own Chrome. For each fixture the runner:
 
 1. copies the fixture to a temporary folder (round trips edit files), with `node_modules` and
@@ -1447,18 +1618,31 @@ saying so. In CI (`CI=true`) a missing toolchain fails the run instead.
 
 E2e drives a real bridge: the locally built binary, run with `NIPTUCK_BIN` set, a random `NIPTUCK_PORT`
 and a temporary `NIPTUCK_STATE_DIR` (the CLI enforces these for development builds, so a test never
-reaches a live bridge). A **scripted stand-in for Claude**, a Node helper with a made-up
-`CLAUDE_CODE_SESSION_ID` and the fixture copy as its working folder:
+reaches a live bridge). A **scripted stand-in for the agent** (`test/e2e/harness/claude.js`) is an MCP
+client of `niptuck mcp`, with a made-up agent session ID and the fixture copy as its working folder.
+It runs on one of two routes (`ROUTES`), as the two agents do:
 
-1. runs `niptuck claim <url>`, then `niptuck watch` as a child process, reading its lines;
-2. on `tweak <n> new`, runs `niptuck work <n>` and checks the brief;
+- **events** (the default): a modern client named `opencode` that declares MCP Events, and listens
+  with an `events/stream` on `tweaks`;
+- **watch**: a client on the older `initialize` handshake named `claude-code`, and listens with
+  `niptuck watch --session <token>` as a child process.
+
+On either route it:
+
+1. calls the `claim` tool with the URL, then runs `niptuck hook claimed` with Claude-Code-shaped
+   `PostToolUse` JSON holding the claim's result, which links its session ID to the token; then
+   starts listening on its route, reading the lines;
+2. on `tweak <n> new`, calls `work` and checks the brief;
 3. runs `niptuck hook pre-edit` with Claude-Code-shaped hook JSON on stdin, then applies the case's
    `edit`;
-4. runs `niptuck done <n> "…"`.
+4. calls `done` with a summary.
 
 The test then asserts that the card shows Done, the page updates, Undo restores the file byte for
 byte and the page as it was, and the card shows the change undone. Auto-reload starts off for the
-app in every e2e run, so a Done elsewhere reloads nothing under a test; a round trip turns it on. Round trips run on one fixture per reload path:
+app in every e2e run, so a Done elsewhere reloads nothing under a test; a round trip turns it on. Each fixture's round trips run on both routes: `setup()` runs them on the events route, and
+`onWatchRoute()` (`test/e2e/harness/index.js`) runs them again, in a describe of its own, woken by
+`niptuck watch`. The time-driven knobs (`againAfter`, `lapseAfter`, `unwatchedAfter`,
+`keepResolved`) apply to both. Round trips run on one fixture per reload path:
 
 - `static`: our reload;
 - `vite-react19`: the `vite:afterUpdate` signal from the probe's `createHotContext`, so **no** reload
@@ -1469,7 +1653,7 @@ The other fixtures test mapping only.
 
 ### Open measurements
 
-During v1 testing, time each tweak from delivery to Claude's first edit. The bridge records both
+During v1 testing, time each tweak from delivery to the agent's first edit. The bridge records both
 (`tweaks.delivered_at`, when its first line is acknowledged, and `first_edit_at`, its first before
 copy) and logs one line per tweak to `bridge.log`: `tweak 12: first edit 34s after delivery`. If
 finding the source turns out to be the slow part, add a project search to the bridge (Go, `.gitignore`-aware, capped at about
@@ -1484,13 +1668,14 @@ binaries are fetched rather than shipped in the plugin is in
 ### Layout
 
 One Go module, `github.com/joelmoss/niptuck`, at the root. Everything Claude Code copies into its plugin
-cache is under `plugins/niptuck/`; sources, tests and fixtures stay outside it, so the cached copy is
-small.
+cache is under `plugins/niptuck/`, and everything OpenCode loads is under `plugins/opencode/`; sources,
+tests and fixtures stay outside them, so the cached copies are small.
 
 ```
 .claude-plugin/marketplace.json     marketplace "niptuck"; one entry, source ./plugins/niptuck
-plugins/niptuck/
+plugins/niptuck/                    the Claude Code plugin
   .claude-plugin/plugin.json        name "niptuck", pinned version
+  .mcp.json                         the MCP server: bin/niptuck mcp
   bin/niptuck                         launcher, POSIX sh
   bin/niptuck.cmd                     launcher, Windows (PowerShell)
   bin/checksums.txt                 SHA-256 of each release binary
@@ -1499,6 +1684,12 @@ plugins/niptuck/
   LICENSE
   THIRD_PARTY_NOTICES.md
   THIRD_PARTY_NOTICES_GO.md         the Go licence notices, written by each release
+plugins/opencode/                   the OpenCode plugin, loaded by Git tag
+  package.json                      name "opencode-niptuck", pinned version
+  index.js                          MCP server, hooks, permission, /niptuck
+  bin/niptuck, bin/niptuck.cmd      a copy of the launcher
+  bin/checksums.txt                 a copy of the checksums
+  README.md  LICENSE
 extension/                          manifest.json, worker, content scripts, side panel; embedded in the binary
 extension.go                        root package: go:embed of extension/
 cmd/niptuck/                          main package
@@ -1521,18 +1712,23 @@ cached copy stays small.
 
 ### Versions
 
-One version number, `X.Y.Z`, for the plugin, the binary and the extension. It is pinned as `version`
+One version number, `X.Y.Z`, for both plugins, the binary and the extension. It is pinned as `version`
 in `plugin.json`, so a push without a version change ships nothing, and Claude Code updates a plugin
-only when it changes. The same number is in the extension's `manifest.json` `version` (Chrome takes
-only dot-separated integers, so there are no prerelease suffixes), the launcher's `VERSION=` line, and
+only when it changes; OpenCode follows the release tags within the major version
+(`#semver:^1`), checking every 24 hours. The same number is in the OpenCode plugin's `package.json`,
+the extension's `manifest.json` `version` (Chrome takes
+only dot-separated integers, so there are no prerelease suffixes), both launchers' `VERSION=` lines, and
 the binary, set with `-ldflags -X`, and on the website, in every `data-version` element under
 `site/`. The protocol version is a separate integer, raised only when the
 bridge contract changes (see [Bridge contract](#bridge-contract)).
 
 ### The launcher
 
-`bin/niptuck` is what `PATH` finds and what hooks call (`"${CLAUDE_PLUGIN_ROOT}/bin/niptuck"`). The
-release stamps `VERSION=X.Y.Z` into it, and `checksums.txt` sits beside it. On every run it:
+`bin/niptuck` is what `PATH` finds and what hooks and the MCP server config call
+(`"${CLAUDE_PLUGIN_ROOT}/bin/niptuck"` in Claude Code; the OpenCode plugin's own copy, beside
+`index.js`). The OpenCode plugin carries a copy of the launcher and `checksums.txt`, since an agent
+may install only that folder; `npm run check:consistency` checks the copies equal the Claude Code
+plugin's. The release stamps `VERSION=X.Y.Z` into each, and `checksums.txt` sits beside it. On every run it:
 
 1. picks `<os>-<arch>` from `uname` (`darwin-arm64`, `darwin-amd64`, `linux-amd64`, `linux-arm64`);
 2. if `~/.local/state/niptuck/bin/X.Y.Z/niptuck` exists (under `NIPTUCK_STATE_DIR` when that is set),
@@ -1553,7 +1749,8 @@ release download URL and is for tests only. Until the first release there is no 
 so only `NIPTUCK_BIN` runs work.
 
 The launcher uses its own state folder, not `${CLAUDE_PLUGIN_DATA}`, because Claude Code doesn't set
-the plugin variables for commands run through the Bash tool. Removing old versions' binaries, and a
+the plugin variables for commands run through the Bash tool, and so that both plugins share one
+binary and one bridge. Removing old versions' binaries, and a
 running bridge handing over to a newer one, are in
 [Installation and updates](#installation-and-updates).
 
@@ -1565,7 +1762,7 @@ quarantine flag on macOS, and Go ad-hoc signs `darwin/arm64` binaries itself.
 
 ### Working on Niptuck itself
 
-- `claude --plugin-dir plugins/niptuck` loads the plugin in place.
+- `claude --plugin-dir plugins/niptuck` loads the Claude Code plugin in place.
 - `NIPTUCK_BIN=<path to a local build>` makes the launcher run that binary and skip the download.
 - The extension is loaded unpacked from the repo's `extension/`, never from
   `~/.local/state/niptuck/extension/`: a stamped build rewrites that folder only when its version
@@ -1582,7 +1779,7 @@ quarantine flag on macOS, and Go ad-hoc signs `darwin/arm64` binaries itself.
   folder (renamed into place, like the launcher's download), which the launcher runs instead of
   downloading, and sends the running bridge `POST /shutdown`; a watcher starts the new one after
   10 seconds. With the marketplace added from the checkout's path, Claude Code loads the plugin in
-  place, so skill, hook and launcher edits need only `/reload-plugins`. The extension is the repo's
+  place, so skill, hook, MCP config and launcher edits need only `/reload-plugins`. The extension is the repo's
   `extension/`, loaded unpacked; the bridge's `hello` reply carries the same version, so it never
   reloads itself.
 
@@ -1625,7 +1822,7 @@ On every push and pull request:
 | `go` | `gofmt` check, `go vet`, `go test -race` on Ubuntu and macOS; a cross-compile of all five targets (Windows is build-only); the Go licence check (`scripts/notices`) |
 | `js` | `node --test` for the extension's unit and contract tests |
 | `e2e` | Puppeteer and pinned Chrome for Testing (new headless) on Ubuntu, with the test copy of the unpacked extension loaded, against the fixture apps and a real development bridge (branded Chrome 137+ no longer loads unpacked extensions from the command line); needs Go, Node and Ruby; see [Testing](#testing) |
-| `consistency` | the version in `plugin.json`, `manifest.json` and the launcher agree; `claude plugin validate plugins/niptuck` passes |
+| `consistency` | the version in `plugin.json`, the OpenCode plugin's `package.json`, `manifest.json` and both launchers agree; the OpenCode plugin's launcher, checksums and licence equal the Claude Code plugin's; the skill equals [its text here](#the-niptuck-skill); `claude plugin validate plugins/niptuck` passes |
 
 ### Releasing
 
@@ -1634,10 +1831,10 @@ never edited by hand. It:
 
 1. checks it runs on `main`, the version is `X.Y.Z` above the current one, and the tag doesn't exist;
 2. runs every CI job (the CI workflow, called) and stops on any failure;
-3. stamps the version (`plugin.json`, `manifest.json`, the `VERSION=` line in both launchers, the
-   website's `data-version` elements), before building, since the binary embeds the manifest;
+3. stamps the version (`plugin.json`, the OpenCode plugin's `package.json`, `manifest.json`, the
+   `VERSION=` line in both launchers of both plugins, the website's `data-version` elements), before building, since the binary embeds the manifest;
 4. builds the five binaries with the version, checks the built binary reports it, and writes
-   `checksums.txt` (attached to the release and committed as `bin/checksums.txt`) and the Go licence
+   `checksums.txt` (attached to the release and committed as `bin/checksums.txt` in both plugins) and the Go licence
    notices (attached, and committed as `THIRD_PARTY_NOTICES_GO.md`; see
    [Third-party notices](#third-party-notices));
 5. commits the stamp and tags that commit `vX.Y.Z`, after checking `main` hasn't moved since CI;
@@ -1646,7 +1843,7 @@ never edited by hand. It:
 7. publishes the website (the Pages workflow, called).
 
 That order means `main`, which the marketplace reads, never points at a release that doesn't exist
-yet. The tag goes up before the Release so the Release is created on the stamp commit. The stamp
+yet, and the tag OpenCode loads the plugin from holds the stamped launcher. The tag goes up before the Release so the Release is created on the stamp commit. The stamp
 commit gets no CI run of its own (pushes made with `GITHUB_TOKEN` don't trigger workflows), and
 `main`'s branch protection must let the workflow push. If a run fails after pushing the tag, delete
 the tag and any draft Release, then run it again.
@@ -1694,14 +1891,18 @@ Status after the build. Each item is done (with where), or left for the manual c
 - **`/clear` and the Monitor.** Done: `/clear` gives a new session ID and leaves a running Monitor with
   the old one, so claims are released on `/clear` rather than re-keyed (see [Claims](#claims)). Left for
   #51: whether a skill's `allowed-tools` grant holds in a turn a Monitor event starts.
-- **The launcher.** Done: `bin/niptuck` is committed with its exec bit, and the skill starts the watcher
-  as `niptuck watch`. Left for #51: that the exec bit survives Claude Code's copy into the plugin cache,
+- **The launcher.** Done: `bin/niptuck` is committed with its exec bit, and the claim's result starts
+  the watcher as `niptuck watch --session <token>`. Left for #51: that the exec bit survives Claude Code's copy into the plugin cache,
   and that a Monitor finds `niptuck` on `PATH`.
 - **`darwin/arm64` over `curl`.** Done: no quarantine flag, and Go ad-hoc signs it (see
   [Building](#building)).
 - **Extension self-update.** Done: `chrome.runtime.reload()` re-reads the unpacked files and clears
   `chrome.storage.session`, confirmed in Chrome 158 (see [The extension updates
   itself](#the-extension-updates-itself)).
+- **Agents through MCP.** Done: `niptuck mcp`, both plugins and session tokens
+  ([ADR 0004](adr/0004-agents-use-niptuck-through-mcp.md), [#109](https://github.com/joelmoss/niptuck/issues/109)).
+  A prototype confirmed the Events route in OpenCode 2.5.1. Left for manual checks: both plugins on a
+  real install.
 - **The e2e setup on ubuntu-24.04.** Done: the `e2e` job in `.github/workflows/ci.yml` runs it; the
   AppArmor restriction needs `--no-sandbox` (see [Testing](#testing)).
 
@@ -1712,6 +1913,9 @@ Status after the build. Each item is done (with where), or left for the manual c
 - a list of tweaks across all pages
 - intent and severity labels, output detail levels, freehand drawing, design mode
 - the channel launcher
+- MCP Events for Claude Code (it keeps the watcher until Claude Code supports them), and Codex (once
+  it supports Events it needs only its plugin and hook input)
+- webhook and poll delivery of the `tweaks` event (push only)
 - the bridge as a launchd service
 - the Chrome Web Store
 - Chrome's debugging interface (shows a permanent "is debugging this browser" bar); possibly later
