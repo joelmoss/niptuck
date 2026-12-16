@@ -1,5 +1,6 @@
-// The `consistency` CI job: one X.Y.Z version across the plugin, the extension,
-// the launcher and the website (docs/design.md, "Versions"), and matching licence copies.
+// The `consistency` CI job: one X.Y.Z version across both plugins, the extension,
+// the launchers and the website (docs/design.md, "Versions"), and matching copies of the
+// licence and of the launcher in the OpenCode plugin.
 import { readdirSync, readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -10,6 +11,9 @@ const versions = {
   "extension/manifest.json": JSON.parse(read("extension/manifest.json")).version,
   "plugins/niptuck/bin/niptuck": read("plugins/niptuck/bin/niptuck").match(/^VERSION=(.*)$/m)?.[1],
   "plugins/niptuck/bin/niptuck.cmd": read("plugins/niptuck/bin/niptuck.cmd").match(/^set "VERSION=(.*)"\r?$/m)?.[1],
+  "plugins/opencode/package.json": JSON.parse(read("plugins/opencode/package.json")).version,
+  "plugins/opencode/bin/niptuck": read("plugins/opencode/bin/niptuck").match(/^VERSION=(.*)$/m)?.[1],
+  "plugins/opencode/bin/niptuck.cmd": read("plugins/opencode/bin/niptuck.cmd").match(/^set "VERSION=(.*)"\r?$/m)?.[1],
 };
 
 for (const [file, v] of Object.entries(versions)) {
@@ -35,8 +39,16 @@ if (marketplace.plugins.some((p) => "version" in p)) {
   problems.push(".claude-plugin/marketplace.json: set the version only in plugin.json");
 }
 
-if (read("LICENSE") !== read("plugins/niptuck/LICENSE")) {
-  problems.push("plugins/niptuck/LICENSE differs from LICENSE");
+for (const copy of ["plugins/niptuck/LICENSE", "plugins/opencode/LICENSE"]) {
+  if (read("LICENSE") !== read(copy)) problems.push(`${copy} differs from LICENSE`);
+}
+
+// The OpenCode plugin may be installed on its own, so it carries a copy of
+// the launcher and its checksums, which must be the Claude plugin's.
+for (const file of ["bin/niptuck", "bin/niptuck.cmd", "bin/checksums.txt"]) {
+  if (read(`plugins/opencode/${file}`) !== read(`plugins/niptuck/${file}`)) {
+    problems.push(`plugins/opencode/${file} differs from plugins/niptuck/${file}`);
+  }
 }
 
 // The shipped skill is design.md's agreed text, byte for byte: the

@@ -2,7 +2,7 @@
 // repo root:
 //
 //   node scripts/release.js check X.Y.Z               the version is X.Y.Z and above the current one
-//   node scripts/release.js checksums <dist>          write checksums.txt for <dist>/niptuck-*, there and in the plugin
+//   node scripts/release.js checksums <dist>          write checksums.txt for <dist>/niptuck-*, there and in both plugins
 //   node scripts/release.js stamp X.Y.Z               write X.Y.Z everywhere the version lives
 //
 // Versions are never edited by hand: only the release workflow runs stamp.
@@ -19,6 +19,10 @@ const stamps = {
   "extension/manifest.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
   "plugins/niptuck/bin/niptuck": new RegExp(`^(VERSION=)(${versionPattern})()$`, "gm"),
   "plugins/niptuck/bin/niptuck.cmd": new RegExp(`^(set "VERSION=)(${versionPattern})(")(?=\\r?$)`, "gm"),
+  // The OpenCode plugin carries its own copy of the launcher (ADR 0004).
+  "plugins/opencode/package.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
+  "plugins/opencode/bin/niptuck": new RegExp(`^(VERSION=)(${versionPattern})()$`, "gm"),
+  "plugins/opencode/bin/niptuck.cmd": new RegExp(`^(set "VERSION=)(${versionPattern})(")(?=\\r?$)`, "gm"),
 };
 
 // The website shows the version too: every data-version element in its pages,
@@ -59,6 +63,7 @@ function checksums(dist) {
   if (lines.length === 0) throw new ReleaseError(`no niptuck-* binaries in ${dist}`);
   writeFileSync(join(dist, "checksums.txt"), lines.join(""));
   writeFileSync("plugins/niptuck/bin/checksums.txt", lines.join(""));
+  writeFileSync("plugins/opencode/bin/checksums.txt", lines.join(""));
 }
 
 function stamp(version) {
