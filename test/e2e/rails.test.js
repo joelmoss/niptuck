@@ -4,7 +4,7 @@
 // them on, once per site.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, open, setup, skipReason, tracer, until } from "./harness/index.js";
+import { loadFixture, onWatchRoute, open, setup, skipReason, tracer, until } from "./harness/index.js";
 
 const fixture = loadFixture("rails");
 const skip = skipReason(fixture) ?? false;
@@ -58,3 +58,6 @@ describe("rails, annotations off", { skip }, () => {
     assert.equal(await shown(), false, "a dismissed suggestion stays dismissed for the site");
   });
 });
+
+onWatchRoute("rails, annotations on", fixture, fixture.cases.filter((c) => c.annotations !== false));
+onWatchRoute("rails, annotations off", off, off.cases.filter((c) => c.annotations === false));

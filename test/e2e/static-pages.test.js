@@ -109,7 +109,7 @@ describe("static, pages, tabs and sources", { skip: skipReason(fixture) ?? false
     await env.page.bringToFront();
     await env.claude.niptuck("ask", String(second), "Which shade?");
     await env.tab.until(`root.querySelector(".toast")?.textContent`, {
-      is: (t) => t === `Claude has a question about tweak ${second}`,
+      is: (t) => t === `${env.claude.name} has a question about tweak ${second}`,
       what: "a toast once the sending tab has gone",
     });
     assert.equal(await env.tab.evaluate(noCard), true, "the toast doesn't open the card");

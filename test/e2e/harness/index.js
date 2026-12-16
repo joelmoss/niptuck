@@ -1,14 +1,16 @@
 // The e2e harness (design.md § The runner, § Round trips). One test file
 // per fixture calls setup(fixture) inside its describe, then adds a test per
 // case. See test/e2e/static.test.js.
-import { after, before } from "node:test";
+import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { contentScript, inWorker, launch } from "./browser.js";
-import { devBridge, standIn } from "./claude.js";
+import { devBridge, ROUTES, standIn } from "./claude.js";
+
+export { ROUTES };
 import { testCopy } from "./extension.js";
-import { startFixture } from "./fixture.js";
+import { skipReason, startFixture } from "./fixture.js";
 import { briefProblems } from "./golden.js";
 import { until } from "./util.js";
 
@@ -62,6 +64,22 @@ const entryText = (kind) => text(`.panel .entry.kind-${kind} .entry-text`);
 // its own describe, so what they make happen reaches no other test. allUrls
 // gives the test copy <all_urls>, as after Allow access, which screenshots
 // need; deviceScaleFactor sets the page's.
+// onWatchRoute runs a fixture's round trips again with the session woken by
+// niptuck watch (Claude Code's route), in a describe of its own: setup's
+// default route is the tweaks event, so each round trip runs both ways
+// (ADR 0004). With conversations, its question-and-reply round trips too.
+export function onWatchRoute(name, fixture, cases, { conversations = false, ...options } = {}) {
+  describe(`${name}, woken by niptuck watch`, { skip: skipReason(fixture) ?? false }, () => {
+    const env = setup(fixture, { ...options, route: "watch" });
+    for (const c of cases) {
+      test(`${c.name}: the tracer reaches Done, woken by niptuck watch`, () => tracer(env, c));
+      if (conversations) test(`${c.name}: the agent asks, the developer replies, then Done, woken by niptuck watch`, () => conversation(env, c));
+    }
+  });
+}
+
+// route is how the stand-in's session is woken (ROUTES): the tweaks event,
+// the default, or niptuck watch. A fixture's round trips run on both.
 export function setup(fixture, options = {}) {
   const extra = [];
   const env = {
@@ -77,7 +95,7 @@ export function setup(fixture, options = {}) {
     t.diagnostic(`${fixture.name} ready in ${env.app.bootMs} ms`);
     env.bridge = await devBridge(options);
     env.extension = testCopy({ bridgePort: env.bridge.port, allUrls: options.allUrls });
-    env.claude = standIn(env.bridge, { folder: env.app.folder });
+    env.claude = await standIn(env.bridge, { folder: env.app.folder, route: options.route });
     await env.claude.claim(`${env.app.url("")}/*`);
     env.watcher = env.claude.watch();
     env.browser = await launch(env.extension, { deviceScaleFactor: options.deviceScaleFactor });
@@ -238,7 +256,7 @@ export async function replyFromCard(env, answer) {
   await env.tab.evaluate(`root.querySelector(${JSON.stringify(REPLY_INPUT)}).focus()`);
   await env.page.keyboard.type(answer);
   await env.page.keyboard.press("Enter");
-  await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Reply sent" || s === "Claude has your reply", what: "the card to show the reply sent" });
+  await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Reply sent" || s === `${env.claude.name} has your reply`, what: "the card to show the reply sent" });
 }
 
 // A golden case as a conversation: pick it and send a tweak, let the
@@ -259,7 +277,7 @@ export async function conversation(env, c, { request = `tweak the ${c.name}`, qu
     await env.page.keyboard.press("Escape");
     await env.tab.until(`!root.querySelector(${JSON.stringify(CARD)})`, { what: "esc to close the card" });
     await env.claude.niptuck("ask", String(n), question);
-    await env.tab.until(text(CARD_STATUS), { is: (s) => s === "Claude has a question", what: "the question to open the card" });
+    await env.tab.until(text(CARD_STATUS), { is: (s) => s === `${env.claude.name} has a question`, what: "the question to open the card" });
     assert.equal(await env.tab.evaluate(entryText("question")), question);
     assert.equal(await env.tab.evaluate("root.activeElement"), null, "the question doesn't take the focus");
 
@@ -434,7 +452,7 @@ export async function tracer(env, c, { request = `tweak the ${c.name}`, summary 
     assert.ok(brief.includes(request), "the brief has the request");
     for (const token of [element.label, element.selector]) assert.ok(brief.includes(`\`${token}\``), `the brief names \`${token}\``);
     assert.deepEqual(briefProblems(brief, c), []);
-    await env.tab.until(text(CARD_STATUS), { is: (s) => s?.startsWith("Claude is working on it"), what: "the card to show Claude working" });
+    await env.tab.until(text(CARD_STATUS), { is: (s) => s?.startsWith(`${env.claude.name} is working on it`), what: "the card to show Claude working" });
 
     // A round-trip case's edit, through the edit hook, as Claude makes it.
     // A case's edit is made once, by its own tracer test: other tests reuse

@@ -96,7 +96,8 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 	case "claim":
 		out = s.claim(cl, a)
 	case "claims":
-		out = s.run("", listClaims)
+		// As a session (optional), it checks in and carries its warnings.
+		out = s.run(a.Session, listClaims)
 	case "release":
 		var args []string
 		if a.Pattern != nil {

@@ -357,6 +357,24 @@ func TestMCPClaimMintsASessionToken(t *testing.T) {
 	}
 }
 
+// claims lists every claim; with a session, it is also that session
+// checking in, so it carries the session's warnings, such as no watcher.
+func TestMCPClaimsAsASessionCarriesItsWarnings(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	s.extra = append(s.extra, "NIPTUCK_TEST_UNWATCHED_AFTER=200ms")
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	time.Sleep(300 * time.Millisecond)
+	if r := a.call("claims", map[string]any{}); len(r.warnings()) != 0 {
+		t.Fatalf("claims with no session warned: %q", r.warnings())
+	}
+	r := a.call("claims", map[string]any{"session": tok})
+	if want := []string{"no watcher running: listen for this session's tweaks again, as the claim said"}; r.IsError || !slices.Equal(r.warnings(), want) {
+		t.Fatalf("error %v, warnings %q", r.IsError, r.warnings())
+	}
+}
+
 // A refused claim is an error result with the bridge's one line.
 func TestMCPAnOverlappingClaimIsRefused(t *testing.T) {
 	t.Parallel()

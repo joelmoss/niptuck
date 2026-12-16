@@ -4,7 +4,7 @@
 // (test/extension/react.test.js); this proves the wiring in a real page.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, open, setup, skipReason, tracer } from "./harness/index.js";
+import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
 
 const fixture = loadFixture("vite-react19");
 
@@ -39,3 +39,5 @@ describe("vite-react19", { skip: skipReason(fixture) ?? false }, () => {
     assert.deepEqual(await env.page.evaluate(() => window.changed), []);
   });
 });
+
+onWatchRoute("vite-react19", fixture, fixture.cases);

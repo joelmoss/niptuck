@@ -47,7 +47,7 @@ describe("static, when Claude doesn't pick a tweak up", { skip: skipReason(fixtu
   const env = setup(fixture, { againAfter: "500ms" });
   const status = `root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`;
   const offered = `(() => { const b = root.querySelector(${JSON.stringify(CARD_RESEND)}); return Boolean(b) && !b.closest(".retry").hidden; })()`;
-  const busy = "Claude hasn't picked this up. The session may be busy.";
+  const busy = () => `${env.claude.name} hasn't picked this up. The session may be busy.`;
 
   test("it comes back as again: twice, then the card offers Send again, which sends one more", async () => {
     await open(env);
@@ -56,25 +56,25 @@ describe("static, when Claude doesn't pick a tweak up", { skip: skipReason(fixtu
     await env.page.keyboard.type("make the save button green");
     await env.page.keyboard.press("Enter");
     const [line, n] = await env.watcher.line(/^tweak (\d+) new: .*/);
-    await env.tab.until(status, { is: (s) => s === "Claude has it", what: "the card to show Claude has it" });
+    await env.tab.until(status, { is: (s) => s === `${env.claude.name} has it`, what: "the card to show Claude has it" });
 
     const again = new RegExp(`^tweak ${n} again: ${line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
     const first = await env.watcher.line(again);
     const second = await env.watcher.line(again, { from: env.watcher.lines.indexOf(first[0]) + 1 });
     assert.ok(second, "a second again: line");
-    await env.tab.until(status, { is: (s) => s === busy, what: "the card to say Claude hasn't picked it up" });
+    await env.tab.until(status, { is: (s) => s === busy(), what: "the card to say Claude hasn't picked it up" });
     await env.tab.until(offered, { what: "Send again" });    assert.equal(await env.tab.evaluate(`ns.page.tweak(${n}).status`), "delivered", "the status stays delivered");
 
     const from = env.watcher.lines.length;
     await env.tab.evaluate(`root.querySelector(${JSON.stringify(CARD_RESEND)}).click()`);
     await env.watcher.line(again, { from });
-    await env.tab.until(status, { is: (s) => s === "Claude has it", what: "the card to wait for Claude again" });
+    await env.tab.until(status, { is: (s) => s === `${env.claude.name} has it`, what: "the card to wait for Claude again" });
     assert.equal(await env.tab.evaluate(offered), false, "Send again goes while the line is on its way");
-    await env.tab.until(status, { is: (s) => s === busy, what: "the card to say so again once that goes unanswered" });
+    await env.tab.until(status, { is: (s) => s === busy(), what: "the card to say so again once that goes unanswered" });
     assert.equal(env.watcher.lines.filter((l) => again.test(l)).length, 3, "the bridge sent it again only twice by itself");
 
     await env.claude.work(n);
-    await env.tab.until(status, { is: (s) => s?.startsWith("Claude is working on it"), what: "work to confirm it" });
+    await env.tab.until(status, { is: (s) => s?.startsWith(`${env.claude.name} is working on it`), what: "work to confirm it" });
     assert.equal(await env.tab.evaluate(offered), false, "no Send again once Claude has it");
   });
 

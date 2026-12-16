@@ -160,7 +160,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
     const { number: n } = await env.claude.nextTweak(env.watcher, { from });
     await env.claude.niptuck("work", String(n));
     await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, {
-      is: (s) => s?.startsWith("Claude is working on it"),
+      is: (s) => s?.startsWith(`${env.claude.name} is working on it`),
       what: "the card to show Claude working",
     });
     return n;
@@ -214,7 +214,7 @@ describe("static, reloads and the harness", { skip: skipReason(fixture) ?? false
   });
 
   // The copy has http://localhost/* but not <all_urls>, as before Allow access.
-  test("without site access, niptuck claim says to click Allow access", async () => {
+  test("without site access, the claim says to click Allow access", async () => {
     await open(env);
     const out = await env.claude.claim(`${env.app.url("")}/*`);
     assert.match(out, /^site access not granted: open the Niptuck side panel and click Allow access, or ⌥-click won't work$/m);

@@ -103,7 +103,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
     // The session comes back: the claim, and the tweak, are as they were.
     env.watcher = env.claude.watch();
     await env.watcher.line(new RegExp(`^claim restored: ${escaped(pattern())}$`));
-    await env.tab.until(card, { is: (s) => s === "Claude has it", what: "the card to wait on Claude again" });
+    await env.tab.until(card, { is: (s) => s === `${env.claude.name} has it`, what: "the card to wait on Claude again" });
     await until(async () => (await said()) === "", { what: "the side panel's claim status to go" });
     await env.claude.work(n);
     await env.claude.done(n, "made it green");
@@ -127,7 +127,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
     await env.claude.work(n);
     await env.claude.edit({ file: "public/index.html", find: ">Docs<", replace: ">Read the docs<" });
     await env.tab.evaluate(`ns.panel.show(${n})`);
-    await env.tab.until(text(CARD_STATUS), { is: (s) => s?.startsWith("Claude is working on it · "), what: "the card to count the time worked" });
+    await env.tab.until(text(CARD_STATUS), { is: (s) => s?.startsWith(`${env.claude.name} is working on it · `), what: "the card to count the time worked" });
     env.watcher.stop();
     await env.tab.until(statusOf(n), { is: (s) => s === "sent", what: "the lapse to send the tweak back to waiting" });
     // While lapsed: the files it already changed, and no Undo.
@@ -135,7 +135,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
     assert.deepEqual(await env.tab.evaluate(`ns.describe.change(ns.page.tweak(${n})).files.map((f) => f.path)`), ["public/index.html"]);
     assert.equal(await env.tab.evaluate(`root.querySelector(${JSON.stringify(CARD_UNDO)}).hidden`), true, "no Undo");
 
-    const second = standIn(env.bridge, { folder: env.app.folder, session: `claude-second-${process.pid}` });
+    const second = await standIn(env.bridge, { folder: env.app.folder, session: `agent-second-${process.pid}` });
     try {
       await second.claim(pattern());
       const { number, brief } = await second.nextTweak(second.watch());
@@ -156,7 +156,7 @@ describe("static, when the session goes quiet", { skip: skipReason(fixture) ?? f
   });
 
   test("the SessionEnd hook releases the session's claims, and its watcher stops", async () => {
-    const third = standIn(env.bridge, { folder: env.app.folder, session: `claude-third-${process.pid}` });
+    const third = await standIn(env.bridge, { folder: env.app.folder, session: `agent-third-${process.pid}` });
     try {
       await third.claim("http://elsewhere.localhost/*");
       const watcher = third.watch();

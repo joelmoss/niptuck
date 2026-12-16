@@ -150,7 +150,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     const panel = await target.asPage();
     const command = `/niptuck ${env.app.url("")}`;
     await panel.waitForFunction((c) => document.getElementById("command")?.textContent === c && !document.getElementById("not-connected").hidden, {}, command);
-    assert.match(await panel.evaluate(() => document.getElementById("not-connected").textContent), /Not connected to Niptuck[\s\S]*Start it from Claude Code with/);
+    assert.match(await panel.evaluate(() => document.getElementById("not-connected").textContent), /Not connected to Niptuck[\s\S]*Start it from your agent with/);
     assert.equal(await env.tab.evaluate(`ns.panel.showing()`), n, "the ⌥-click opened no composer");
     await inWorker(env.browser, `chrome.windows.getLastFocused().then((w) => chrome.sidePanel.close({ windowId: w.id }))`);
 
@@ -163,7 +163,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     const from = env.watcher.lines.length;
     await env.page.keyboard.press("Enter");
     await env.watcher.line(new RegExp(`^tweak ${n} reply: twice as wide$`), { from });
-    await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, { is: (s) => s === "Reply sent" || s === "Claude has your reply", what: "the reply sent" });
+    await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, { is: (s) => s === "Reply sent" || s === `${env.claude.name} has your reply`, what: "the reply sent" });
     await env.page.keyboard.press("Escape");
   });
 
@@ -219,7 +219,7 @@ describe("static, while the bridge is down", { skip: skipReason(fixture) ?? fals
     await inWorker(env.browser, `chrome.storage.local.remove("port")`);
     await env.tab.until(`ns.worker.connection`, { is: (c) => c === "connected", timeout: RECONNECT, what: "the socket back" });
     await env.tab.until(`ns.panel.showing()`, { is: (s) => s === n, what: "the question in the snapshot to open its card" });
-    assert.equal(await env.tab.evaluate(`root.querySelector(${JSON.stringify(CARD_STATUS)}).textContent`), "Claude has a question");
+    assert.equal(await env.tab.evaluate(`root.querySelector(${JSON.stringify(CARD_STATUS)}).textContent`), `${env.claude.name} has a question`);
   });
 
 
