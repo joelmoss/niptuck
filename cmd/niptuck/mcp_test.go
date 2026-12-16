@@ -654,7 +654,12 @@ func TestMCPTheTweaksStreamEndsAfterTheLastClaim(t *testing.T) {
 	}
 	select {
 	case m := <-sub.result:
-		if m.Error != nil || !strings.Contains(string(m.Result), `"resultType":"complete"`) {
+		var closing struct {
+			ResultType string
+			Meta       map[string]json.RawMessage `json:"_meta"`
+		}
+		json.Unmarshal(m.Result, &closing)
+		if m.Error != nil || closing.ResultType != "complete" || string(closing.Meta["io.modelcontextprotocol/subscriptionId"]) != sub.id {
 			t.Fatalf("closing result %+v", m)
 		}
 	case <-time.After(5 * time.Second):
