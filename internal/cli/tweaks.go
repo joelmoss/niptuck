@@ -38,7 +38,7 @@ var watchBackoff = []time.Duration{time.Second, 2 * time.Second, 5 * time.Second
 // newer bridge for the port.
 const watchStartAfter = 10 * time.Second
 
-var errWatchNoClaims = errors.New("this session has no claims: run niptuck claim <url> first, then niptuck watch")
+var errWatchNoClaims = errors.New("this session has no claims: call claim first, then listen again")
 
 // inboxLine is one line of a session's inbox: its sequence (where to ask
 // after next), the tweak it is about (0: none) and its text.
@@ -227,7 +227,7 @@ func tweakArg(s, usage string) (int64, error) {
 
 // work prints the brief and sets working.
 func work(c *context, args []string) error {
-	const usage = "usage: niptuck work <n>, for example niptuck work 12"
+	const usage = "work needs number: the tweak's number, 1 or more"
 	if len(args) != 1 {
 		return usageError(usage)
 	}
@@ -253,13 +253,13 @@ func work(c *context, args []string) error {
 // The status commands Claude finishes a step with: one tweak and Claude's
 // message, sent as POST /tweaks/:n/status. Each prints "tweak <n>: <status>".
 var (
-	done    = withMessage("done", "done", "'<what you changed>'")
-	ask     = withMessage("ask", "question", "'<your question>'")
-	decline = withMessage("decline", "declined", "'<why not>'")
+	done    = withMessage("done", "done", "one sentence on what you changed")
+	ask     = withMessage("ask", "question", "your question")
+	decline = withMessage("decline", "declined", "why not")
 )
 
 func withMessage(name, status, what string) func(*context, []string) error {
-	usage := fmt.Sprintf("usage: niptuck %s <n> %s, or - to read it from stdin", name, what)
+	usage := fmt.Sprintf("%s needs number and message: %s", name, what)
 	return func(c *context, args []string) error {
 		if len(args) != 2 {
 			return usageError(usage)
@@ -284,7 +284,7 @@ func withMessage(name, status, what string) func(*context, []string) error {
 // doesn't stop the rest: the refusals are returned together, one line each
 // on stderr, and the exit is 1.
 func queue(c *context, args []string) error {
-	const usage = "usage: niptuck queue <n>…, for example niptuck queue 12 13"
+	const usage = "queue needs numbers: the tweaks' numbers, each 1 or more"
 	if len(args) == 0 {
 		return usageError(usage)
 	}
@@ -315,7 +315,7 @@ func queue(c *context, args []string) error {
 
 // plan posts Claude's optional plan on a tweak it's working on.
 func plan(c *context, args []string) error {
-	const usage = "usage: niptuck plan <n> '<your plan, naming the file>', or - to read it from stdin"
+	const usage = "plan needs number and message: a short plan naming the file you're changing"
 	if len(args) != 2 {
 		return usageError(usage)
 	}
@@ -377,7 +377,7 @@ func (c *context) post(cl *client, path string, body map[string]string) error {
 // undo prints the change to reverse by hand after an undo conflict. It
 // starts no capture and changes no status.
 func undo(c *context, args []string) error {
-	const usage = "usage: niptuck undo <n>, for example niptuck undo 12"
+	const usage = "undo needs number: the tweak's number, 1 or more"
 	if len(args) != 1 {
 		return usageError(usage)
 	}
@@ -399,7 +399,7 @@ func undo(c *context, args []string) error {
 
 // undone reports a conflicting undo reversed by hand.
 func undone(c *context, args []string) error {
-	const usage = "usage: niptuck undone <n> '<what you did>', or - to read it from stdin"
+	const usage = "undone needs number and message: what you did"
 	if len(args) != 2 {
 		return usageError(usage)
 	}

@@ -120,13 +120,13 @@ func TestMoreThanFiveElements(t *testing.T) {
 
 // The footer names every finishing command, with the number filled in.
 func TestTheFooter(t *testing.T) {
-	if got := footer([]string{"niptuck done 3 '…'"}); got != "When finished, run `niptuck done 3 '…'`." {
+	if got := footer([]string{"done(3, '…')"}); got != "When finished, call `done(3, '…')`." {
 		t.Errorf("one command: %s", got)
 	}
-	if got := footer([]string{"niptuck done 3 '…'", "niptuck ask 3 '…'", "niptuck decline 3 '…'"}); got != "When finished, run exactly one of `niptuck done 3 '…'`, `niptuck ask 3 '…'` or `niptuck decline 3 '…'`." {
+	if got := footer([]string{"done(3, '…')", "ask(3, '…')", "decline(3, '…')"}); got != "When finished, call exactly one of `done(3, '…')`, `ask(3, '…')` or `decline(3, '…')`." {
 		t.Errorf("three commands: %s", got)
 	}
-	if got := Render(tweak(`{"elements":[{"label":"p","selector":"p"}]}`), Options{}); !strings.HasSuffix(got, "\n\nWhen finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.\n") {
+	if got := Render(tweak(`{"elements":[{"label":"p","selector":"p"}]}`), Options{}); !strings.HasSuffix(got, "\n\nWhen finished, call exactly one of `done(12, '…')`, `ask(12, '…')` or `decline(12, '…')`.\n") {
 		t.Errorf("the brief doesn't end with the footer:\n%s", got)
 	}
 }
@@ -142,7 +142,7 @@ func TestConversationPartsHaveTheirPlace(t *testing.T) {
 	if !strings.HasPrefix(got, "# Tweak 12\n\n**Latest:** LATEST\n\n**Request:** ") {
 		t.Errorf("Latest isn't straight after the title:\n%s", got)
 	}
-	if !strings.Contains(got, "- Selector: `p`\n\n"+End+"\n\n## Conversation\n\n1. CONVERSATION\n\nWhen finished, run ") {
+	if !strings.Contains(got, "- Selector: `p`\n\n"+End+"\n\n## Conversation\n\n1. CONVERSATION\n\nWhen finished, call ") {
 		t.Errorf("Conversation isn't after the page data and before the footer:\n%s", got)
 	}
 }

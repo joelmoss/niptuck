@@ -344,8 +344,8 @@ func TestAnOlderBridgesProtocolRefusalIsNoUpdate(t *testing.T) {
 
 // Any other refusal ends the watcher with the bridge's own line.
 func TestAnotherRefusalEndsTheWatcherWithItsMessage(t *testing.T) {
-	out, err := refusingBridge(t, "9.0.0", 404, `{"error":"no-session","message":"session s1 isn't registered: run niptuck claim"}`)
-	if out != "" || err == nil || err.Error() != "session s1 isn't registered: run niptuck claim" {
+	out, err := refusingBridge(t, "9.0.0", 404, `{"error":"no-session","message":"session s1 isn't registered: call claim first"}`)
+	if out != "" || err == nil || err.Error() != "session s1 isn't registered: call claim first" {
 		t.Fatalf("stdout %q, err %v", out, err)
 	}
 }

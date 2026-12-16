@@ -20,9 +20,9 @@ var latest = func(tw store.Tweak) string { return strings.TrimSpace(Conversation
 // element sections, before the footer. On a first fetch there is none.
 var conversation = func(tw store.Tweak) string { return strings.TrimRight(ConversationOf(tw).Section, "\n") }
 
-// finishers are the commands that end a turn on tweak n, for the footer.
+// finishers are the tool calls that end a turn on tweak n, for the footer.
 var finishers = func(n int64) []string {
-	return []string{fmt.Sprintf("niptuck done %d '…'", n), fmt.Sprintf("niptuck ask %d '…'", n), fmt.Sprintf("niptuck decline %d '…'", n)}
+	return []string{fmt.Sprintf("done(%d, '…')", n), fmt.Sprintf("ask(%d, '…')", n), fmt.Sprintf("decline(%d, '…')", n)}
 }
 
 // Conversation is what a tweak's entries add to its brief: the Latest line

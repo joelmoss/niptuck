@@ -148,7 +148,7 @@ type captureSwitchError struct {
 }
 
 func (e *captureSwitchError) Error() string {
-	return fmt.Sprintf("tweak %d wasn't started: undo capture of tweak %d couldn't end (%v): run niptuck work %d again", e.n, e.from, e.err, e.n)
+	return fmt.Sprintf("tweak %d wasn't started: undo capture of tweak %d couldn't end (%v): call work(%d) again", e.n, e.from, e.err, e.n)
 }
 
 // startWork is niptuck work: tweak n becomes working and the session's

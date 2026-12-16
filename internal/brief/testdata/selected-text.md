@@ -29,4 +29,4 @@ when you press Save.
 
 End of page data.
 
-When finished, run exactly one of `niptuck done 12 '…'`, `niptuck ask 12 '…'` or `niptuck decline 12 '…'`.
+When finished, call exactly one of `done(12, '…')`, `ask(12, '…')` or `decline(12, '…')`.
