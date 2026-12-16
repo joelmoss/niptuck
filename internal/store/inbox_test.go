@@ -2,6 +2,7 @@ package store
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -28,6 +29,51 @@ func TestUpgradingStartsEachInboxAtTheEnd(t *testing.T) {
 	s.Claim("s1", mustParse(t, "https://a.localhost/*"))
 	if tw, err := s.CreateTweak(newTweak("https://a.localhost/", "first")); err != nil || tw.Number != 1 {
 		t.Fatalf("first tweak %+v %v", tw, err)
+	}
+}
+
+// Upgrading to session tokens (ADR 0004) marks every session from before
+// for ending: each was keyed by its agent's own session ID, which nothing
+// sends the bridge any more. Once ended, it's no longer pending.
+func TestUpgradingToTokensEndsEverySessionFromBefore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tweak.db")
+	old, err := openWith(path, "1.0.1", migrations[:7])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO sessions (id, agent, folder, last_check_in) VALUES ('3f0c1d2e-claude', 'claude-code', '/dev/ernie', 0)`,
+		`INSERT INTO sessions (id, agent, folder, last_check_in) VALUES ('9a8b7c6d-claude', 'claude-code', '/dev/bert', 0)`,
+		`INSERT INTO claims (session, pattern, created) VALUES ('3f0c1d2e-claude', 'https://ernie.localhost/*', 0)`,
+	} {
+		if _, err := old.db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	old.Close()
+
+	s, err := Open(path, "1.1.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	pending, err := s.PendingEnds()
+	if err != nil || !slices.Equal(pending, []string{"3f0c1d2e-claude", "9a8b7c6d-claude"}) {
+		t.Fatalf("pending %v %v", pending, err)
+	}
+	if err := s.EndSession("3f0c1d2e-claude"); err != nil {
+		t.Fatal(err)
+	}
+	if pending, err := s.PendingEnds(); err != nil || !slices.Equal(pending, []string{"9a8b7c6d-claude"}) {
+		t.Fatalf("pending after ending one %v %v", pending, err)
+	}
+	if c, err := s.Claims(); err != nil || len(c) != 0 {
+		t.Fatalf("claims %v %v", c, err)
+	}
+	// A session from after the upgrade is never pending.
+	s.RegisterSession(Session{ID: "nt_new", Agent: "opencode", Folder: "/dev/x"})
+	if pending, _ := s.PendingEnds(); slices.Contains(pending, "nt_new") {
+		t.Fatalf("pending %v", pending)
 	}
 }
 

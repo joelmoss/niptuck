@@ -226,6 +226,23 @@ func (b *Bridge) endReleased() {
 	}
 }
 
+// endPending ends the sessions the store marked for ending: those from
+// before session tokens, keyed by an agent's own session ID that nothing
+// sends the bridge now (ADR 0004). Their claims are released, so their
+// pages' tweaks reach whichever session claims them next.
+func (b *Bridge) endPending() {
+	pending, err := b.store.PendingEnds()
+	if err != nil {
+		b.log.Printf("sessions to end: %v", err)
+		return
+	}
+	for _, session := range pending {
+		if err := b.end(session); err != nil {
+			b.log.Printf("ending %s from before session tokens: %v", session, err)
+		}
+	}
+}
+
 // endLapsedCapture ends a lapsed session's capture, unless the session has
 // checked in since and its capturing tweak is back with it: then the
 // capture carries on. The check and the end are one step under captureMu, which a return

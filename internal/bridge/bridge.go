@@ -216,8 +216,10 @@ func Start(o Options) (*Bridge, error) {
 	if err := b.store.CheckInAll(); err != nil {
 		return fail(err)
 	}
-	// Sessions that ended while no bridge ran.
+	// Sessions that ended while no bridge ran, and those from before
+	// session tokens (ADR 0004), which nothing can reach any more.
 	b.endReleased()
+	b.endPending()
 	// Before bridge.json, so no extension says hello before its folder is written.
 	b.installExtension()
 	// Old versions' binaries, now that this one has started.
