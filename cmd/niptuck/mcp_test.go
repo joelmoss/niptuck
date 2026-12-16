@@ -734,6 +734,36 @@ func TestMCPANewerBridgeEndsTheStreamWithBridgeUpdated(t *testing.T) {
 	if r := a.call("work", map[string]any{"session": tok, "number": 1}); !r.IsError || r.text() != line {
 		t.Fatalf("work: error %v, %q", r.IsError, r.text())
 	}
+	// claim too, in each agent's own words, whichever called before.
+	if r := a.call("claim", map[string]any{"session": tok, "url": "https://ernie.localhost/*"}); !r.IsError || r.text() != line {
+		t.Fatalf("claim: error %v, %q", r.IsError, r.text())
+	}
+	cc := s.mcp(s.folder("ernie"))
+	cc.initialize("claude-code")
+	want := "bridge updated: run /reload-plugins, then /niptuck https://ernie.localhost/* again"
+	if r := cc.call("claim", map[string]any{"session": tok, "url": "https://ernie.localhost/*"}); !r.IsError || r.text() != want {
+		t.Fatalf("Claude Code's claim: error %v, %q", r.IsError, r.text())
+	}
+}
+
+// An agent Niptuck doesn't know is told to run niptuck watch with --agent
+// other, so a newer bridge's line names no Claude Code step.
+func TestMCPAnUnknownAgentsWatcherNamesItsAgent(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	a.initialize("some-agent")
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*"})
+	tok := token(t, r)
+	if want := fmt.Sprintf("`niptuck watch --session %s --agent other`", tok); !strings.Contains(r.text(), want) {
+		t.Fatalf("claim text %q doesn't say %q", r.text(), want)
+	}
+	s.stopBridge()
+	s.newerBridge("https://ernie.localhost/*")
+	w := s.watchAs("other", tok, s.folder("ernie"))
+	if got, want := w.next(), "bridge updated: update Niptuck's MCP server, then /niptuck https://ernie.localhost/* again"; got != want {
+		t.Fatalf("watch printed %q, want %q", got, want)
+	}
 }
 
 func TestMCPUnknownMethodIsMethodNotFound(t *testing.T) {

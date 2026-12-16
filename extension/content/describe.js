@@ -17,18 +17,19 @@
     withdrawn: { text: "Withdrawn", tone: "ended" },
   };
   // The status sets, the one place each is named:
-  // - OPEN: Claude is still on it, so it can be withdrawn;
-  // - ENDED_BY_CLAUDE: Claude has finished with it, done or declined, so it
+  // - OPEN: the agent is still on it, so it can be withdrawn;
+  // - ENDED_BY_AGENT: the agent has finished with it, done or declined, so it
   //   can be resolved;
-  // - FINAL: its change is final, Claude's end or the developer's withdrawal.
+  // - FINAL: its change is final, the agent's end or the developer's withdrawal.
   const OPEN = new Set(["sent", "delivered", "queued", "working", "question"]);
-  const ENDED_BY_CLAUDE = new Set(["done", "declined"]);
-  const FINAL = new Set([...ENDED_BY_CLAUDE, "withdrawn"]);
+  const ENDED_BY_AGENT = new Set(["done", "declined"]);
+  const FINAL = new Set([...ENDED_BY_AGENT, "withdrawn"]);
   // How sent and delivered read once the developer has replied to a question.
   const REPLIED = { sent: "Reply sent", delivered: "{Agent} has your reply" };
-  // WITH_CLAUDE: the statuses that say Claude has the tweak; the card shows
-  // Claude's spark for them instead of the status dot.
-  const WITH_CLAUDE = new Set(["delivered", "working", "question"]);
+  // WITH_AGENT: the statuses that say the agent has the tweak. For Claude
+  // Code's session the card shows Claude's spark for them instead of the
+  // status dot (claudeMark).
+  const WITH_AGENT = new Set(["delivered", "working", "question"]);
   // The statuses that wait on the session to hear of the tweak: these need
   // its watcher.
   const WAITS = { sent: true, delivered: true };
@@ -57,6 +58,7 @@
   // agent".
   const AGENTS = { "claude-code": "Claude Code", opencode: "OpenCode" };
   const agent = (tweak, start = true) => AGENTS[tweak?.heldBy?.agent] ?? (start ? "The agent" : "the agent");
+  const claudeMark = (tweak) => WITH_AGENT.has(tweak?.status) && tweak?.heldBy?.agent === "claude-code";
   const say = (text, tweak) => text.replaceAll("{Agent}", agent(tweak)).replaceAll("{agent}", agent(tweak, false));
 
   // span is a length of time as Niptuck says it everywhere (the CLI's
@@ -206,13 +208,16 @@
     if (c.kind === "nothing-recorded") return { kind: "offer", label: say("Ask {agent} to undo", tweak), note: "", asksTheAgent: true };
     return null;
   }
+  // undoing is what an undo offer's button says while its answer is on the
+  // way: who has it, the agent for an undo it does by hand.
+  const undoing = (u, tweak) => (u?.asksTheAgent ? `Asking ${agent(tweak, false)}…` : "Undoing…");
   // finish is how the card lets the developer finish with a tweak, or null:
   // Withdraw while it's open (before Claude finishes), Resolve once Claude
   // is done or has declined; neither once it's resolved.
   function finish(tweak) {
     if (!tweak || tweak.resolvedAt) return null;
     if (OPEN.has(tweak.status)) return { kind: "withdraw", label: "Stop and withdraw" };
-    if (ENDED_BY_CLAUDE.has(tweak.status)) return { kind: "resolve", label: "Resolve" };
+    if (ENDED_BY_AGENT.has(tweak.status)) return { kind: "resolve", label: "Resolve" };
     return null;
   }
   // kept is how long a resolved tweak, and its Undo, stays: "Kept for 6
@@ -306,5 +311,5 @@
     return els[0] ? name(els[0]) : "";
   }
 
-  ns.describe = { agent, status, unanswered, resendOffer, classes, thread, change, undo, finish, kept, span, ago, origin, OPEN, ENDED_BY_CLAUDE, WITH_CLAUDE, FINAL, UNRECORDED, OUTSIDE, label, text, selector, element, name, pointedAt };
+  ns.describe = { agent, status, unanswered, resendOffer, classes, thread, change, undo, undoing, finish, kept, span, ago, origin, OPEN, ENDED_BY_AGENT, WITH_AGENT, claudeMark, FINAL, UNRECORDED, OUTSIDE, label, text, selector, element, name, pointedAt };
 })();

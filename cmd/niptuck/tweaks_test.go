@@ -92,7 +92,18 @@ type watcher struct {
 
 func (s *sandbox) watch(session, folder string) *watcher {
 	s.t.Helper()
-	cmd := exec.Command(s.exe(), "watch", "--session", s.token(session))
+	return s.watchWith(folder, "--session", s.token(session))
+}
+
+// watchAs runs niptuck watch for the session tok as an agent's watcher.
+func (s *sandbox) watchAs(agent, tok, folder string) *watcher {
+	s.t.Helper()
+	return s.watchWith(folder, "--session", tok, "--agent", agent)
+}
+
+func (s *sandbox) watchWith(folder string, args ...string) *watcher {
+	s.t.Helper()
+	cmd := exec.Command(s.exe(), append([]string{"watch"}, args...)...)
 	cmd.Env = s.env()
 	cmd.Dir = folder
 	out, _ := cmd.StdoutPipe()
@@ -280,7 +291,9 @@ func TestWatchExitsAtOnceWithNoClaims(t *testing.T) {
 	}
 }
 
-func TestADashReadsTheMessageFromStdin(t *testing.T) {
+// A tool's message is taken as it is: an apostrophe, which a shell made
+// awkward, needs nothing.
+func TestAToolsMessageIsTakenAsIs(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
@@ -289,9 +302,9 @@ func TestADashReadsTheMessageFromStdin(t *testing.T) {
 	n := ext.create("https://ernie.localhost/", "make it green")
 	s.tweak("s1", ernie, "work", fmt.Sprint(n))
 
-	r := s.tweakIn(strings.NewReader("it's green now\n"), "s1", ernie, "done", fmt.Sprint(n), "-")
+	r := s.tweak("s1", ernie, "done", fmt.Sprint(n), "it's green now")
 	if r.code != 0 {
-		t.Fatalf("done -: %d %q", r.code, r.stderr)
+		t.Fatalf("done: %d %q", r.code, r.stderr)
 	}
 	ev := ext.until("event")
 	for ev["tweak"].(map[string]any)["status"] != "done" {
@@ -316,10 +329,6 @@ func TestWorkOnATweakThatDoesntExist(t *testing.T) {
 // tweakIn runs the binary with stdin.
 func (s *sandbox) tweakIn(stdin io.Reader, session, folder string, args ...string) result {
 	s.t.Helper()
-	if len(args) > 0 && toolCommands[args[0]] {
-		session, args = sessionArg(session, args)
-		return s.asAgent(stdin, session, folder, args)
-	}
 	cmd := exec.Command(s.exe(), args...)
 	cmd.Env = append(s.env(), "CLAUDE_CODE_SESSION_ID="+session)
 	cmd.Dir = folder

@@ -46,7 +46,7 @@ type UndoFile struct {
 
 // Undoing is a change as Undo needs it: the tweak (with its change) and its
 // recorded files, oldest first. Only recorded files: Undo never touches the
-// unrecorded ones. With none, only the agent can undo it (Ask Claude to undo).
+// unrecorded ones. With none, only the agent can undo it (Ask the agent to undo).
 type Undoing struct {
 	Tweak Tweak
 	Files []UndoFile
@@ -143,7 +143,7 @@ func (s *Store) Undone(number int64) (Tweak, error) {
 
 // RequestUndo asks for tweak number's change to be undone by hand:
 // conflicts of its recorded files couldn't be reversed around later edits,
-// or none were recorded (Ask Claude to undo). It goes to the session that
+// or none were recorded (Ask the agent to undo). It goes to the session that
 // claims the tweak's page now, which the tweak passes to, as a
 // tweak-undo-conflict event in its inbox. With no claim it waits (Waiting),
 // and goes to the next session that claims the page (Claim).

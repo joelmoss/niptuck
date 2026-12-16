@@ -42,8 +42,8 @@ func Missing(getenv func(string) string, home, dir string) []string {
 	return missing
 }
 
-// UserFile is the user's settings file, where the /niptuck skill adds the rule:
-// settings.json in CLAUDE_CONFIG_DIR, or in ~/.claude.
+// UserFile is the user's settings file, where the claim tool asks to add the
+// rules: settings.json in CLAUDE_CONFIG_DIR, or in ~/.claude.
 func UserFile(getenv func(string) string, home string) string {
 	if d := getenv("CLAUDE_CONFIG_DIR"); d != "" {
 		return filepath.Join(d, "settings.json")

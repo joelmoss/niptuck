@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"math/rand/v2"
 	"net"
 	"net/http"
@@ -100,7 +99,7 @@ func (s *sandbox) token(session string) string {
 // folder. Its first claim runs the claimed hook, as the plugin does. The
 // result reads like the command's did: the tool's text on stdout and its
 // warnings on stderr, or exit 1 with the warnings and refusal on stderr.
-func (s *sandbox) asAgent(stdin io.Reader, session, folder string, args []string) result {
+func (s *sandbox) asAgent(session, folder string, args []string) result {
 	s.t.Helper()
 	s.agentsMu.Lock()
 	if s.agents == nil {
@@ -120,13 +119,6 @@ func (s *sandbox) asAgent(stdin io.Reader, session, folder string, args []string
 		n, _ := strconv.Atoi(args[i])
 		return n
 	}
-	message := func(i int) string {
-		if args[i] != "-" || stdin == nil {
-			return args[i]
-		}
-		raw, _ := io.ReadAll(stdin)
-		return strings.TrimRight(string(raw), "\r\n")
-	}
 	in := map[string]any{}
 	if tok != "" {
 		in["session"] = tok
@@ -141,7 +133,7 @@ func (s *sandbox) asAgent(stdin io.Reader, session, folder string, args []string
 	case "work", "undo":
 		in["number"] = number(1)
 	case "plan", "ask", "done", "decline", "undone":
-		in["number"], in["message"] = number(1), message(2)
+		in["number"], in["message"] = number(1), args[2]
 	case "queue":
 		var ns []int
 		for i := range args[1:] {
@@ -258,7 +250,7 @@ func (s *sandbox) tweak(session, folder string, args ...string) result {
 	s.t.Helper()
 	if len(args) > 0 && toolCommands[args[0]] {
 		session, args = sessionArg(session, args)
-		return s.asAgent(nil, session, folder, args)
+		return s.asAgent(session, folder, args)
 	}
 	if len(args) > 0 && args[0] == "watch" && session != "" {
 		args = append(args, "--session", s.token(session))

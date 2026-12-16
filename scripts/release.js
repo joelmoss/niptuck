@@ -1,9 +1,10 @@
 // The release workflow's steps (docs/design.md, "Releasing"), run from the
 // repo root:
 //
-//   node scripts/release.js check X.Y.Z               the version is X.Y.Z and above the current one
-//   node scripts/release.js checksums <dist>          write checksums.txt for <dist>/niptuck-*, there and in both plugins
-//   node scripts/release.js stamp X.Y.Z               write X.Y.Z everywhere the version lives
+//   node scripts/release.js check X.Y.Z       the version is X.Y.Z and above the current one
+//   node scripts/release.js checksums <dist>  write checksums.txt for <dist>/niptuck-*, there
+//                                             and in both plugins
+//   node scripts/release.js stamp X.Y.Z       write X.Y.Z everywhere the version lives
 //
 // Versions are never edited by hand: only the release workflow runs stamp.
 import { createHash } from "node:crypto";

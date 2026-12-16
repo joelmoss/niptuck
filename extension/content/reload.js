@@ -16,7 +16,7 @@
 
   const WAIT_MS = 1000; // after done, for a hot update to land
   const RECHECK_MS = 500; // while a reload is held back
-  const { OPEN, ENDED_BY_CLAUDE } = ns.describe;
+  const { OPEN, ENDED_BY_AGENT } = ns.describe;
 
   // ---- Decisions (pure) ----
 
@@ -36,7 +36,7 @@
     if (now.status === "working" && was?.status !== "working") return "watch";
     // Only a tweak the tab had can end here: one it hasn't (resolved, and
     // gone from the page) settles only by being undone.
-    const ended = was && ENDED_BY_CLAUDE.has(now.status) && was.status !== now.status;
+    const ended = was && ENDED_BY_AGENT.has(now.status) && was.status !== now.status;
     if (!ended) return null;
     const c = ns.describe.change(now);
     if (now.status === "done" && !now.change) return "settle"; // nothing recorded either way

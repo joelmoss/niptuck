@@ -223,7 +223,7 @@ func redirected(path string) bool {
 
 // undoChange is the card's Undo of tweak n. With every file clean it writes
 // them all and the change is undone; with any conflict, or nothing
-// recorded (Ask Claude to undo), it writes nothing and asks for it by hand.
+// recorded (Ask the agent to undo), it writes nothing and asks for it by hand.
 // One undo runs at a time, so two clicks can't both write.
 func (b *Bridge) undoChange(n int64) (store.Tweak, error) {
 	b.undoMu.Lock()
@@ -271,7 +271,7 @@ func (b *Bridge) undoChange(n int64) (store.Tweak, error) {
 	return tw, nil
 }
 
-// undoIn is an undo message: the card's Undo, or Ask Claude to undo.
+// undoIn is an undo message: the card's Undo, or Ask the agent to undo.
 type undoIn struct {
 	Ref    string `json:"ref"`
 	Number int64  `json:"number"`

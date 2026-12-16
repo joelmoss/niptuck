@@ -291,7 +291,7 @@ func TestDecliningAConflictKeepsTheChange(t *testing.T) {
 	}
 }
 
-// With nothing recorded, Ask Claude to undo goes to the session, and niptuck
+// With nothing recorded, Ask the agent to undo goes to the session, and niptuck
 // undo gives Claude its summary and the files that changed.
 func TestAskClaudeToUndo(t *testing.T) {
 	t.Parallel()
