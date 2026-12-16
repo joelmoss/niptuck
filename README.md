@@ -191,6 +191,13 @@ In `/hooks`, review the claim, patch and session-end hooks. In `/mcp`, check tha
 includes `wait` before claiming. If it's missing, check the exports and restart Codex from
 the same terminal with `--no-daemon`.
 
+If Codex stays on `Calling niptuck.claim` or `Calling niptuck.wait`, check for a pending
+tool approval. To preapprove just the Niptuck plugin's MCP tools for this run, start it with:
+
+```sh
+codex --no-daemon -c 'plugins.niptuck@niptuck.mcp_servers.niptuck.default_tools_approval_mode="approve"'
+```
+
 Load the repo's `extension/` in a separate Chrome profile, allow site access
 and set **Niptuck's port** to `47401`. Start `node server.mjs 5173` in `fixtures/static/`
 in another terminal, then use `$niptuck:niptuck http://localhost:5173` in Codex. Send a tweak
