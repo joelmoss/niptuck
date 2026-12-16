@@ -11,8 +11,8 @@ temporary fixture copies and isolated development bridges. For a fresh checkout:
 ## Adding coverage
 
 - Add cases to the fixture's `expected.json` ([golden data](../../docs/design.md#golden-data)).
-  Give each case a `tracer(env, c)` test on the default Events route and include it in
-  `onWatchRoute()` for `niptuck watch`. The full suite checks completed cases across files.
+  Register them with `goldenCases(env)` on the default Events route and `onWatchRoute()` for
+  `niptuck watch`. Only these registrations count towards coverage, even across separate files.
   OpenCode and Claude Code can use Events. Monitor runs the watcher when Claude lacks Events.
 - For a new fixture, follow [fixture apps](../../docs/design.md#fixture-apps). Bind to `127.0.0.1`
   on `{port}`. See `vite-vue.test.js` for both routes in one file and `static.test.js` with

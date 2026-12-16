@@ -5,16 +5,14 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
-import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
+import { goldenCases, loadFixture, onWatchRoute, open, setup, skipReason } from "./harness/index.js";
 
 const fixture = loadFixture("vite-react18");
 
 describe("vite-react18", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env);
 
   test("the probe gives the components it's rendered inside, each in its own file", async () => {
     await open(env);

@@ -5,16 +5,14 @@
 // metadata (test/extension/svelte.test.js); this proves the wiring.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
+import { goldenCases, loadFixture, onWatchRoute, open, setup, skipReason } from "./harness/index.js";
 
 const fixture = loadFixture("sveltekit");
 
 describe("sveltekit", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env);
 
   test("the probe gives the element's place and its usage sites, and writes nothing onto the page", async () => {
     await open(env);

@@ -10,9 +10,15 @@ export function globalSetup() {
   process.env.NIPTUCK_E2E_COVERAGE = mkdtempSync(join(tmpdir(), "niptuck-round-trips-"));
 }
 
+function coverageKey(fixture, c, route) {
+  const index = fixture.cases.indexOf(c);
+  if (index < 0) throw new Error(`${fixture.name}: unknown golden case ${c.name}`);
+  return `${fixture.name}-${route}-${index}`;
+}
+
 export function completed(fixture, c, route) {
   const dir = process.env.NIPTUCK_E2E_COVERAGE;
-  if (dir) writeFileSync(join(dir, `${fixture.name}-${route}-${fixture.cases.indexOf(c)}`), "");
+  if (dir) writeFileSync(join(dir, coverageKey(fixture, c, route)), "");
 }
 
 export function globalTeardown() {
@@ -24,9 +30,9 @@ export function globalTeardown() {
     if (!entry.isDirectory()) continue;
     const fixture = loadFixture(entry.name);
     if (skipReason(fixture)) continue;
-    for (const [i, c] of fixture.cases.entries()) {
+    for (const c of fixture.cases) {
       for (const route of ROUTES) {
-        if (!seen.has(`${fixture.name}-${route}-${i}`)) missing.push(`${fixture.name} (${route}): ${c.name}`);
+        if (!seen.has(coverageKey(fixture, c, route))) missing.push(`${fixture.name} (${route}): ${c.name}`);
       }
     }
   }

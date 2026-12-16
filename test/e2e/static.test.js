@@ -20,8 +20,8 @@ import {
   REPLY_INPUT,
   REPLY_SEND,
   RESOLVED_ROW,
-  conversation,
   finishFromCard,
+  goldenCases,
   loadFixture,
   mark,
   marked,
@@ -42,10 +42,7 @@ const fixture = loadFixture("static");
 describe("static", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-    test(`${c.name}: the agent asks, the developer replies from the card, then Done`, () => conversation(env, c));
-  }
+  goldenCases(env, fixture.cases, { conversations: true });
 
   // An Undo around a later edit on the same line conflicts: nothing is
   // written, and the session reverses it by hand.
