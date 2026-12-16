@@ -1,6 +1,6 @@
 {
   "name": "opencode-niptuck",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Niptuck for OpenCode: point at things in your running app in Chrome and have your OpenCode session change them.",
   "type": "module",
   "license": "MIT",
