@@ -191,6 +191,10 @@ test("every fixture has its config, its cases, its test file and a Dependabot en
   assert.ok(names.includes("static"));
   for (const name of names) {
     const fixture = loadFixture(name);
+    assert.ok(fixture.cases.length > 0, `${name}: expected.json needs at least one case`);
+    for (const [manifest, lock] of [["package.json", "package-lock.json"], ["Gemfile", "Gemfile.lock"]]) {
+      if (existsSync(join(fixture.dir, manifest))) assert.ok(existsSync(join(fixture.dir, lock)), `${name}: missing ${lock}`);
+    }
     assert.ok(Array.isArray(fixture.start) && fixture.start.some((a) => a.includes("{port}")), `${name}: start has a {port}`);
     assert.ok(fixture.ready.startsWith("/"), `${name}: ready is a path`);
     assert.equal(typeof fixture.public, "string", `${name}: public names the folder its server serves at the root`);

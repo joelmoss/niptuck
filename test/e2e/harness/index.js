@@ -7,6 +7,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { contentScript, inWorker, launch } from "./browser.js";
 import { devBridge, ROUTES, standIn } from "./claude.js";
+import { completed } from "./coverage.js";
 
 export { ROUTES };
 import { testCopy } from "./extension.js";
@@ -65,7 +66,7 @@ const entryText = (kind) => text(`.panel .entry.kind-${kind} .entry-text`);
 // gives the test copy <all_urls>, as after Allow access, which screenshots
 // need; deviceScaleFactor sets the page's.
 // onWatchRoute runs a fixture's round trips again with the session woken by
-// niptuck watch (Claude Code's route), in a describe of its own: setup's
+// niptuck watch (Claude Code's fallback), in a describe of its own: setup's
 // default route is the tweaks event, so each round trip runs both ways
 // (ADR 0004). With conversations, its question-and-reply round trips too.
 export function onWatchRoute(name, fixture, cases, { conversations = false, ...options } = {}) {
@@ -427,7 +428,8 @@ async function updated(env, c, n, want, what) {
 // back byte for byte and the page as it was. The brief's and the watch
 // line's own layout are golden-tested in Go; this checks the wiring.
 // undo: false leaves the change in place, for a test that undoes it later.
-export async function tracer(env, c, { request = `tweak the ${c.name}`, summary = `tweaked the ${c.name}`, edit = c.edit, undo = true } = {}) {
+export async function tracer(env, c, options) {
+  const { request = `tweak the ${c.name}`, summary = `tweaked the ${c.name}`, edit = c.edit, undo = true } = options ?? {};
   const element = await pickCase(env, c);
   await env.tab.until(`root.activeElement === root.querySelector(${JSON.stringify(COMPOSER_INPUT)})`, { what: "the composer to open with the focus" });
   await env.page.keyboard.type(request);
@@ -496,5 +498,7 @@ export async function tracer(env, c, { request = `tweak the ${c.name}`, summary 
     await strandNothing(env, n);
     throw err;
   }
+  // Other tests reuse cases with a different request, edit or Undo behaviour.
+  if (!options) completed(env.fixture, c, env.claude.route);
   return n;
 }
