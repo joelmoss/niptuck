@@ -191,8 +191,11 @@ In `/hooks`, review the claim, patch and session-end hooks. In `/mcp`, check tha
 includes `wait` before claiming. If it's missing, check the exports and restart Codex from
 the same terminal with `--no-daemon`.
 
-If Codex stays on `Calling niptuck.claim` or `Calling niptuck.wait`, check for a pending
-tool approval. To preapprove just the Niptuck plugin's MCP tools for this run, start it with:
+On first use, the skill offers to preapprove Niptuck's MCP tools across projects in
+`~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). It asks before editing and respects
+existing approval rules. Restart Codex if the current session still asks for approval.
+
+To preapprove just the Niptuck plugin's MCP tools for one run, start Codex with:
 
 ```sh
 codex --no-daemon -c 'plugins.niptuck@niptuck.mcp_servers.niptuck.default_tools_approval_mode="approve"'
