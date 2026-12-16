@@ -1640,7 +1640,8 @@ The test then asserts that the card shows Done, the page updates, Undo restores 
 byte and the page as it was, and the card shows the change undone. Auto-reload starts off for the
 app in every e2e run, so a Done elsewhere reloads nothing under a test; a round trip turns it on. Each fixture's round trips run on both routes: `setup()` runs them on the events route, and
 `onWatchRoute()` (`test/e2e/harness/index.js`) runs them again, in a describe of its own, woken by
-`niptuck watch`. The time-driven knobs (`againAfter`, `lapseAfter`, `unwatchedAfter`,
+`niptuck watch`. The full suite checks that each golden case completed on both routes, including
+when the routes run in different files. The time-driven knobs (`againAfter`, `lapseAfter`, `unwatchedAfter`,
 `keepResolved`) apply to both. Round trips run on one fixture per reload path:
 
 - `static`: our reload;

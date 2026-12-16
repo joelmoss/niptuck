@@ -1,12 +1,13 @@
 # Niptuck
 
-Point at any element of your running web app in Chrome, describe a tweak, and the Claude Code
+Point at any element of your running web app in Chrome, describe a tweak, and the agent
 session that claimed the page makes the change. You follow it in a card pinned to the element,
 and you can undo it. It works with any web app, without changes to the app.
 
-This plugin provides Niptuck's MCP server (`niptuck mcp`), the `/niptuck` skill, the launcher that
-fetches the `niptuck` binary, and the hooks that link a session to its claim and record changes for
-Undo. The Chrome extension comes with the `niptuck` binary. Using OpenCode instead? See
-`plugins/opencode`. See https://github.com/joelmoss/niptuck.
+The Claude Code and experimental Codex CLI plugins share an MCP server (`niptuck mcp`) and a
+launcher that fetches the `niptuck` binary, including the Chrome extension. Each plugin has a
+skill and hooks that link a session to its claim and record changes for Undo.
+OpenCode has [its own plugin](https://github.com/joelmoss/niptuck/tree/main/plugins/opencode).
 
-Install it with `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
+In Claude Code, run `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
+For Codex CLI, see the [installation and hook setup](https://github.com/joelmoss/niptuck#install).
