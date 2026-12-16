@@ -1,0 +1,8 @@
+{
+  "name": "niptuck",
+  "version": "1.0.1",
+  "description": "Point at part of your running app in Chrome and send Codex a tweak.",
+  "skills": "./codex/skills/",
+  "mcpServers": "./codex/mcp.json",
+  "hooks": "./codex/hooks.json"
+}

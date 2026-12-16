@@ -6,10 +6,11 @@
   "type": "object",
   "properties": {
     "agent": {
-      "description": "The agent the session runs in: claude-code, opencode, or other (an MCP client Niptuck doesn't know).",
+      "description": "The agent the session runs in, or other for an MCP client Niptuck doesn't know.",
       "enum": [
         "claude-code",
         "opencode",
+        "codex",
         "other"
       ]
     },

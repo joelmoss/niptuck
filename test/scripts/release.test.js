@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const script = join(repo, "scripts/release.js");
 const stamped = [
+  "plugins/niptuck/.codex-plugin/plugin.json",
   "plugins/niptuck/.claude-plugin/plugin.json",
   "extension/manifest.json",
   "plugins/niptuck/bin/niptuck",
@@ -105,13 +106,17 @@ test("stamp writes the version everywhere it lives", () => {
   const res = release(root, "stamp", "4.5.6");
   assert.equal(res.status, 0, res.stderr);
 
-  assert.equal(JSON.parse(readFileSync(join(root, stamped[0]), "utf8")).version, "4.5.6");
-  assert.equal(JSON.parse(readFileSync(join(root, stamped[1]), "utf8")).version, "4.5.6");
-  assert.match(readFileSync(join(root, stamped[2]), "utf8"), /^VERSION=4\.5\.6$/m);
-  assert.match(readFileSync(join(root, stamped[3]), "utf8"), /^set "VERSION=4\.5\.6"\r?$/m);
-  assert.equal(JSON.parse(readFileSync(join(root, stamped[4]), "utf8")).version, "4.5.6");
-  assert.match(readFileSync(join(root, stamped[5]), "utf8"), /^VERSION=4\.5\.6$/m);
-  assert.match(readFileSync(join(root, stamped[6]), "utf8"), /^set "VERSION=4\.5\.6"\r?$/m);
+  for (const file of stamped) {
+    const text = readFileSync(join(root, file), "utf8");
+    if (file.endsWith(".json")) {
+      assert.equal(JSON.parse(text).version, "4.5.6", file);
+    } else if (file.endsWith(".cmd")) {
+      assert.match(text, /^set "VERSION=4\.5\.6"\r?$/m, file);
+    } else {
+      assert.match(text, /^VERSION=4\.5\.6$/m, file);
+      assert.ok(statSync(join(root, file)).mode & 0o111, `${file} lost its exec bit`);
+    }
+  }
   // Every version the website shows, the landing page's two included.
   const shown = pages.flatMap((f) => [...readFileSync(join(root, f), "utf8").matchAll(/data-version>([^<]*)</g)].map((m) => m[1]));
   assert.ok(shown.length >= 2, "the site shows the version");
@@ -121,8 +126,6 @@ test("stamp writes the version everywhere it lives", () => {
     const after = readFileSync(join(root, f), "utf8");
     assert.equal(after.replaceAll("4.5.6", current), before[f], `${f} changed beyond its version`);
   }
-  assert.ok(statSync(join(root, stamped[2])).mode & 0o111, "launcher lost its exec bit");
-  assert.ok(statSync(join(root, stamped[5])).mode & 0o111, "the OpenCode plugin's launcher lost its exec bit");
   // The consistency job agrees with the result.
   execFileSync(process.execPath, [join(root, "scripts/check-consistency.js")]);
 });

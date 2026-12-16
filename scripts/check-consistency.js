@@ -7,6 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const problems = [];
 
 const versions = {
+  "plugins/niptuck/.codex-plugin/plugin.json": JSON.parse(read("plugins/niptuck/.codex-plugin/plugin.json")).version,
   "plugins/niptuck/.claude-plugin/plugin.json": JSON.parse(read("plugins/niptuck/.claude-plugin/plugin.json")).version,
   "extension/manifest.json": JSON.parse(read("extension/manifest.json")).version,
   "plugins/niptuck/bin/niptuck": read("plugins/niptuck/bin/niptuck").match(/^VERSION=(.*)$/m)?.[1],

@@ -93,6 +93,7 @@ type hookInput struct {
 	SessionID string `json:"session_id"`
 	Cwd       string `json:"cwd"`
 	ToolInput struct {
+		Command      string `json:"command"`
 		FilePath     string `json:"file_path"`
 		NotebookPath string `json:"notebook_path"`
 	} `json:"tool_input"`
@@ -107,18 +108,22 @@ type hookInput struct {
 	Result          json.RawMessage `json:"result"`
 }
 
-// readHook decodes a hook's input from stdin.
+// readHook decodes a hook's input from stdin. Codex uses Claude Code's envelope
+// but passes an apply_patch command instead of an individual file path.
 func readHook(env Env) (hookInput, bool) {
 	var in hookInput
 	if env.Stdin == nil || json.NewDecoder(env.Stdin).Decode(&in) != nil {
 		return in, false
 	}
+	if env.Getenv("NIPTUCK_AGENT") == "codex" {
+		in.Agent = "codex"
+	}
 	return in, in.session() != ""
 }
 
 func (in hookInput) agent() string {
-	if in.Agent == "opencode" {
-		return "opencode"
+	if in.Agent == "opencode" || in.Agent == "codex" {
+		return in.Agent
 	}
 	return "claude-code"
 }
@@ -142,12 +147,13 @@ func (in hookInput) dir(env Env) string {
 	return env.Dir
 }
 
-// patchFile is a file line of an OpenCode patch.
-var patchFile = regexp.MustCompile(`(?m)^\*\*\* (?:Add|Update|Delete) File: (.+)$`)
+// Codex and OpenCode use the same patch format.
+var patchFile = regexp.MustCompile(`(?m)^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$`)
 
 // paths is every file an edit tool names, absolute.
 func (in hookInput) paths(env Env) []string {
 	var paths []string
+	var patch string
 	if in.agent() == "opencode" {
 		var input struct {
 			Path, FilePath, PatchText string
@@ -155,16 +161,19 @@ func (in hookInput) paths(env Env) []string {
 		json.Unmarshal(in.Input, &input)
 		switch {
 		case input.PatchText != "":
-			for _, m := range patchFile.FindAllStringSubmatch(input.PatchText, -1) {
-				paths = append(paths, strings.TrimSpace(m[1]))
-			}
+			patch = input.PatchText
 		case input.Path != "":
 			paths = append(paths, input.Path)
 		case input.FilePath != "":
 			paths = append(paths, input.FilePath)
 		}
+	} else if in.agent() == "codex" {
+		patch = in.ToolInput.Command
 	} else if p := cmp.Or(in.ToolInput.FilePath, in.ToolInput.NotebookPath); p != "" {
 		paths = append(paths, p)
+	}
+	for _, m := range patchFile.FindAllStringSubmatch(patch, -1) {
+		paths = append(paths, strings.TrimSpace(m[1]))
 	}
 	for i, p := range paths {
 		if !filepath.IsAbs(p) {

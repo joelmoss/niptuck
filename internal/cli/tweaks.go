@@ -48,6 +48,47 @@ type inboxLine struct {
 	Text  string
 }
 
+type inboxBatch struct {
+	Seq    int64
+	Claims int
+	Lines  []inboxLine
+}
+
+// waitBatch lets Codex listen during a turn. The first read returns immediately
+// even for an empty inbox, so follow it with one long poll in that case. Only
+// the next call acknowledges the returned lines: an interrupted wait loses none.
+func (c *context) waitBatch(ctx stdctx.Context, after *int64) error {
+	cl, err := c.connect()
+	if err != nil {
+		return err
+	}
+	cl.ctx = ctx
+	for {
+		path := "/inbox"
+		if after != nil {
+			path += "?after=" + strconv.FormatInt(*after, 10)
+		}
+		var in inboxBatch
+		if err := cl.callWithin(inboxTimeout, "GET", path, nil, &in); err != nil {
+			return err
+		}
+		if after == nil && len(in.Lines) == 0 && in.Claims > 0 {
+			after = &in.Seq
+			continue
+		}
+		fmt.Fprintf(c.Stdout, "cursor: %d\n", in.Seq)
+		for _, line := range in.Lines {
+			fmt.Fprintln(c.Stdout, line.Text)
+		}
+		if in.Claims == 0 {
+			fmt.Fprintln(c.Stdout, "no claims left: stop listening")
+		} else if len(in.Lines) == 0 {
+			fmt.Fprintln(c.Stdout, "no events")
+		}
+		return nil
+	}
+}
+
 // followEnd is how following a session's inbox ended without an error.
 type followEnd struct {
 	// updated is set when a newer bridge refused this protocol: its plugin
@@ -111,11 +152,7 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 		if after >= 0 {
 			path += "?after=" + strconv.FormatInt(after, 10)
 		}
-		var in struct {
-			Seq    int64
-			Claims int
-			Lines  []inboxLine
-		}
+		var in inboxBatch
 		err = cl.callWithin(inboxTimeout, "GET", path, nil, &in)
 		var refused *refusal
 		switch {
@@ -208,9 +245,13 @@ func (r *refusal) updated() bool {
 // protocol, naming the agent's step to update Niptuck and what to claim
 // again afterwards. The claims stay meanwhile.
 func bridgeUpdated(agent string, patterns []string) string {
-	again := "/niptuck <url>"
+	command := "/niptuck "
+	if agent == "codex" {
+		command = "$niptuck:niptuck "
+	}
+	again := command + "<url>"
 	if len(patterns) > 0 {
-		again = "/niptuck " + strings.Join(patterns, " and /niptuck ")
+		again = command + strings.Join(patterns, " and "+command)
 	}
 	return "bridge updated: " + agentNamed(agent).updateStep + ", then " + again + " again"
 }

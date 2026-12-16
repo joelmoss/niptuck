@@ -16,6 +16,7 @@ const versionPattern = "\\d+\\.\\d+\\.\\d+";
 // Each file that carries the version, and the one line that holds it. Only the
 // version is rewritten, so the files keep their formatting and line endings.
 const stamps = {
+  "plugins/niptuck/.codex-plugin/plugin.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
   "plugins/niptuck/.claude-plugin/plugin.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
   "extension/manifest.json": new RegExp(`^(\\s*"version":\\s*")(${versionPattern})(")`, "gm"),
   "plugins/niptuck/bin/niptuck": new RegExp(`^(VERSION=)(${versionPattern})()$`, "gm"),

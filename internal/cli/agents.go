@@ -50,6 +50,14 @@ var agentKinds = map[string]agentKind{
 		},
 		updateStep: "run opencode plugin update",
 	},
+	"codex": {
+		name: "codex",
+		listen: func(token string, _ bool) string {
+			return fmt.Sprintf("Listen during this turn: call wait with session %s. Pass the last cursor as after on subsequent calls. Stop after two consecutive empty waits or when no claims remain.\n", token)
+		},
+		stop:       func(bool) string { return "Once the session has no claims left, stop calling wait.\n" },
+		updateStep: "update the Niptuck plugin",
+	},
 	"other": {
 		name: "other",
 		listen: func(token string, events bool) string {
@@ -63,8 +71,7 @@ var agentKinds = map[string]agentKind{
 	},
 }
 
-// agentNamed is the agent called name: claude-code, opencode, or other for
-// any agent Niptuck doesn't know.
+// agentNamed falls back to other for any agent Niptuck doesn't know.
 func agentNamed(name string) agentKind {
 	if k, ok := agentKinds[name]; ok {
 		return k
