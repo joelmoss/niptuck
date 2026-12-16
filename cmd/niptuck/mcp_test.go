@@ -751,6 +751,33 @@ func TestMCPANewerBridgeEndsTheStreamWithBridgeUpdated(t *testing.T) {
 	}
 }
 
+func TestCodexWaitDeliversTweaksAndStopsAfterRelease(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("plugin"), "NIPTUCK_AGENT=codex")
+	a.initialize("codex_cli_rs")
+	if r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}); !r.IsError {
+		t.Fatal("claimed the plugin directory")
+	}
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*", "folder": s.folder("ernie")})
+	tok := token(t, r)
+	ext := s.extension()
+	if !strings.Contains(r.text(), "call wait") {
+		t.Fatal(r.text())
+	}
+	ext.create("https://ernie.localhost/", "make it green")
+	first := a.tool("wait", tok, map[string]any{})
+	cursor := regexp.MustCompile(`cursor: (\d+)`).FindStringSubmatch(first)
+	if cursor == nil || !strings.Contains(first, "tweak 1 new") {
+		t.Fatal(first)
+	}
+	a.tool("release", tok, map[string]any{})
+	last := a.tool("wait", tok, map[string]any{"after": json.RawMessage(cursor[1])})
+	if !strings.Contains(last, "no claims left") || strings.Contains(last, "tweak 1 new") {
+		t.Fatal(last)
+	}
+}
+
 // An agent Niptuck doesn't know is told to run niptuck watch with --agent
 // other, so a newer bridge's line names no Claude Code step.
 func TestMCPAnUnknownAgentsWatcherNamesItsAgent(t *testing.T) {

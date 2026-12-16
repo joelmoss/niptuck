@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	stdctx "context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,8 @@ import (
 // A refusal is an error result carrying the bridge's one line.
 
 type toolArgs struct {
+	Folder  string  `json:"folder"`
+	After   *int64  `json:"after"`
 	URL     string  `json:"url"`
 	Session string  `json:"session"`
 	Pattern *string `json:"pattern"`
@@ -32,11 +35,15 @@ type toolArgs struct {
 type mcpClient struct {
 	name   string
 	events bool
+	plugin bool
 }
 
 // clientOf reads the calling agent from a modern request's _meta, or from
 // the initialize handshake of a legacy one.
 func (s *mcpServer) clientOf(params json.RawMessage) mcpClient {
+	if s.codex() {
+		return mcpClient{name: "codex", plugin: true}
+	}
 	var p struct {
 		Meta struct {
 			Info struct{ Name string } `json:"io.modelcontextprotocol/clientInfo"`
@@ -56,7 +63,16 @@ func (s *mcpServer) clientOf(params json.RawMessage) mcpClient {
 }
 
 // kind is the calling agent, as Niptuck talks to it.
-func (cl mcpClient) kind() agentKind { return agentNamed(cl.name) }
+func (cl mcpClient) kind() agentKind {
+	// A manually configured Codex server has the standard tools, without wait.
+	if cl.name == "codex" && !cl.plugin {
+		return agentNamed("other")
+	}
+	return agentNamed(cl.name)
+}
+
+// The plugin opts into bounded waits, independent of the host's clientInfo name.
+func (s *mcpServer) codex() bool { return s.c.Getenv("NIPTUCK_AGENT") == "codex" }
 
 func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 	var p struct {
@@ -74,11 +90,12 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 			return
 		}
 	}
-	if !knownTool[p.Name] {
+	required, known := s.tools().required[p.Name]
+	if !known {
 		s.fail(id, rpcInvalidParams, "no such tool: "+p.Name, nil)
 		return
 	}
-	if missing := a.missing(p.Name); missing != "" {
+	if missing := a.missing(p.Name, required); missing != "" {
 		s.result(id, toolOut{text: p.Name + " needs " + missing, isError: true}.result())
 		return
 	}
@@ -86,6 +103,21 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 	n := strconv.FormatInt(a.Number, 10)
 	var out toolOut
 	switch p.Name {
+	case "wait":
+		if a.After != nil && *a.After < 0 {
+			s.result(id, toolOut{text: "after must be a non-negative cursor", isError: true}.result())
+			return
+		}
+		ctx, cancel := stdctx.WithCancel(stdctx.Background())
+		defer cancel()
+		s.streams.Store(string(id), func() { cancel() })
+		defer s.streams.Delete(string(id))
+		out = s.run(cl, a.Session, func(c *context, _ []string) error {
+			return c.waitBatch(ctx, a.After)
+		})
+		if ctx.Err() != nil {
+			return
+		}
 	case "claim":
 		out = s.claim(cl, a)
 	case "claims":
@@ -124,24 +156,32 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 	s.result(id, out.result())
 }
 
-// knownTool and required are read from the tool list: each tool's name,
-// and the arguments its input schema requires.
-var (
-	knownTool = map[string]bool{}
-	required  = map[string][]string{}
-)
+// Validate calls against the same tool schemas this server advertised.
+type toolSet struct {
+	list     []map[string]any
+	required map[string][]string
+}
 
-func init() {
-	for _, t := range mcpToolList() {
-		name := t["name"].(string)
-		knownTool[name] = true
-		required[name] = t["inputSchema"].(map[string]any)["required"].([]string)
+func newToolSet(codex bool) toolSet {
+	set := toolSet{list: mcpToolList(codex), required: map[string][]string{}}
+	for _, t := range set.list {
+		set.required[t["name"].(string)] = t["inputSchema"].(map[string]any)["required"].([]string)
 	}
+	return set
+}
+
+var standardTools, codexTools = newToolSet(false), newToolSet(true)
+
+func (s *mcpServer) tools() toolSet {
+	if s.codex() {
+		return codexTools
+	}
+	return standardTools
 }
 
 // missing names the first argument tool needs and a lacks, saying what it
 // is, or "" when it has them all.
-func (a toolArgs) missing(tool string) string {
+func (a toolArgs) missing(tool string, required []string) string {
 	const (
 		session = "session: the token claim returned (nt_...)"
 		number  = "number: the tweak's number, 1 or more"
@@ -151,8 +191,10 @@ func (a toolArgs) missing(tool string) string {
 		"plan": "a short plan naming the file you're changing", "ask": "your question",
 		"done": "one sentence on what you changed", "decline": "why not", "undone": "what you did",
 	}
-	for _, need := range required[tool] {
+	for _, need := range required {
 		switch {
+		case need == "folder" && !filepath.IsAbs(a.Folder):
+			return "folder: the project's absolute path"
 		case need == "url" && strings.TrimSpace(a.URL) == "":
 			return "url: the app's URL or a match pattern, such as https://ernie.localhost/*"
 		case need == "session" && strings.TrimSpace(a.Session) == "":
@@ -237,6 +279,10 @@ func lines(s string) []string {
 // claims a pattern. Its text says how this agent listens for tweaks.
 func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 	c, _, errOut := s.command(a.Session)
+	// Codex runs the bundled executable from the plugin root, not the app.
+	if s.codex() {
+		c.Dir = filepath.Clean(a.Folder)
+	}
 	failed := func(err error) toolOut {
 		if line, ok := updatedLine(cl, err); ok {
 			return toolOut{text: line, isError: true}

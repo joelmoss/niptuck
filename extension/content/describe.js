@@ -56,7 +56,7 @@
   // (its claim's agent, in heldBy): {Agent} at the start of a sentence,
   // {agent} inside one. One Niptuck doesn't know, or no session, is "the
   // agent".
-  const AGENTS = { "claude-code": "Claude Code", opencode: "OpenCode" };
+  const AGENTS = { "claude-code": "Claude Code", opencode: "OpenCode", codex: "Codex" };
   const agent = (tweak, start = true) => AGENTS[tweak?.heldBy?.agent] ?? (start ? "The agent" : "the agent");
   const claudeMark = (tweak) => WITH_AGENT.has(tweak?.status) && tweak?.heldBy?.agent === "claude-code";
   const say = (text, tweak) => text.replaceAll("{Agent}", agent(tweak)).replaceAll("{agent}", agent(tweak, false));

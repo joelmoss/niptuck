@@ -1,0 +1,11 @@
+{
+  "name": "niptuck",
+  "plugins": [
+    {
+      "name": "niptuck",
+      "source": { "source": "local", "path": "./plugins/niptuck" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

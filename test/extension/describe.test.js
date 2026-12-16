@@ -17,12 +17,13 @@ test("each status reads as the card shows it", () => {
 });
 
 // The card names the session holding the page by its agent: Claude Code,
-// OpenCode, or "the agent" for one Niptuck doesn't know (or no session).
+// OpenCode, Codex, or "the agent" for one Niptuck doesn't know (or no session).
 test("a tweak names the agent of the session that holds its page", () => {
   const { thread, undo } = ns.describe;
   const held = (agent) => ({ heldBy: { folder: "~/dev/ernie", listening: true, agent } });
   assert.equal(status({ status: "delivered", ...held("claude-code") }).text, "Claude Code has it");
   assert.equal(status({ status: "question", ...held("opencode") }).text, "OpenCode has a question");
+  assert.equal(status({ status: "delivered", ...held("codex") }).text, "Codex has it");
   assert.equal(status({ status: "delivered", ...held("other") }).text, "The agent has it");
   const entries = [
     { from: "you", kind: "request", text: "make it green" },

@@ -6,7 +6,7 @@
 </h1>
 
 Point at any element of your running web app in Chrome, describe a **tweak**, and the agent
-session that claimed the page makes the change: Claude Code or OpenCode, with any model. You follow
+session that claimed the page makes the change: Claude Code, OpenCode or Codex CLI. You follow
 it in a card pinned to the element, and you can undo it. It works with any web app, without changes
 to the app.
 
@@ -42,7 +42,19 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
    }
    ```
 
-   Either plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS
+   **Codex CLI** (experimental): install from the Niptuck repository:
+
+   ```sh
+   codex plugin marketplace add joelmoss/niptuck
+   codex plugin add niptuck@niptuck
+   ```
+
+   Start a new session in your app. Review and trust Niptuck's three hooks in `/hooks` so Codex
+   can record edits for Undo and release claims on exit. Use `$niptuck:niptuck` in place of
+   `/niptuck` below. See [Testing the Codex plugin locally](#testing-the-codex-plugin-locally)
+   to run a development build.
+
+   Each plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS
    arm64 and Intel, Linux x64 and arm64; Windows x64 is untested) and checks its SHA-256.
 
 2. Run `/niptuck <url>` once (below). The first run starts the bridge, which writes the Chrome
@@ -64,13 +76,18 @@ plugin lets Niptuck's own tools run without asking, unless a rule of yours denie
 
 ## Use
 
-In the agent session working on your app (Claude Code or OpenCode; the command is the same):
+In the Claude Code or OpenCode session working on your app:
 
 | Command | Does |
 |---|---|
 | `/niptuck http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening (Claude Code runs a watcher under its Monitor; OpenCode subscribes to Niptuck's `tweaks` event) |
 | `/niptuck` | lists the current claims |
 | `/niptuck release [pattern]` | releases one claim, or all of this session's |
+
+In **Codex CLI**, use `$niptuck:niptuck http://localhost:3000/*` to claim and listen. Send
+tweaks while the turn is active. After two empty waits (about 50 seconds), Codex stops listening
+but keeps the claim until it lapses. Run `$niptuck:niptuck listen` to resume, or
+`$niptuck:niptuck release` to release. A tweak can't wake an idle Codex conversation.
 
 Then, on a claimed page in Chrome:
 
@@ -94,7 +111,8 @@ are the same everywhere ([ADR 0004](docs/adr/0004-agents-use-niptuck-through-mcp
 ## Uninstall
 
 In Claude Code, `/plugin uninstall niptuck@niptuck` (and `/plugin marketplace remove niptuck`); in
-OpenCode, remove the plugin entry from `opencode.json`. Then remove the extension in
+OpenCode, remove the plugin entry from `opencode.json`. In Codex, run
+`codex plugin remove niptuck@niptuck`. Then remove the extension in
 `chrome://extensions`, and delete `~/.local/state/niptuck/`.
 
 ## Working on Niptuck
@@ -151,6 +169,26 @@ NIPTUCK_BIN="$PWD/dist/niptuck" NIPTUCK_PORT=47400 NIPTUCK_STATE_DIR=/tmp/niptuc
 ```
 
 Set **Niptuck's port** in the extension's side panel to the `NIPTUCK_PORT` you chose.
+
+### Testing the Codex plugin locally
+
+From the repository root, with the port free:
+
+```sh
+make build
+codex plugin marketplace add "$PWD"
+codex plugin add niptuck@niptuck
+export NIPTUCK_BIN="$PWD/dist/niptuck"
+export NIPTUCK_PORT=47401
+export NIPTUCK_STATE_DIR="$(mktemp -d)"
+codex
+```
+
+In `/hooks`, review the claim, patch and session-end hooks. In `/mcp`, check that `niptuck`
+includes `wait`. Load the repo's `extension/` in a separate Chrome profile, allow site access
+and set **Niptuck's port** to `47401`. Start `node server.mjs 5173` in `fixtures/static/`
+in another terminal, then use `$niptuck:niptuck http://localhost:5173` in Codex. Send a tweak
+from Chrome, check Undo, then run `$niptuck:niptuck release`.
 
 `AGENTS.md` has the full working notes; the agreed design is in [`docs/design.md`](docs/design.md),
 the vocabulary in [`GLOSSARY.md`](GLOSSARY.md), and decisions in [`docs/adr/`](docs/adr/).

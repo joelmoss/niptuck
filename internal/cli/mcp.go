@@ -142,7 +142,7 @@ func (s *mcpServer) handle(m rpcIn) {
 	case "ping":
 		s.result(m.ID, map[string]any{})
 	case "tools/list":
-		s.result(m.ID, map[string]any{"tools": mcpToolList(), "ttlMs": mcpListTTL, "cacheScope": "private"})
+		s.result(m.ID, map[string]any{"tools": s.tools().list, "ttlMs": mcpListTTL, "cacheScope": "private"})
 	case "tools/call":
 		s.callTool(m.ID, m.Params)
 	case "events/list":
@@ -211,7 +211,7 @@ When the developer says to stop, call release. Then stop listening the way relea
 - Edit files with your edit tools, not shell commands, so the change can be undone.`
 
 // mcpToolList is the tools, in the order agents list them.
-func mcpToolList() []map[string]any {
+func mcpToolList(codex bool) []map[string]any {
 	session := map[string]any{"type": "string", "description": "The session token claim returned (nt_...)"}
 	number := map[string]any{"type": "integer", "minimum": 1, "description": "The tweak's number"}
 	message := func(what string) map[string]any { return map[string]any{"type": "string", "description": what} }
@@ -221,12 +221,18 @@ func mcpToolList() []map[string]any {
 	tool := func(name, description string, input map[string]any) map[string]any {
 		return map[string]any{"name": name, "description": description, "inputSchema": input}
 	}
-	return []map[string]any{
+	claim := map[string]any{
+		"url":     message("A URL or match pattern, such as https://ernie.localhost/* or http://localhost:3000"),
+		"session": message("This conversation's token from an earlier claim, if it has one"),
+	}
+	needs := []string{"url"}
+	if codex {
+		claim["folder"] = message("Absolute path to the project Codex is editing")
+		needs = append(needs, "folder")
+	}
+	tools := []map[string]any{
 		tool("claim", "Claim pages of the running app for this session, so tweaks sent from the browser come here. Returns the session token every other tool takes, warnings to relay, and how to listen for tweaks.",
-			object(map[string]any{
-				"url":     map[string]any{"type": "string", "description": "A URL or match pattern, such as https://ernie.localhost/* or http://localhost:3000"},
-				"session": map[string]any{"type": "string", "description": "This conversation's token from an earlier claim, if it has one"},
-			}, "url")),
+			object(claim, needs...)),
 		tool("claims", "List every claim and the session holding it. Pass session to check that session in and hear its warnings.",
 			object(map[string]any{"session": map[string]any{"type": "string", "description": "This conversation's token, if it has one"}})),
 		tool("release", "Release one of this session's claims, or all of them, when the developer says to stop.",
@@ -240,6 +246,13 @@ func mcpToolList() []map[string]any {
 		tool("undo", "Show tweak n's change to reverse by hand, after an undo conflict.", object(map[string]any{"session": session, "number": number}, "session", "number")),
 		tool("undone", "Report tweak n's change reversed by hand, with what you did.", object(map[string]any{"session": session, "number": number, "message": message("What you did")}, "session", "number", "message")),
 	}
+	if codex {
+		tools = append(tools, tool("wait", "Wait up to 25 seconds for this session's next batch of events. Omit after on the first call; then pass the last cursor to acknowledge that batch.", object(map[string]any{
+			"session": session,
+			"after":   map[string]any{"type": "integer", "minimum": 0},
+		}, "session")))
+	}
+	return tools
 }
 
 // tweaksEvent is the one event type: a session's watcher lines, pushed.

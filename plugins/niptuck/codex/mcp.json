@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "niptuck": {
+      "command": "./bin/niptuck",
+      "cwd": ".",
+      "args": ["mcp"],
+      "env": { "NIPTUCK_AGENT": "codex" },
+      "env_vars": ["NIPTUCK_BIN", "NIPTUCK_PORT", "NIPTUCK_STATE_DIR"]
+    }
+  }
+}

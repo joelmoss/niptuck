@@ -30,6 +30,7 @@ can undo it. It works with any web application, without changes to that applicat
 | Repo | `joelmoss/niptuck` on GitHub |
 | Claude Code plugin / skill | `niptuck` / `niptuck`, so `/niptuck:niptuck` and `/niptuck` |
 | OpenCode plugin / command | `plugins/opencode` (package `opencode-niptuck`) / `/niptuck` |
+| Codex CLI plugin / skill | `plugins/niptuck/.codex-plugin` / `$niptuck:niptuck` |
 | MCP server | `niptuck` (`niptuck mcp`); its tools are `mcp__plugin_niptuck_niptuck__*` in Claude Code, `niptuck_*` in OpenCode |
 | Local state | `~/.local/state/niptuck/` |
 | npm, if ever needed | `niptuck` |
@@ -280,6 +281,19 @@ carries the developer's own words and never page text.
 
 There is no channel launcher. When Claude Code supports MCP Events, its `/niptuck` drops the Monitor
 step.
+
+### Codex CLI: listening during a turn
+
+The experimental Codex plugin shares Claude Code's launcher. Codex starts it from the plugin
+folder, so its `claim` tool requires the absolute project folder. `NIPTUCK_AGENT=codex` selects
+that schema and adds `wait` to the MCP tools. A wait reads the same inbox as the watcher, for up
+to 25 seconds. The next call passes the last cursor as `after` to acknowledge the previous batch.
+Two empty waits end the turn. `$niptuck:niptuck listen` resumes it. Unlike the two wake-up routes
+above, this can't start a turn in an idle session.
+
+The post-claim and session-end hooks use Codex's `session_id` with a separate `codex` link.
+Before `apply_patch`, the edit hook reads the patch from `tool_input.command` and records the
+files it names relative to the hook's `cwd`. The developer must trust the hooks in Codex.
 
 ### Bridge lifetime
 
@@ -1914,8 +1928,7 @@ Status after the build. Each item is done (with where), or left for the manual c
 - a list of tweaks across all pages
 - intent and severity labels, output detail levels, freehand drawing, design mode
 - the channel launcher
-- MCP Events for Claude Code (it keeps the watcher until Claude Code supports them), and Codex (once
-  it supports Events it needs only its plugin and hook input)
+- MCP Events for Claude Code and Codex once they can wake idle sessions with them
 - webhook and poll delivery of the `tweaks` event (push only)
 - the bridge as a launchd service
 - the Chrome Web Store

@@ -268,6 +268,37 @@ func TestTheClaimedHookLinksAClaudeCodeSessionToItsToken(t *testing.T) {
 	}
 }
 
+func TestCodexHooksRecordPatchesAndReleaseOnExit(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	s.extra = []string{"NIPTUCK_AGENT=codex"}
+	dir := s.folder("ernie")
+	a := s.mcp(s.folder("plugin"))
+	a.initialize("codex_cli_rs")
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*", "folder": dir})
+	tok := token(t, r)
+	hook := func(name string, fields map[string]any) {
+		fields["session_id"], fields["cwd"] = "thread-1", dir
+		raw, _ := json.Marshal(fields)
+		s.hook(dir, string(raw), "hook", name)
+	}
+	hook("claimed", map[string]any{"tool_name": "mcp__niptuck__claim", "tool_response": r})
+	ext := s.extension()
+	n := ext.create("https://ernie.localhost/", "make it green")
+	a.tool("work", tok, map[string]any{"number": n})
+	patch := "*** Begin Patch\n*** Add File: app.css\n+green\n*** End Patch"
+	hook("pre-edit", map[string]any{"tool_name": "apply_patch", "tool_input": map[string]string{"command": patch}})
+	os.WriteFile(filepath.Join(dir, "app.css"), []byte("green\n"), 0o644)
+	a.tool("done", tok, map[string]any{"number": n, "message": "made it green"})
+	if got := doneChange(t, ext, n); strings.Join(got, " ") != "app.css" {
+		t.Fatalf("change files %v", got)
+	}
+	hook("session-end", map[string]any{"reason": "other"})
+	if got := a.call("claims", nil).text(); got != "no claims\n" {
+		t.Fatalf("claims after exit: %q", got)
+	}
+}
+
 // The same in OpenCode's format: the plugin passes OpenCode's events. A
 // patch names several files, and archiving or deleting the session ends it.
 func TestTheClaimedHookLinksAnOpenCodeSessionToItsToken(t *testing.T) {
