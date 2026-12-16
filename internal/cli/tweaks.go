@@ -212,14 +212,7 @@ func bridgeUpdated(agent string, patterns []string) string {
 	if len(patterns) > 0 {
 		again = "/niptuck " + strings.Join(patterns, " and /niptuck ")
 	}
-	step := "run /reload-plugins"
-	switch agent {
-	case "opencode":
-		step = "run opencode plugin update"
-	case "other":
-		step = "update Niptuck's MCP server"
-	}
-	return "bridge updated: " + step + ", then " + again + " again"
+	return "bridge updated: " + agentNamed(agent).updateStep + ", then " + again + " again"
 }
 
 // tweakArg reads a tweak number.
