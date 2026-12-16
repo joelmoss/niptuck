@@ -5,7 +5,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
-import { loadFixture, open, setup, skipReason, tracer } from "./harness/index.js";
+import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
 
 const fixture = loadFixture("vite-react18");
 
@@ -32,3 +32,5 @@ describe("vite-react18", { skip: skipReason(fixture) ?? false }, () => {
     );
   });
 });
+
+onWatchRoute("vite-react18", fixture, fixture.cases);

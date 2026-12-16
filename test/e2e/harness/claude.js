@@ -1,5 +1,6 @@
-// A real development bridge, and the scripted stand-in for Claude that
-// drives it through the niptuck CLI (design.md § Round trips).
+// A real development bridge, and the scripted stand-in for an agent that
+// drives it through niptuck mcp, woken by the tweaks event or by niptuck
+// watch (design.md § Round trips, ADR 0004).
 import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -66,14 +67,13 @@ export async function devBridge(options = {}) {
   };
 }
 
-// Runs a command and resolves with its stdout (or, with `both`, its
-// {stdout, stderr}); with `input`, that's its stdin. A non-zero exit
-// rejects, with stderr in the message.
-function run(args, { env, cwd, input, both }) {
+// Runs a command and resolves with its stdout; with `input`, that's its
+// stdin. A non-zero exit rejects, with stderr in the message.
+function run(args, { env, cwd, input }) {
   return new Promise((done, fail) => {
     const child = execFile(BIN, args, { env, cwd }, (err, stdout, stderr) => {
       if (err) fail(new Error(`niptuck ${args.join(" ")} failed (${err.code}): ${stderr.trim() || err.message}`));
-      else done(both ? { stdout, stderr } : stdout);
+      else done(stdout);
     });
     // A command that doesn't read stdin can exit before the write lands: the
     // EPIPE says nothing (its exit, above, does), so it mustn't escape as an
@@ -85,23 +85,117 @@ function run(args, { env, cwd, input, both }) {
   });
 }
 
-// The stand-in for Claude: a made-up session ID, working in the fixture copy.
-export function standIn(bridge, { folder, session = `claude-stand-in-${process.pid}` }) {
-  const env = { ...bridge.env, CLAUDE_CODE_SESSION_ID: session };
+// The routes a session can be woken by (ADR 0004): the tweaks event of an
+// agent with MCP Events (here named OpenCode, as the browser then says), or
+// niptuck watch for one without (Claude Code, under its Monitor).
+export const ROUTES = ["events", "watch"];
+const NAMES = { events: "OpenCode", watch: "Claude Code" };
+
+// mcpServer starts `niptuck mcp` and speaks JSON-RPC to it over stdio: a
+// modern client declaring Events (the events route), or one on the older
+// initialize handshake (the watch route).
+async function mcpServer({ env, cwd, route }) {
+  const proc = spawn(BIN, ["mcp"], { env, cwd, stdio: ["pipe", "pipe", "pipe"] });
+  let stderr = "";
+  proc.stderr.on("data", (d) => (stderr += d));
+  const waiting = new Map();
+  const listeners = new Set();
+  let id = 0;
+  createInterface({ input: proc.stdout }).on("line", (line) => {
+    const m = JSON.parse(line);
+    if (m.method) {
+      for (const l of listeners) l(m);
+    } else if (waiting.has(String(m.id))) {
+      waiting.get(String(m.id))(m);
+      waiting.delete(String(m.id));
+    }
+  });
+  const meta =
+    route === "events"
+      ? {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "opencode", version: "e2e" },
+          "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/events": {} } },
+        }
+      : undefined;
+  const send = (method, params = {}) => {
+    id++;
+    const p = new Promise((done) => waiting.set(String(id), done));
+    proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params: meta ? { ...params, _meta: meta } : params }) + "\n");
+    return { id, answer: p };
+  };
+  const server = {
+    send,
+    async request(method, params) {
+      const m = await send(method, params).answer;
+      if (m.error) throw new Error(`${method}: ${m.error.code} ${m.error.message} ${JSON.stringify(m.error.data ?? "")}\n${stderr}`);
+      return m.result;
+    },
+    notify(method, params) {
+      proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", method, params }) + "\n");
+    },
+    listen(f) {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
+    stop() {
+      proc.stdin.end();
+      proc.kill();
+    },
+  };
+  if (!meta) await server.request("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code", version: "e2e" } });
+  return server;
+}
+
+// The stand-in for an agent: a made-up session ID of its own (as an agent
+// has, which the hooks see), working in the fixture copy, on one route.
+export async function standIn(bridge, { folder, session = `agent-stand-in-${process.pid}`, route = "events" }) {
+  const env = { ...bridge.env };
+  const server = await mcpServer({ env, cwd: folder, route });
   const watchers = new Set();
-  const niptuck = (...args) => run(args, { env, cwd: folder });
-  return {
+  let token = "";
+  // tool calls a tool: its text and warnings; a refusal rejects, as a failed
+  // command did.
+  async function tool(name, args = {}) {
+    const r = await server.request("tools/call", { name, arguments: token && name !== "claim" ? { session: token, ...args } : args });
+    const [text, ...warnings] = r.content.map((c) => c.text);
+    if (r.isError) throw new Error(`${name} failed: ${[...warnings, text].join("\n")}`);
+    return { text, warnings };
+  }
+  // command runs one of the old CLI commands as its tool: what it printed.
+  async function command(name, ...args) {
+    const n = Number(args[0]);
+    const input = {
+      claim: () => ({ url: args[0], ...(token ? { session: token } : {}) }),
+      release: () => (args[0] ? { pattern: args[0] } : {}),
+      work: () => ({ number: n }),
+      undo: () => ({ number: n }),
+      queue: () => ({ numbers: args.map(Number) }),
+      claims: () => ({}),
+    }[name]?.() ?? { number: n, message: args[1] };
+    return (await tool(name, input)).text;
+  }
+  const stand = {
     session,
-    // niptuck <args>, in the session's folder, as Claude's Bash tool runs it.
-    niptuck,
-    // The same, with stdin: a `-` message, or a hook's JSON for
-    // `niptuck hook pre-edit` in the round trips.
-    niptuckWith: (input, ...args) => run(args, { env, cwd: folder, input }),
-    // The same, resolving with {stdout, stderr}, for a command's warnings.
-    tweakBoth: (...args) => run(args, { env, cwd: folder, both: true }),
-    // A case's edit as Claude's Edit tool makes it: first the PreToolUse
-    // hook, with the JSON Claude Code gives it on stdin, then the edit. The
-    // hook says nothing, and is quick.
+    route,
+    // name is how the browser names this session's agent.
+    name: NAMES[route],
+    get token() {
+      return token;
+    },
+    // A command as its tool, returning what it printed.
+    niptuck: (name, ...args) => command(name, ...args),
+    // The same with a message on stdin: `-` stands for it, as it did.
+    niptuckWith: (input, name, ...args) => command(name, ...args.map((a) => (a === "-" ? input.replace(/\r?\n$/, "") : a))),
+    // The tool as this session, resolving with {stdout, stderr}: its text,
+    // and its warnings, one line each.
+    async tweakBoth(name, ...args) {
+      const r = await tool(name, name === "claims" ? { session: token } : {});
+      return { stdout: r.text, stderr: r.warnings.map((w) => `${w}\n`).join("") };
+    },
+    // A case's edit as the agent's edit tool makes it: first the edit hook,
+    // with the JSON Claude Code gives it on stdin, then the edit. The hook
+    // says nothing, and is quick.
     async edit({ file, find, replace }) {
       const path = join(folder, file);
       const hookInput = {
@@ -122,29 +216,74 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
       if (!before.includes(find)) throw new Error(`${file} has no ${JSON.stringify(find)} to replace`);
       writeFileSync(path, before.replace(find, replace));
     },
-    // The SessionEnd hook, as Claude Code runs it on exit or /clear.
+    // The session-end hook, as an agent runs it on exit or /clear.
     async end(reason = "prompt_input_exit") {
       const input = JSON.stringify({ session_id: session, transcript_path: join(folder, ".transcript.jsonl"), cwd: folder, hook_event_name: "SessionEnd", reason });
       const out = await run(["hook", "session-end"], { env, cwd: folder, input });
       if (out !== "") throw new Error(`niptuck hook session-end printed ${JSON.stringify(out)}`);
     },
-    claim: (pattern) => niptuck("claim", pattern),
-    release: () => niptuck("release"),
-    work: (n) => niptuck("work", String(n)),
-    done: (n, message) => niptuck("done", String(n), message),
+    // The claim tool, then the hook that links this session's own ID to the
+    // token it returns, as both agents' plugins run it. It resolves with the
+    // claim's text, then its warnings, one line each.
+    async claim(pattern) {
+      const r = await tool("claim", { url: pattern, ...(token ? { session: token } : {}) });
+      if (!token) {
+        token = r.text.match(/Session token: (nt_[a-z0-9]+)/)[1];
+        const post = { session_id: session, cwd: folder, hook_event_name: "PostToolUse", tool_name: "mcp__plugin_niptuck_niptuck__claim", tool_input: { url: pattern }, tool_response: [{ type: "text", text: r.text }] };
+        const out = await run(["hook", "claimed"], { env, cwd: folder, input: JSON.stringify(post) });
+        if (out !== "") throw new Error(`niptuck hook claimed printed ${JSON.stringify(out)}`);
+      }
+      return [r.text, ...r.warnings].join("\n");
+    },
+    release: () => command("release"),
+    work: (n) => command("work", String(n)),
+    done: (n, message) => command("done", String(n), message),
 
-    // niptuck watch, as Claude's Monitor runs it.
+    // What wakes the session, one line per event: a tweaks subscription on
+    // the events route, niptuck watch on the watch route. Either way it
+    // keeps every line, says when it has ended, and stops.
     watch() {
-      const proc = spawn(BIN, ["watch"], { env, cwd: folder, stdio: ["ignore", "pipe", "pipe"] });
       const lines = [];
       let stderr = "";
       const waiting = new Set();
-      createInterface({ input: proc.stdout }).on("line", (line) => {
+      const add = (line) => {
         lines.push(line);
         for (const w of waiting) w();
-      });
-      proc.stderr.on("data", (d) => (stderr += d));
-      const exited = new Promise((done) => proc.once("exit", (code) => done(code)));
+      };
+      let ended;
+      const exited = new Promise((done) => (ended = done));
+      let stop;
+      if (route === "events") {
+        const { id, answer } = server.send("events/stream", { name: "tweaks", arguments: { session: token }, cursor: null });
+        const mine = (m) => m.params?._meta?.["io.modelcontextprotocol/subscriptionId"] === id;
+        const off = server.listen((m) => {
+          if (!mine(m)) return;
+          if (m.method === "notifications/events/event") add(m.params.data.line);
+          if (m.method === "notifications/events/terminated") {
+            stderr += `terminated: ${JSON.stringify(m.params.error)}\n`;
+            off();
+            ended(0);
+          }
+        });
+        answer.then((m) => {
+          if (m.error) {
+            stderr += `refused: ${JSON.stringify(m.error)}\n`;
+            off();
+            ended(1);
+          }
+        });
+        stop = () => {
+          off();
+          server.notify("notifications/cancelled", { requestId: id });
+          ended(null);
+        };
+      } else {
+        const proc = spawn(BIN, ["watch", "--session", token], { env, cwd: folder, stdio: ["ignore", "pipe", "pipe"] });
+        createInterface({ input: proc.stdout }).on("line", add);
+        proc.stderr.on("data", (d) => (stderr += d));
+        proc.once("exit", (code) => ended(code));
+        stop = () => proc.kill();
+      }
       const watcher = {
         lines,
         exited,
@@ -166,11 +305,11 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
             check();
             exited.then(() => finish(find() ?? null));
           });
-          if (!found) throw new Error(`niptuck watch printed no line matching ${pattern} in ${timeout / 1000} s. It printed:\n${lines.join("\n")}\n${stderr}`);
+          if (!found) throw new Error(`the ${route} watcher had no line matching ${pattern} in ${timeout / 1000} s. It had:\n${lines.join("\n")}\n${stderr}`);
           return found;
         },
         stop() {
-          proc.kill();
+          stop();
           watchers.delete(watcher);
         },
       };
@@ -178,7 +317,7 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
       return watcher;
     },
 
-    // Answers the watcher's next `tweak <n> new` line with niptuck work.
+    // Answers the watcher's next `tweak <n> new` line with work.
     async nextTweak(watcher, opts) {
       const [line, n] = await watcher.line(/^tweak (\d+) new: .*/, opts);
       return { number: Number(n), line, brief: await this.work(n) };
@@ -186,6 +325,8 @@ export function standIn(bridge, { folder, session = `claude-stand-in-${process.p
 
     stop() {
       for (const w of watchers) w.stop();
+      server.stop();
     },
   };
+  return stand;
 }

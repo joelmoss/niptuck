@@ -5,7 +5,7 @@
 // metadata (test/extension/svelte.test.js); this proves the wiring.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, open, setup, skipReason, tracer } from "./harness/index.js";
+import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
 
 const fixture = loadFixture("sveltekit");
 
@@ -37,3 +37,5 @@ describe("sveltekit", { skip: skipReason(fixture) ?? false }, () => {
     assert.deepEqual(await env.page.evaluate(() => window.changed), []);
   });
 });
+
+onWatchRoute("sveltekit", fixture, fixture.cases);

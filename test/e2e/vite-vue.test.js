@@ -4,7 +4,7 @@
 // the wiring in a real page.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, open, setup, skipReason, tracer } from "./harness/index.js";
+import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
 
 const fixture = loadFixture("vite-vue");
 
@@ -37,3 +37,5 @@ describe("vite-vue", { skip: skipReason(fixture) ?? false }, () => {
     assert.deepEqual(await env.page.evaluate(() => window.changed), []);
   });
 });
+
+onWatchRoute("vite-vue", fixture, fixture.cases);

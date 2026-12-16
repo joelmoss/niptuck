@@ -44,7 +44,7 @@ describe("static", { skip: skipReason(fixture) ?? false }, () => {
 
   for (const c of fixture.cases) {
     test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-    test(`${c.name}: Claude asks, the developer replies from the card, then Done`, () => conversation(env, c));
+    test(`${c.name}: the agent asks, the developer replies from the card, then Done`, () => conversation(env, c));
   }
 
   // An Undo around a later edit on the same line conflicts: nothing is
@@ -71,7 +71,7 @@ describe("static", { skip: skipReason(fixture) ?? false }, () => {
     // loses it to the card, and the Enter does nothing.
     await env.tab.until(`root.activeElement === root.querySelector(${JSON.stringify(CARD)})`, { what: "the card to take the focus" });
     const from = env.watcher.lines.length;
-    await undoFromCard(env, { note: "Undo needs Claude: 1 of 1 files changed since" });
+    await undoFromCard(env, { note: `Undo needs ${env.claude.name}: 1 of 1 files changed since` });
     assert.equal(readFileSync(path, "utf8"), later, "nothing was written");
     await env.watcher.line(new RegExp(`^tweak ${n} undo-conflict: 1 of 1 files need resolving$`), { from });
 

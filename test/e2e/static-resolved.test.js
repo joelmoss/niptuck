@@ -64,7 +64,7 @@ describe("static, withdrawn and resolved tweaks", { skip: skipReason(fixture) ??
       const from = env.watcher.lines.length;
       await env.page.keyboard.press("Enter");
       const { number: n } = await env.claude.nextTweak(env.watcher, { from });
-      await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, { is: (s) => s?.startsWith("Claude is working on it"), what: "Claude working" });
+      await env.tab.until(`root.querySelector(${JSON.stringify(CARD_STATUS)})?.textContent`, { is: (s) => s?.startsWith(`${env.claude.name} is working on it`), what: "Claude working" });
       await env.claude.edit(c.edit);
 
       const heard = env.watcher.lines.length;
