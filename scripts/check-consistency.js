@@ -52,13 +52,9 @@ for (const file of ["bin/niptuck", "bin/niptuck.cmd", "bin/checksums.txt"]) {
   }
 }
 
-// The shipped skill is design.md's agreed text, byte for byte: the
-// four-backtick markdown block under "### The /niptuck skill".
-const skill = read("docs/design.md").match(/^### The \/niptuck skill\n[\s\S]*?^````markdown\n([\s\S]*?)^````$/m)?.[1];
-if (skill === undefined) {
-  problems.push("docs/design.md: no ````markdown block under ### The /niptuck skill");
-} else if (read("plugins/niptuck/skills/niptuck/SKILL.md") !== skill) {
-  problems.push("plugins/niptuck/skills/niptuck/SKILL.md differs from the skill text in docs/design.md § The /niptuck skill");
+const skill = "plugins/niptuck/skills/niptuck/SKILL.md";
+if (!read("docs/design.md").includes(`](../${skill})`) || !read(skill).trim()) {
+  problems.push(`docs/design.md must link to the shipped Claude Code skill at ${skill}`);
 }
 
 if (problems.length) {
