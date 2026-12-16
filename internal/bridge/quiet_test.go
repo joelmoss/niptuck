@@ -231,7 +231,7 @@ func TestCommandsWarnAfterAMinuteWithNoWatcher(t *testing.T) {
 	warned := func() bool {
 		resp, _ := h.do(as("s1", req{method: "GET", path: "/claims"}))
 		w := resp.Header.Values("x-niptuck-warning")
-		return len(w) == 1 && w[0] == "no watcher running: start a Monitor with niptuck watch"
+		return len(w) == 1 && w[0] == "no watcher running: listen for this session's tweaks again, as the claim said"
 	}
 	c.advance(59 * time.Second)
 	if warned() {

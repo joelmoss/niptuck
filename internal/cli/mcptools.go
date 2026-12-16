@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/joelmoss/niptuck/internal/allowrule"
 )
 
 // The tools: the session's commands, run in-process with the token as the
@@ -75,6 +79,14 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 			return
 		}
 	}
+	if !knownTool[p.Name] {
+		s.fail(id, rpcInvalidParams, "no such tool: "+p.Name, nil)
+		return
+	}
+	if missing := a.missing(p.Name); missing != "" {
+		s.result(id, toolOut{text: p.Name + " needs " + missing, isError: true}.result())
+		return
+	}
 	cl := s.clientOf(params)
 	n := strconv.FormatInt(a.Number, 10)
 	var out toolOut
@@ -89,7 +101,7 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 			args = []string{*a.Pattern}
 		}
 		out = s.run(a.Session, release, args...)
-		if !out.isError {
+		if !out.isError && strings.HasPrefix(out.text, "released ") {
 			out.text += releasedListening(cl)
 		}
 	case "work":
@@ -112,11 +124,57 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 		out = s.run(a.Session, undo, n)
 	case "undone":
 		out = s.run(a.Session, undone, n, a.Message)
-	default:
-		s.fail(id, rpcInvalidParams, "no such tool: "+p.Name, nil)
-		return
 	}
 	s.result(id, out.result())
+}
+
+var knownTool = map[string]bool{}
+
+func init() {
+	for _, t := range mcpToolList() {
+		knownTool[t["name"].(string)] = true
+	}
+}
+
+// missing names the first argument tool needs and a lacks, saying what it
+// is, or "" when it has them all.
+func (a toolArgs) missing(tool string) string {
+	const (
+		session = "session: the token claim returned (nt_...)"
+		number  = "number: the tweak's number, 1 or more"
+		message = "message: "
+	)
+	needs := map[string][]string{
+		"claim":   {"url"},
+		"release": {"session"},
+		"work":    {"session", "number"},
+		"undo":    {"session", "number"},
+		"plan":    {"session", "number", "message"},
+		"ask":     {"session", "number", "message"},
+		"done":    {"session", "number", "message"},
+		"decline": {"session", "number", "message"},
+		"undone":  {"session", "number", "message"},
+		"queue":   {"session", "numbers"},
+	}
+	what := map[string]string{
+		"plan": "a short plan naming the file you're changing", "ask": "your question",
+		"done": "one sentence on what you changed", "decline": "why not", "undone": "what you did",
+	}
+	for _, need := range needs[tool] {
+		switch {
+		case need == "url" && strings.TrimSpace(a.URL) == "":
+			return "url: the app's URL or a match pattern, such as https://ernie.localhost/*"
+		case need == "session" && strings.TrimSpace(a.Session) == "":
+			return session
+		case need == "number" && a.Number < 1:
+			return number
+		case need == "message" && strings.TrimSpace(a.Message) == "":
+			return message + what[tool]
+		case need == "numbers" && (len(a.Numbers) == 0 || slices.Min(a.Numbers) < 1):
+			return "numbers: the tweaks' numbers, each 1 or more"
+		}
+	}
+	return ""
 }
 
 // toolOut is a tool's answer before it is sent.
@@ -150,11 +208,10 @@ func (s *mcpServer) run(session string, f func(*context, []string) error, args .
 	err := f(c, args)
 	o := toolOut{text: out.String(), warnings: lines(errOut.String())}
 	if err != nil {
+		// What went through before a refusal still counts (queue goes on
+		// past a refused tweak), so it stays, then the refusal.
 		o.isError = true
-		o.text = err.Error()
-		if session == "" && err == errNoSession {
-			o.text = "no session token: pass the token claim returned as session"
-		}
+		o.text = out.String() + err.Error()
 	}
 	return o
 }
@@ -172,9 +229,6 @@ func lines(s string) []string {
 // claim registers the session (minting its token on its first claim) and
 // claims a pattern. Its text says how this agent listens for tweaks.
 func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
-	if a.URL == "" {
-		return toolOut{text: "claim needs a url, for example https://ernie.localhost/*", isError: true}
-	}
 	c, _, errOut := s.command(a.Session)
 	bc, err := c.connect()
 	if err != nil {
@@ -190,7 +244,35 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 		return toolOut{text: err.Error(), isError: true}
 	}
 	text := fmt.Sprintf("claimed %s\nSession token: %s\n\n%s", made.Pattern, se.ID, listening(cl, se.ID, a.Session != ""))
-	return toolOut{text: text, warnings: append(made.Warnings, lines(errOut.String())...)}
+	warnings := append(made.Warnings, lines(errOut.String())...)
+	if cl.name == "claude-code" {
+		if w := allowRulesMissing(c); w != "" {
+			warnings = append(warnings, w)
+		}
+	}
+	return toolOut{text: text, warnings: warnings}
+}
+
+// allowRulesMissing is Claude Code's warning that its settings don't allow
+// Niptuck's tools or its watcher without a prompt, naming the user's
+// settings file, where the developer is asked to add them; or "".
+func allowRulesMissing(c *context) string {
+	missing := allowrule.Missing(c.Getenv, c.Home, c.Dir)
+	if len(missing) == 0 {
+		return ""
+	}
+	file := allowrule.UserFile(c.Getenv, c.Home)
+	if rel, err := filepath.Rel(c.Home, file); err == nil && c.Home != "" && !strings.HasPrefix(rel, "..") {
+		file = "~/" + filepath.ToSlash(rel)
+	}
+	quoted := make([]string, len(missing))
+	for i, r := range missing {
+		quoted[i] = strconv.Quote(r)
+	}
+	if len(missing) == 1 {
+		return fmt.Sprintf("allow rule missing: add %s to permissions.allow in %s, or Niptuck may stop for permission", quoted[0], file)
+	}
+	return fmt.Sprintf("allow rules missing: add %s to permissions.allow in %s, or Niptuck may stop for permission", strings.Join(quoted, " and "), file)
 }
 
 // listening says how this agent listens for the session's tweaks: an

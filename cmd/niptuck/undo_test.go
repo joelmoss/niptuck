@@ -52,14 +52,3 @@ func TestAnUndoConflictIsHandledFromTheCLI(t *testing.T) {
 		t.Fatalf("undo after undone: %d %q", r.code, r.stderr)
 	}
 }
-
-func TestUndoCommandsNeedTheirArguments(t *testing.T) {
-	t.Parallel()
-	s := newSandbox(t)
-	ernie := s.folder("ernie")
-	for _, args := range [][]string{{"undo"}, {"undo", "x"}, {"undone", "1"}, {"undone", "x", "y"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
-			t.Errorf("%v: %d %q", args, r.code, r.stderr)
-		}
-	}
-}

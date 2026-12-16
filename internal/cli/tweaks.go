@@ -11,9 +11,10 @@ import (
 	"github.com/joelmoss/niptuck/internal/version"
 )
 
-// The commands Claude runs on tweaks: watch (the Monitor command), work,
-// plan, ask, done, decline and queue, and undo and undone after an undo
-// conflict. See docs/design.md, "The niptuck CLI".
+// What a session does on tweaks: watch (for an agent without MCP Events,
+// such as Claude Code's Monitor), and the MCP tools' commands (mcptools.go):
+// work, plan, ask, done, decline and queue, and undo and undone after an
+// undo conflict. See docs/design.md and ADR 0004.
 
 // inboxTimeout outlasts the bridge's long-poll hold.
 const inboxTimeout = 60 * time.Second
@@ -372,17 +373,8 @@ func undone(c *context, args []string) error {
 	return c.post(cl, fmt.Sprintf("/tweaks/%d/undone", n), map[string]string{"message": msg})
 }
 
-// message is a message argument: the text itself, or - to read it from stdin.
+// message is a message argument. It is the tool's own argument, so "-" is
+// just a dash.
 func (c *context) message(arg string) (string, error) {
-	if arg != "-" {
-		return arg, nil
-	}
-	if c.Stdin == nil {
-		return "", errors.New("no stdin to read the message from: pass the message as an argument instead")
-	}
-	raw, err := io.ReadAll(c.Stdin)
-	if err != nil {
-		return "", fmt.Errorf("couldn't read the message from stdin (%v): pass the message as an argument instead", err)
-	}
-	return strings.TrimRight(string(raw), "\r\n"), nil
+	return arg, nil
 }

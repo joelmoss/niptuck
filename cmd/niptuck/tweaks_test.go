@@ -92,8 +92,8 @@ type watcher struct {
 
 func (s *sandbox) watch(session, folder string) *watcher {
 	s.t.Helper()
-	cmd := exec.Command(s.exe(), "watch")
-	cmd.Env = append(s.env(), "CLAUDE_CODE_SESSION_ID="+session)
+	cmd := exec.Command(s.exe(), "watch", "--session", s.token(session))
+	cmd.Env = s.env()
 	cmd.Dir = folder
 	out, _ := cmd.StdoutPipe()
 	w := &watcher{t: s.t, cmd: cmd, lines: make(chan string, 10), done: make(chan error, 1), err: &bytes.Buffer{}}
@@ -303,15 +303,11 @@ func TestADashReadsTheMessageFromStdin(t *testing.T) {
 	}
 }
 
-func TestWorkAndDoneNeedATweakNumber(t *testing.T) {
+func TestWorkOnATweakThatDoesntExist(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
-	for _, args := range [][]string{{"work"}, {"work", "x"}, {"done", "1"}, {"done", "1", "a", "b"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
-			t.Errorf("%v: %d %q", args, r.code, r.stderr)
-		}
-	}
+	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	if r := s.tweak("s1", ernie, "work", "7"); r.code != 1 || r.stderr != "there is no tweak 7: check the number in the tweak's card\n" {
 		t.Errorf("no such tweak: %d %q", r.code, r.stderr)
 	}
@@ -320,6 +316,10 @@ func TestWorkAndDoneNeedATweakNumber(t *testing.T) {
 // tweakIn runs the binary with stdin.
 func (s *sandbox) tweakIn(stdin io.Reader, session, folder string, args ...string) result {
 	s.t.Helper()
+	if len(args) > 0 && toolCommands[args[0]] {
+		session, args = sessionArg(session, args)
+		return s.asAgent(stdin, session, folder, args)
+	}
 	cmd := exec.Command(s.exe(), args...)
 	cmd.Env = append(s.env(), "CLAUDE_CODE_SESSION_ID="+session)
 	cmd.Dir = folder

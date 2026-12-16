@@ -58,8 +58,8 @@ func TestClaimRelaysTheAnotherFolderWarning(t *testing.T) {
 	s.installed = true
 	r := claimAfterHello(t, s)
 	want := "Chrome has Niptuck 0.0.1 loaded from another folder: remove it in chrome://extensions and load " + filepath.Join(s.state, "extension")
-	if !strings.Contains(r.stdout, want) {
-		t.Fatalf("stdout = %q, want %q", r.stdout, want)
+	if !strings.Contains(r.stderr, want) {
+		t.Fatalf("stderr = %q, want %q", r.stderr, want)
 	}
 }
 

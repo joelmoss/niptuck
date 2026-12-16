@@ -47,11 +47,11 @@ func TestQueueAndDecline(t *testing.T) {
 	a := ext.create("https://ernie.localhost/", "one")
 	b := ext.create("https://ernie.localhost/", "two")
 
-	// Each tweak gets its own line; a refused one says why on stderr, and
-	// the others still go through.
+	// Each tweak gets its own line; a refused one makes the result an
+	// error, saying why after the others, which still go through.
 	r := s.tweak("s1", ernie, "queue", fmt.Sprint(a), "99", fmt.Sprint(b))
-	if r.code != 1 || r.stdout != fmt.Sprintf("tweak %d: queued\ntweak %d: queued\n", a, b) ||
-		r.stderr != "there is no tweak 99: check the number in the tweak's card\n" {
+	if r.code != 1 || r.stdout != "" ||
+		r.stderr != fmt.Sprintf("tweak %d: queued\ntweak %d: queued\nthere is no tweak 99: check the number in the tweak's card\n", a, b) {
 		t.Fatalf("queue: %d %q %q", r.code, r.stdout, r.stderr)
 	}
 	if r := s.tweak("s1", ernie, "decline", fmt.Sprint(a), "it comes from the CMS"); r.code != 0 || r.stdout != fmt.Sprintf("tweak %d: declined\n", a) {
@@ -59,16 +59,5 @@ func TestQueueAndDecline(t *testing.T) {
 	}
 	if r := s.tweak("s1", ernie, "ask", fmt.Sprint(b), "which?"); r.code != 1 || r.stderr != fmt.Sprintf("tweak %d isn't being worked on: run niptuck work %d first\n", b, b) {
 		t.Fatalf("ask before work: %d %q", r.code, r.stderr)
-	}
-}
-
-func TestConversationCommandsNeedTheirArguments(t *testing.T) {
-	t.Parallel()
-	s := newSandbox(t)
-	ernie := s.folder("ernie")
-	for _, args := range [][]string{{"plan", "1"}, {"ask", "x", "y"}, {"decline", "1"}, {"queue"}, {"queue", "1", "x"}} {
-		if r := s.tweak("s1", ernie, args...); r.code != 2 || !strings.HasPrefix(r.stderr, "usage: niptuck "+args[0]) {
-			t.Errorf("%v: %d %q", args, r.code, r.stderr)
-		}
 	}
 }

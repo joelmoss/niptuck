@@ -1,6 +1,7 @@
-// Package allowrule tells whether Claude Code's settings allow `niptuck`
-// commands without a prompt: the allow rule `Bash(niptuck *)` that `niptuck claim`
-// warns about (design.md § Claude's side). It only reads settings files.
+// Package allowrule tells whether Claude Code's settings allow Niptuck
+// without a prompt: its MCP server's tools, and the watcher its Monitor runs.
+// The claim tool warns about whichever rule is missing (ADR 0004). It only
+// reads settings files.
 package allowrule
 
 import (
@@ -11,20 +12,34 @@ import (
 	"strings"
 )
 
-// Rule is the allow rule the /niptuck skill offers to add.
-const Rule = "Bash(niptuck *)"
+// The allow rules the claim tool offers to add.
+const (
+	// ToolsRule allows every tool of the plugin's MCP server, which Claude
+	// Code names plugin_<plugin>_<server>.
+	ToolsRule = "mcp__plugin_niptuck_niptuck"
+	// WatchRule allows the watcher the Monitor runs.
+	WatchRule = "Bash(niptuck watch *)"
+)
 
-// Present reports whether any settings file Claude Code reads for a session
-// in dir allows every `niptuck` command. home is the user's home folder.
-func Present(getenv func(string) string, home, dir string) bool {
+// Missing lists the rules (ToolsRule, then WatchRule) that no settings file
+// Claude Code reads for a session in dir allows. home is the user's home
+// folder.
+func Missing(getenv func(string) string, home, dir string) []string {
+	tools, watch := false, false
 	for _, f := range files(getenv, home, dir) {
 		for _, r := range allowList(f) {
-			if covers(r) {
-				return true
-			}
+			tools = tools || coversTools(r)
+			watch = watch || coversWatch(r)
 		}
 	}
-	return false
+	var missing []string
+	if !tools {
+		missing = append(missing, ToolsRule)
+	}
+	if !watch {
+		missing = append(missing, WatchRule)
+	}
+	return missing
 }
 
 // UserFile is the user's settings file, where the /niptuck skill adds the rule:
@@ -100,12 +115,19 @@ func allowList(path string) []string {
 	return rules
 }
 
-// covers reports whether an allow rule matches every `niptuck` command: the
-// rule itself, its `:*` spelling, or a rule allowing every Bash command.
-// Other wildcards aren't matched; the warning then asks for the plain rule.
-func covers(rule string) bool {
+// coversTools reports whether an allow rule allows every tool of the
+// server: the server's name, or its __* form.
+func coversTools(rule string) bool {
+	return rule == ToolsRule || rule == ToolsRule+"__*"
+}
+
+// coversWatch reports whether an allow rule matches `niptuck watch …`: the
+// rule itself, its `:*` spelling, the rule for every `niptuck` command
+// Niptuck asked for before, or a rule allowing every Bash command. Other
+// wildcards aren't matched; the warning then asks for the plain rule.
+func coversWatch(rule string) bool {
 	switch rule {
-	case Rule, "Bash(niptuck:*)", "Bash", "Bash(*)":
+	case WatchRule, "Bash(niptuck watch:*)", "Bash(niptuck *)", "Bash(niptuck:*)", "Bash", "Bash(*)":
 		return true
 	}
 	return false
