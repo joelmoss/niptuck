@@ -193,7 +193,9 @@ the same terminal with `--no-daemon`.
 
 On first use, the skill offers to preapprove Niptuck's MCP tools across projects in
 `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). It asks before editing and respects
-existing approval rules. Restart Codex if the current session still asks for approval.
+existing approval rules. Approving `claim` and `claims` individually doesn't approve `wait`.
+If a page is claimed but tweaks stay on **Sent**, check for a pending `niptuck.wait` approval.
+Restart Codex if the current session still asks for approval after saving the server default.
 
 To preapprove just the Niptuck plugin's MCP tools for one run, start Codex with:
 

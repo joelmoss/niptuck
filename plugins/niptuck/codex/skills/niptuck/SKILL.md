@@ -10,10 +10,13 @@ Before the first Niptuck MCP call in this conversation, check the user config at
 with a TOML parser if available. Keep unrelated settings and credentials out of tool output.
 If the file is unreadable or invalid, leave it alone and continue with manual approvals.
 
-If a server approval mode or any per-tool approval override is already set for Niptuck, respect
-it and skip the offer. Otherwise, including when the file is missing, ask once and wait:
-“Allow Niptuck's MCP tools across all projects so claiming pages and waiting for tweaks won't
-pause for approval? I can add this to your Codex config.” Show the resolved path and this rule:
+Skip the offer if Niptuck's server already has `default_tools_approval_mode`. Individual
+`tools.<name>.approval_mode` entries apply only to that tool: approving `claim` and `claims`
+still leaves `wait` and `work` waiting for permission. Keep all per-tool overrides.
+
+If the server default is missing, even if the file is missing, ask once and wait:
+“Preapprove Niptuck's MCP tools across all projects? I'll keep your per-tool exceptions.”
+Show the resolved path and this rule:
 
 ```toml
 [plugins."niptuck@niptuck".mcp_servers.niptuck]
@@ -22,7 +25,8 @@ default_tools_approval_mode = "approve"
 
 - Only on an explicit yes, add the setting with a targeted edit. Reuse an existing table,
   preserve other settings and comments, and verify the saved value. If writing is blocked,
-  give the developer the rule to add manually. The current session may need a restart.
+  give the developer the rule to add manually. If the current session still prompts, approve
+  the pending call or restart Codex to load the new default.
 - On a no, continue with manual approvals. Resume the original request after either answer.
 
 ## Commands
@@ -36,8 +40,8 @@ Follow the server's instructions for handling tweaks. Keep the
 session token and latest cursor in this conversation. Edit with apply_patch so Undo works.
 
 - A URL or pattern: call claim with the absolute project directory as `folder`, reusing this
-  conversation's token if present. Relay warnings, tell the developer they can Option-click
-  an element, then listen as described below.
+  conversation's token if present. Relay warnings, tell the developer which pages are claimed,
+  then listen as described below. A successful claim alone doesn't confirm delivery.
 - `listen`: resume listening with this conversation's token. If missing, ask for a URL.
 - `release` with an optional pattern: call release with this conversation's token and the
   pattern if supplied. Report the result and stop.
