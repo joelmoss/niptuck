@@ -2,12 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/register.json",
   "title": "register",
-  "description": "POST /sessions: the CLI registers its session (the ID is in the x-niptuck-session header) and checks in.",
+  "description": "POST /sessions: niptuck mcp registers its session and checks in. With the session's token in x-niptuck-session it re-registers that session; without one, it starts a new session, and the reply carries the minted token as its id (ADR 0004).",
   "type": "object",
   "properties": {
     "agent": {
+      "description": "The agent the session runs in: claude-code, opencode, or other (an MCP client Niptuck doesn't know).",
       "enum": [
-        "claude-code"
+        "claude-code",
+        "opencode",
+        "other"
       ]
     },
     "folder": {
