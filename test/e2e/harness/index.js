@@ -1,6 +1,6 @@
 // The e2e harness (design.md § The runner, § Round trips). One test file
-// per fixture calls setup(fixture) inside its describe, then adds a test per
-// case. See test/e2e/static.test.js.
+// per fixture calls setup(fixture) inside its describe, then registers the
+// golden cases with goldenCases(env). See test/e2e/static.test.js.
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync } from "node:fs";
@@ -44,6 +44,27 @@ export const RESOLVED_ROW = (n) => `#resolved-list li[data-number="${n}"]`;
 const text = (selector) => `root.querySelector(${JSON.stringify(selector)})?.textContent`;
 const entryText = (kind) => text(`.panel .entry.kind-${kind} .entry-text`);
 
+// Only registered golden round trips count towards coverage. Other tests can
+// reuse tracer without satisfying the fixture's coverage requirement.
+export function goldenCases(env, cases = env.fixture.cases, { conversations = false } = {}) {
+  for (const c of cases) {
+    test(`${c.name}: the tracer reaches Done, checked against the brief`, async () => {
+      await tracer(env, c);
+      completed(env.fixture, c, env.claude.route);
+    });
+    if (conversations) test(`${c.name}: the agent asks, the developer replies from the card, then Done`, () => conversation(env, c));
+  }
+}
+
+// onWatchRoute runs a fixture's round trips again with the session woken by
+// niptuck watch (Claude Code's fallback), in a describe of its own (ADR 0004).
+export function onWatchRoute(name, fixture, cases, { conversations = false, ...options } = {}) {
+  describe(`${name}, woken by niptuck watch`, { skip: skipReason(fixture) ?? false }, () => {
+    const env = setup(fixture, { ...options, route: "watch" });
+    goldenCases(env, cases, { conversations });
+  });
+}
+
 // Starts everything one fixture's tests share, before its first test, and
 // stops it all after its last, failures included. Returns an object that's
 // filled in by the time a test runs:
@@ -65,20 +86,6 @@ const entryText = (kind) => text(`.panel .entry.kind-${kind} .entry-text`);
 // its own describe, so what they make happen reaches no other test. allUrls
 // gives the test copy <all_urls>, as after Allow access, which screenshots
 // need; deviceScaleFactor sets the page's.
-// onWatchRoute runs a fixture's round trips again with the session woken by
-// niptuck watch (Claude Code's fallback), in a describe of its own: setup's
-// default route is the tweaks event, so each round trip runs both ways
-// (ADR 0004). With conversations, its question-and-reply round trips too.
-export function onWatchRoute(name, fixture, cases, { conversations = false, ...options } = {}) {
-  describe(`${name}, woken by niptuck watch`, { skip: skipReason(fixture) ?? false }, () => {
-    const env = setup(fixture, { ...options, route: "watch" });
-    for (const c of cases) {
-      test(`${c.name}: the tracer reaches Done, woken by niptuck watch`, () => tracer(env, c));
-      if (conversations) test(`${c.name}: the agent asks, the developer replies, then Done, woken by niptuck watch`, () => conversation(env, c));
-    }
-  });
-}
-
 // route is how the stand-in's session is woken (ROUTES): the tweaks event,
 // the default, or niptuck watch. A fixture's round trips run on both.
 export function setup(fixture, options = {}) {
@@ -498,7 +505,5 @@ export async function tracer(env, c, options) {
     await strandNothing(env, n);
     throw err;
   }
-  // Other tests reuse cases with a different request, edit or Undo behaviour.
-  if (!options) completed(env.fixture, c, env.claude.route);
   return n;
 }

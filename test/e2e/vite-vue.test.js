@@ -4,16 +4,14 @@
 // the wiring in a real page.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
+import { goldenCases, loadFixture, onWatchRoute, open, setup, skipReason } from "./harness/index.js";
 
 const fixture = loadFixture("vite-vue");
 
 describe("vite-vue", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env);
 
   test("the probe gives the component files it's rendered inside, and writes nothing onto the page", async () => {
     await open(env);

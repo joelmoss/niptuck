@@ -4,16 +4,14 @@
 // (test/extension/react.test.js); this proves the wiring in a real page.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, onWatchRoute, open, setup, skipReason, tracer } from "./harness/index.js";
+import { goldenCases, loadFixture, onWatchRoute, open, setup, skipReason } from "./harness/index.js";
 
 const fixture = loadFixture("vite-react19");
 
 describe("vite-react19", { skip: skipReason(fixture) ?? false }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env);
 
   test("the probe gives the components it's rendered inside, through the maps, and writes nothing onto the page", async () => {
     await open(env);

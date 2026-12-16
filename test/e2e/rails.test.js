@@ -4,7 +4,7 @@
 // them on, once per site.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { loadFixture, open, setup, skipReason, tracer, until } from "./harness/index.js";
+import { goldenCases, loadFixture, open, setup, skipReason, until } from "./harness/index.js";
 
 const fixture = loadFixture("rails");
 const skip = skipReason(fixture) ?? false;
@@ -13,9 +13,7 @@ const off = { ...fixture, env: { ...fixture.env, ANNOTATE_VIEWS: "0" } };
 describe("rails, annotations on", { skip }, () => {
   const env = setup(fixture);
 
-  for (const c of fixture.cases.filter((c) => c.annotations !== false)) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env, fixture.cases.filter((c) => c.annotations !== false));
 
   test("an annotated app needs no suggestion", async () => {
     await open(env);
@@ -26,9 +24,7 @@ describe("rails, annotations on", { skip }, () => {
 describe("rails, annotations off", { skip }, () => {
   const env = setup(off);
 
-  for (const c of fixture.cases.filter((c) => c.annotations === false)) {
-    test(`${c.name}: the tracer reaches Done, checked against the brief`, () => tracer(env, c));
-  }
+  goldenCases(env, fixture.cases.filter((c) => c.annotations === false));
 
   test("the suggestion is still offered after the page's own pushState", async () => {
     await open(env);
