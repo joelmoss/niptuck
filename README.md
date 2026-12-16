@@ -123,7 +123,8 @@ OpenCode, remove the plugin entry from `opencode.json`. In Codex, run
 ## Working on Niptuck
 
 You need Go 1.27, Node 26 (`.nvmrc`) and Chrome for Testing
-(`npx puppeteer browsers install chrome`).
+(`npx puppeteer browsers install chrome`). Before running the browser tests,
+[install the fixture dependencies](test/e2e/AGENTS.md).
 
 ```sh
 go test -race ./... && go vet ./... && gofmt -l .
@@ -137,7 +138,7 @@ npm run check:consistency
 `make install` makes your local build *your* Niptuck: it runs on the usual port and state folder, in
 every Claude Code session, with no environment variables and no new session. Set it up once:
 
-1. In any Claude Code session: `/plugin marketplace add ~/dev/tweak`, then
+1. In any Claude Code session: `/plugin marketplace add /absolute/path/to/niptuck`, then
    `/plugin install niptuck@niptuck`, then `/reload-plugins`. A marketplace added from a local path
    loads the plugin in place, so edits to the skill, hooks, MCP config and launcher take effect at the next
    `/reload-plugins`, whatever the version says.
