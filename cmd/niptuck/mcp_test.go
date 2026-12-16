@@ -14,6 +14,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 // The MCP tests run `niptuck mcp` as an agent does: a child process speaking
@@ -254,6 +256,13 @@ func TestMCPDiscoverAdvertisesToolsEventsAndInstructions(t *testing.T) {
 	var names []string
 	for _, tool := range tools.Tools {
 		names = append(names, tool.Name)
+		compiler := jsonschema.NewCompiler()
+		if err := compiler.AddResource("input.json", tool.InputSchema); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := compiler.Compile("input.json"); err != nil {
+			t.Errorf("%s: invalid tool schema: %v", tool.Name, err)
+		}
 		if tool.Description == "" || tool.InputSchema["type"] != "object" {
 			t.Errorf("tool %s: description %q, inputSchema %v", tool.Name, tool.Description, tool.InputSchema)
 		}
@@ -345,7 +354,7 @@ func TestMCPClaimMintsASessionToken(t *testing.T) {
 		t.Fatalf("second claim: error %v, text %q", r.IsError, r.text())
 	}
 	r = a.call("claims", map[string]any{})
-	want := fmt.Sprintf("https://ernie.localhost/*  session %s in %s\nhttp://localhost:3000/*  session %s in %s\n", tok, ernie, tok, ernie)
+	want := fmt.Sprintf("https://ernie.localhost/*  other in %s\nhttp://localhost:3000/*  other in %s\n", ernie, ernie)
 	if r.IsError || r.text() != want {
 		t.Fatalf("claims %q, want %q", r.text(), want)
 	}
@@ -354,6 +363,10 @@ func TestMCPClaimMintsASessionToken(t *testing.T) {
 	other := s.mcp(s.folder("bert")).call("claim", map[string]any{"url": "https://bert.localhost"})
 	if token(t, other) == tok {
 		t.Fatal("two conversations got the same token")
+	}
+	list := a.call("claims", map[string]any{"session": tok}).text()
+	if !strings.Contains(list, tok) || !strings.Contains(list, "https://bert.localhost/*") || strings.Contains(list, token(t, other)) {
+		t.Fatalf("expected both projects but only the caller's token: %s", list)
 	}
 }
 
@@ -381,9 +394,9 @@ func TestMCPAnOverlappingClaimIsRefused(t *testing.T) {
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
 	first := s.mcp(ernie).call("claim", map[string]any{"url": "https://ernie.localhost/*"})
-	tok := token(t, first)
+	token(t, first)
 	r := s.mcp(s.folder("ernie-2")).call("claim", map[string]any{"url": "https://ernie.localhost/admin/*"})
-	want := fmt.Sprintf("https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie (%s)", tok)
+	want := "https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie"
 	if !r.IsError || r.text() != want {
 		t.Fatalf("error %v, text %q, want %q", r.IsError, r.text(), want)
 	}
@@ -646,6 +659,29 @@ func TestMCPTheTweaksStreamResumesFromACursor(t *testing.T) {
 	if ev := again.event(); ev.Params.Data.Number != second {
 		t.Fatalf("after resuming: %+v, want tweak %d", ev.Params, second)
 	}
+	again.cancel()
+	replay := a.subscribe(tok, nil, 0)
+	replay.next()
+	if got := replay.event(); got.Params.EventID != ev.Params.EventID {
+		t.Fatalf("null cursor skipped the acknowledged first event: %+v", got.Params)
+	}
+}
+
+func TestMCPReconnectDeliversReleaseWhileOffline(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	a.tool("release", tok, map[string]any{})
+	cursor := "0"
+	sub := a.subscribe(tok, &cursor, 0)
+	sub.next()
+	if ev := sub.event(); ev.Params.Data.Line != "claim released: https://ernie.localhost/*" {
+		t.Fatal(ev.Params)
+	}
+	if end := sub.next(); end.Params.Error.Code != -32024 {
+		t.Fatal(end.Params)
+	}
 }
 
 // When the session has no claims left, its last line (claim released, or
@@ -754,6 +790,11 @@ func TestMCPANewerBridgeEndsTheStreamWithBridgeUpdated(t *testing.T) {
 	if end.Method != "notifications/events/terminated" || end.Params.Error.Code != -32026 {
 		t.Fatalf("%+v", end)
 	}
+	reconnect := a.subscribe(tok, nil, 0)
+	reconnect.next()
+	if ev := reconnect.event(); ev.Params.Data.Line != line {
+		t.Fatalf("reconnecting to a newer bridge: %+v", ev.Params)
+	}
 	if r := a.call("work", map[string]any{"session": tok, "number": 1}); !r.IsError || r.text() != line {
 		t.Fatalf("work: error %v, %q", r.IsError, r.text())
 	}
@@ -772,6 +813,7 @@ func TestMCPANewerBridgeEndsTheStreamWithBridgeUpdated(t *testing.T) {
 func TestCodexWaitDeliversTweaksAndStopsAfterRelease(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
+	s.extra = append(s.extra, "NIPTUCK_TEST_UNWATCHED_AFTER=1ms")
 	a := s.mcp(s.folder("plugin"), "NIPTUCK_AGENT=codex")
 	a.initialize("codex_cli_rs")
 	if r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}); !r.IsError {
@@ -788,6 +830,10 @@ func TestCodexWaitDeliversTweaksAndStopsAfterRelease(t *testing.T) {
 	cursor := regexp.MustCompile(`cursor: (\d+)`).FindStringSubmatch(first)
 	if cursor == nil || !strings.Contains(first, "tweak 1 new") {
 		t.Fatal(first)
+	}
+	time.Sleep(10 * time.Millisecond)
+	if r := a.call("work", map[string]any{"session": tok, "number": 1}); r.IsError || len(r.warnings()) != 0 {
+		t.Fatalf("Codex works between waits: %+v", r)
 	}
 	a.tool("release", tok, map[string]any{})
 	last := a.tool("wait", tok, map[string]any{"after": json.RawMessage(cursor[1])})

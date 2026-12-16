@@ -1,5 +1,7 @@
 # Agents use Niptuck through an MCP server, woken by MCP Events or a watcher
 
+See the [addendum](#addendum) for Claude Code's Events beta and experimental Codex CLI support.
+
 Niptuck works with any agent and any model, not only Claude Code. Every agent drives it through one MCP server, `niptuck mcp`, whose tools (claim, claims, work, plan, ask, done, decline, queue, undo, undone, release) replace the CLI commands and whose instructions are the one copy of how to handle a tweak. Only the wake-up differs by agent: where the agent supports MCP Events (OpenCode today), the server's `tweaks` event wakes the session; where it doesn't (Claude Code today), the session runs `niptuck watch` as before. The session is identified by a token the bridge mints at its first claim, not by the agent's own session ID: MCP calls don't carry an agent's session ID (only OpenCode sends one), and the token works the same in every agent. Each agent's edit hook links the agent's own session ID to that token after the claim tool runs, so undo capture still records exactly the agent's edits (see ADR 0001).
 
 A prototype confirmed the route in OpenCode 2.5.1 with a free non-Claude model: an idle session woke about 2.7 seconds after a tweak and finished it in about 7, the edit hook matched the session's edits to the token, a server restart resumed from the event cursor without losing a tweak, and a tweak arriving mid-task was handled at the next step and the task then resumed.
@@ -33,3 +35,15 @@ A prototype confirmed the route in OpenCode 2.5.1 with a free non-Claude model: 
 - Sessions still on the old plugin need nothing new: their watcher is refused, prints `bridge updated: run /reload-plugins, then /niptuck <pattern> again` and exits, and `/niptuck` after the reload makes a fresh claim.
 - Later protocol changes reach a running MCP server the same way: one left on an older protocol after a newer bridge takes over sends a last `bridge updated` event and answers every tool with the same message, naming its agent's reload step.
 - Updates mid-session rely on what already exists: OpenCode reloads its plugin by itself (it checks every 24 hours), and the restarted server resumes the stream from its cursor; Claude Code waits for `/reload-plugins`. The new binary hands over the bridge, the two newest binaries stay for sessions still on the old one, and a change being captured keeps its before copies, since capture lives in the bridge.
+
+## Addendum
+
+Claude Code now offers MCP Events as an opt-in beta. When the client advertises Events, `claim`
+asks the session to subscribe to `tweaks`. Otherwise it asks Monitor to run `niptuck watch`.
+Each session uses one route. Only the Monitor route needs the Bash allow rule.
+
+Codex CLI can handle tweaks during an active turn, so we added an experimental plugin before
+Codex can wake an idle session. Its `wait` tool reads the same inbox. Codex handles each batch
+and calls `wait` again with the last cursor, even after an empty batch. Listening keeps the
+turn open until interrupted, an error occurs or the last claim ends. See
+[Codex CLI: listening during a turn](../design.md#codex-cli-listening-during-a-turn).

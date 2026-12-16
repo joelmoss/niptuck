@@ -43,12 +43,11 @@ type rpcIn struct {
 // mcpServer is one `niptuck mcp` process: one agent connection, which may
 // carry several sessions (each tool call names its session's token).
 type mcpServer struct {
-	ctx   stdctx.Context // cancelled when the agent closes stdin
 	c     *context
 	outMu sync.Mutex
 	out   io.Writer
-	// streams holds a cancel function per open stream or wait, by request ID.
-	streams sync.Map
+	// Register requests in input order so cancellation cannot overtake a starting stream.
+	requests sync.Map
 	// wg is every request still being answered.
 	wg sync.WaitGroup
 	// legacy is a legacy client, as its initialize named it: such a client
@@ -63,7 +62,7 @@ func runMCP(c *context, args []string) error {
 		return usageError("usage: niptuck mcp")
 	}
 	ctx, cancel := stdctx.WithCancel(stdctx.Background())
-	s := &mcpServer{ctx: ctx, c: c, out: c.Stdout}
+	s := &mcpServer{c: c, out: c.Stdout}
 	sc := bufio.NewScanner(c.Stdin)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
@@ -71,12 +70,42 @@ func runMCP(c *context, args []string) error {
 		if json.Unmarshal(sc.Bytes(), &m) != nil || m.Method == "" {
 			continue // a response to us, or not JSON-RPC
 		}
-		s.wg.Go(func() { s.handle(m) })
+		s.dispatch(ctx, m)
 	}
 	// Include waits and streams still starting when the agent closed its end.
 	cancel()
 	s.wg.Wait()
 	return nil
+}
+
+func (s *mcpServer) dispatch(ctx stdctx.Context, m rpcIn) {
+	if m.Method == "notifications/cancelled" {
+		var p struct {
+			RequestID json.RawMessage `json:"requestId"`
+		}
+		if json.Unmarshal(m.Params, &p) == nil {
+			if cancel, ok := s.requests.LoadAndDelete(string(p.RequestID)); ok {
+				cancel.(stdctx.CancelFunc)()
+			}
+		}
+		return
+	}
+	if m.Method != "events/stream" && m.Method != "tools/call" {
+		s.wg.Go(func() { s.handle(m) })
+		return
+	}
+	ctx, cancel := stdctx.WithCancel(ctx)
+	key := string(m.ID)
+	s.requests.Store(key, cancel)
+	s.wg.Go(func() {
+		defer cancel()
+		defer s.requests.Delete(key)
+		if m.Method == "events/stream" {
+			s.stream(ctx, m.ID, m.Params)
+		} else {
+			s.callTool(ctx, m.ID, m.Params)
+		}
+	})
 }
 
 func (s *mcpServer) send(v any) {
@@ -143,20 +172,8 @@ func (s *mcpServer) handle(m rpcIn) {
 		s.result(m.ID, map[string]any{})
 	case "tools/list":
 		s.result(m.ID, map[string]any{"tools": s.tools().list, "ttlMs": mcpListTTL, "cacheScope": "private"})
-	case "tools/call":
-		s.callTool(m.ID, m.Params)
 	case "events/list":
 		s.result(m.ID, map[string]any{"events": []any{tweaksEvent}, "ttlMs": mcpListTTL, "cacheScope": "private"})
-	case "events/stream":
-		s.stream(m.ID, m.Params)
-	case "notifications/cancelled":
-		var p struct {
-			RequestID json.RawMessage `json:"requestId"`
-		}
-		json.Unmarshal(m.Params, &p)
-		if cancel, ok := s.streams.LoadAndDelete(string(p.RequestID)); ok {
-			cancel.(func())()
-		}
 	default:
 		if m.ID != nil {
 			s.fail(m.ID, rpcMethodNotFound, "Method not found", nil)
@@ -216,6 +233,9 @@ func mcpToolList(codex bool) []map[string]any {
 	number := map[string]any{"type": "integer", "minimum": 1, "description": "The tweak's number"}
 	message := func(what string) map[string]any { return map[string]any{"type": "string", "description": what} }
 	object := func(props map[string]any, required ...string) map[string]any {
+		if required == nil {
+			required = []string{}
+		}
 		return map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}
 	}
 	tool := func(name, description string, input map[string]any) map[string]any {
@@ -269,9 +289,10 @@ var tweaksEvent = map[string]any{
 	"payloadSchema": map[string]any{
 		"type": "object",
 		"properties": map[string]any{
-			"number": map[string]any{"type": "integer", "description": "The tweak's number, when the line is about one"},
-			"line":   map[string]any{"type": "string", "description": "The line, such as tweak 12 new: make this button green [on /admin, 1 element]"},
+			"number": map[string]any{"type": "integer", "minimum": 1, "description": "The tweak's number, when the line is about one"},
+			"line":   map[string]any{"type": "string", "minLength": 1, "description": "The line, such as tweak 12 new: make this button green [on /admin, 1 element]"},
 		},
-		"required": []string{"line"},
+		"required":             []string{"line"},
+		"additionalProperties": false,
 	},
 }

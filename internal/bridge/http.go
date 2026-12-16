@@ -180,12 +180,19 @@ func (b *Bridge) shutdown(w http.ResponseWriter, r *http.Request) {
 // claim (ADR 0004).
 func (b *Bridge) registerSession(w http.ResponseWriter, r *http.Request) {
 	id := r.Header.Get(HeaderSession)
-	if id == "" {
-		id = NewToken()
-	}
 	var body struct{ Agent, Folder, Label string }
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Agent == "" || body.Folder == "" {
 		refuse(w, 400, "bad-request", "POST /sessions needs agent and folder")
+		return
+	}
+	// Only the bridge creates IDs. A supplied ID must already exist, including on upgrade.
+	if id == "" {
+		id = NewToken()
+	} else if _, err := b.store.Session(id); errors.Is(err, store.ErrNoSession) {
+		refuse(w, 404, "no-session", "unknown session token: omit session to start a new claim")
+		return
+	} else if err != nil {
+		b.internal(w, err)
 		return
 	}
 	if err := b.store.RegisterSession(store.Session{ID: id, Agent: body.Agent, Folder: body.Folder, Label: body.Label}); err != nil {

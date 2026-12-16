@@ -70,8 +70,11 @@
       "type": "object",
       "properties": {
         "id": {
+          "description": "The bridge mints nt_ tokens. Older sessions can have non-token IDs.",
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "if": { "pattern": "^nt_" },
+          "then": { "pattern": "^nt_[a-z2-7]{16}$" }
         },
         "agent": {
           "type": "string",

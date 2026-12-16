@@ -333,24 +333,32 @@ func TestClaimWarnsWhenTheAllowRulesAreMissing(t *testing.T) {
 	config := filepath.Join(s.home, "claude-config")
 	s.extra = append(s.extra, "CLAUDE_CONFIG_DIR="+config)
 	ernie := s.folder("ernie")
-	r := s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	want := notInstalled(s) + "\n" + `allow rules missing: add "mcp__plugin_niptuck_niptuck" and "Bash(niptuck watch *)" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission` + "\n"
-	if r.code != 0 || r.stderr != want {
-		t.Fatalf("exit %d, stderr %q, want %q", r.code, r.stderr, want)
+	a := s.mcp(ernie)
+	a.initialize("claude-code")
+	args := map[string]any{"url": "https://ernie.localhost"}
+	r := a.call("claim", args)
+	want := []string{
+		notInstalled(s),
+		`allow rule missing: add "mcp__plugin_niptuck_niptuck" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission`,
+		`allow rule missing: add "Bash(niptuck watch *)" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission`,
 	}
+	if r.IsError || !slices.Equal(r.warnings(), want) {
+		t.Fatalf("error %v, warnings %q, want %q", r.IsError, r.warnings(), want)
+	}
+	args["session"] = token(t, r)
 
 	// The rule Niptuck asked for before still covers the watcher.
 	os.MkdirAll(config, 0o700)
 	os.WriteFile(filepath.Join(config, "settings.json"), []byte(`{"permissions":{"allow":["Bash(niptuck *)"]}}`), 0o600)
-	r = s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	if want := `allow rule missing: add "mcp__plugin_niptuck_niptuck" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission` + "\n"; r.code != 0 || !strings.HasSuffix(r.stderr, want) {
-		t.Fatalf("exit %d, stderr %q, want …%q", r.code, r.stderr, want)
+	r = a.call("claim", args)
+	if r.IsError || !slices.Equal(r.warnings(), want[:2]) {
+		t.Fatalf("error %v, warnings %q, want %q", r.IsError, r.warnings(), want[:2])
 	}
 
 	os.WriteFile(filepath.Join(config, "settings.json"), []byte(allowBoth), 0o600)
-	r = s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	if r.code != 0 || strings.Contains(r.stderr, "allow rule") {
-		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
+	r = a.call("claim", args)
+	if r.IsError || !slices.Equal(r.warnings(), want[:1]) {
+		t.Fatalf("error %v, warnings %q, want %q", r.IsError, r.warnings(), want[:1])
 	}
 }
 
@@ -409,6 +417,19 @@ func TestClaimStartsTheBridgeAndClaims(t *testing.T) {
 	}
 }
 
+func TestClaimRejectsAnAgentSessionID(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost", "session": "ses_agent"})
+	if !r.IsError || !strings.Contains(r.text(), "invalid session token") {
+		t.Fatalf("error %v, text %q", r.IsError, r.text())
+	}
+	if r := a.call("claims", map[string]any{}); r.IsError || r.text() != "no claims\n" {
+		t.Fatalf("error %v, claims %q", r.IsError, r.text())
+	}
+}
+
 func TestAnOverlappingClaimIsRefusedWithItsHolder(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
@@ -417,7 +438,7 @@ func TestAnOverlappingClaimIsRefusedWithItsHolder(t *testing.T) {
 		t.Fatalf("first claim: %s", r.stderr)
 	}
 	r := s.tweak("s2", ernie2, "claim", "https://ernie.localhost/admin/*")
-	want := "https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie (" + s.token("s1") + ")\n"
+	want := "https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie\n"
 	if r.code != 1 || r.stderr != want || r.stdout != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q\nwant stderr %q", r.code, r.stdout, r.stderr, want)
 	}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/joelmoss/niptuck/schema/session.json",
+  "title": "session",
+  "description": "The reply to POST /sessions: the session the bridge registered or checked in.",
+  "$ref": "#/$defs/session",
+  "$defs": {
+    "session": {
+      "description": "A session: one agent conversation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The bridge mints nt_ tokens. Older sessions can have non-token IDs.",
+          "type": "string",
+          "minLength": 1,
+          "if": { "pattern": "^nt_" },
+          "then": { "pattern": "^nt_[a-z2-7]{16}$" }
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "lastCheckIn": {
+          "type": "string",
+          "description": "RFC 3339",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "folder",
+        "label",
+        "lastCheckIn"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

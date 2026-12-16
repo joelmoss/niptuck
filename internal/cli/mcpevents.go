@@ -3,10 +3,13 @@ package cli
 import (
 	stdctx "context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/joelmoss/niptuck/internal/bridge"
 )
 
 // The tweaks event (ADR 0004): for an agent with MCP Events, each
@@ -33,7 +36,7 @@ const (
 // streamRequest is an events/stream request's parameters, checked.
 type streamRequest struct {
 	token     string
-	after     int64 // the inbox sequence to follow from; -1: where the last watcher left off
+	after     int64 // the inbox sequence to follow from; zero for a null cursor
 	heartbeat time.Duration
 }
 
@@ -55,7 +58,8 @@ func parseStream(params json.RawMessage) (streamRequest, int, string, any) {
 	if p.Name != "tweaks" {
 		return streamRequest{}, rpcNotFound, "NotFound", map[string]string{"kind": "event"}
 	}
-	r := streamRequest{token: p.Arguments.Session, after: -1, heartbeat: heartbeatDefault}
+	// A null cursor requests replay from the beginning, even after a previous acknowledgement.
+	r := streamRequest{token: p.Arguments.Session, heartbeat: heartbeatDefault}
 	if r.token == "" {
 		return r, rpcInvalidParams, "InvalidParams", map[string]string{"reason": "session is required: the token claim returned"}
 	}
@@ -72,34 +76,34 @@ func parseStream(params json.RawMessage) (streamRequest, int, string, any) {
 	return r, 0, "", nil
 }
 
-func (s *mcpServer) stream(id json.RawMessage, params json.RawMessage) {
+func (s *mcpServer) stream(ctx stdctx.Context, id json.RawMessage, params json.RawMessage) {
 	r, code, message, data := parseStream(params)
 	if code != 0 {
 		s.fail(id, code, message, data)
 		return
 	}
-	c, _, _ := s.command(r.token)
-	if !s.holdsClaims(c, r.token) {
+	if !bridge.ValidToken(r.token) {
 		s.fail(id, rpcForbidden, "Forbidden", map[string]string{"reason": "this session has no claims: claim pages first"})
 		return
 	}
 
-	ctx, cancel := stdctx.WithCancel(s.ctx)
-	defer cancel()
-	s.streams.Store(string(id), func() { cancel() })
-	defer s.streams.Delete(string(id))
-
-	sub := &subscription{s: s, meta: map[string]any{subscriptionID: id}}
-	if r.after >= 0 {
-		sub.at(r.after)
+	if ctx.Err() != nil {
+		return
 	}
+	// Only the inbox can tell us whether a disconnected session still has final events.
+	c, _, _ := s.command(r.token)
+	sub := &subscription{s: s, meta: map[string]any{subscriptionID: id}}
+	sub.at(r.after)
 	sub.send("notifications/events/active", map[string]any{"truncated": false, "heartbeatMs": r.heartbeat.Milliseconds()}, true)
-	go sub.heartbeats(ctx, r.heartbeat)
+	beats, stop := stdctx.WithCancel(ctx)
+	var wg sync.WaitGroup
+	wg.Go(func() { sub.heartbeats(beats, r.heartbeat) })
 	end, err := c.follow(ctx, r.after, sub.event, sub.at)
+	stop()
+	wg.Wait()
 	if ctx.Err() != nil {
 		return // cancelled: no result, as a stdio client expects
 	}
-	cancel() // stop the heartbeat before the last notifications
 	sub.end(end, err, s.clientOf(params).kind().name)
 	s.result(id, map[string]any{"_meta": sub.meta})
 }
@@ -111,7 +115,7 @@ type subscription struct {
 	s      *mcpServer
 	meta   map[string]any // its subscription ID, on every notification
 	mu     sync.Mutex
-	cursor *string
+	cursor string
 	last   time.Time
 }
 
@@ -136,19 +140,21 @@ func (sub *subscription) sendLocked(method string, params map[string]any, withCu
 func (sub *subscription) at(seq int64) {
 	sub.mu.Lock()
 	defer sub.mu.Unlock()
-	v := strconv.FormatInt(seq, 10)
-	sub.cursor = &v
+	sub.cursor = strconv.FormatInt(seq, 10)
 }
 
 // event pushes one of the session's lines, with its tweak's number when
 // it is about one, and its sequence as the cursor.
 func (sub *subscription) event(l inboxLine) {
-	sub.at(l.Seq)
 	data := map[string]any{"line": l.Text}
 	if l.Tweak > 0 {
 		data["number"] = l.Tweak
 	}
-	sub.send("notifications/events/event", map[string]any{
+	// A heartbeat must never advertise a cursor before the client receives its event.
+	sub.mu.Lock()
+	defer sub.mu.Unlock()
+	sub.cursor = strconv.FormatInt(l.Seq, 10)
+	sub.sendLocked("notifications/events/event", map[string]any{
 		"eventId":   fmt.Sprintf("niptuck-%d", l.Seq),
 		"name":      "tweaks",
 		"timestamp": time.Now().UTC().Format(time.RFC3339Nano),
@@ -192,32 +198,14 @@ func (sub *subscription) end(end followEnd, err error, agent string) {
 			"data": map[string]any{"line": line},
 		}, true)
 		terminated(rpcUnsupported, "Unsupported", line)
-	case err != nil:
+	case err != nil && !errors.Is(err, errWatchNoClaims):
+		var refused *refusal
+		if !errors.As(err, &refused) {
+			terminated(-32603, "InternalError", err.Error())
+			return
+		}
 		terminated(rpcForbidden, "Forbidden", err.Error())
 	default:
 		terminated(rpcForbidden, "Forbidden", "this session has no claims left")
 	}
-}
-
-// holdsClaims reports whether the session holds a claim now: a stream for
-// one that doesn't would end at once.
-func (s *mcpServer) holdsClaims(c *context, token string) bool {
-	bc, err := c.connect()
-	if err != nil {
-		return false
-	}
-	var out struct {
-		Claims []struct {
-			Session struct{ ID string }
-		}
-	}
-	if bc.call("GET", "/claims", nil, &out) != nil {
-		return false
-	}
-	for _, x := range out.Claims {
-		if x.Session.ID == token {
-			return true
-		}
-	}
-	return false
 }

@@ -495,18 +495,18 @@
   const STATUS = {
     sending: ["Sending…", "sent"],
     sent: ["Waiting for a session", "sent"],
-    delivered: ["Claude has it", "sent"],
+    delivered: ["Claude Code has it", "sent"],
     replySent: ["Reply sent", "sent"],
-    replyDelivered: ["Claude has your reply", "sent"],
-    working: ["Claude is working on it", "working"],
-    question: ["Claude has a question", "question"],
+    replyDelivered: ["Claude Code has your reply", "sent"],
+    working: ["Claude Code is working on it", "working"],
+    question: ["Claude Code has a question", "question"],
     done: ["Change saved", "done"],
     withdrawn: ["Withdrawn", "ended"],
   };
   // The statuses that say Claude has the tweak: the card shows Claude's spark for them, not the dot.
   const WITH_CLAUDE = new Set(["delivered", "replyDelivered", "working", "question"]);
   const OPEN = new Set(["sending", "sent", "delivered", "replySent", "replyDelivered", "working", "question"]);
-  const LABELS = { plan: "Claude's plan", question: "Claude asks", reply: "You replied", summary: "Claude", notice: "Niptuck" };
+  const LABELS = { plan: "Claude Code's plan", question: "Claude Code asks", reply: "You replied", summary: "Claude Code", notice: "Niptuck" };
   const FROM_CLAUDE = new Set(["plan", "question", "summary"]);
 
   function statusText(tweak) {
@@ -618,7 +618,7 @@
       const reply = h("textarea");
       reply.placeholder = "Your answer…";
       reply.rows = 2;
-      reply.setAttribute("aria-label", "Your reply to Claude");
+      reply.setAttribute("aria-label", "Your answer to the question");
       const send = button("send", "Reply", () => answer(tweak, reply.value));
       send.disabled = true;
       reply.addEventListener("input", () => (send.disabled = !reply.value.trim()));

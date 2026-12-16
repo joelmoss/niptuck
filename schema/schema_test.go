@@ -68,11 +68,16 @@ func TestInvalidExamplesAreRefused(t *testing.T) {
 	}
 }
 
-// The targets definitions are repeated in every schema that carries a
-// tweak; the copies must not drift from create.json's.
-func TestTargetsAreTheSameEverywhere(t *testing.T) {
+// Schemas compile independently, so their copies of shared definitions must agree.
+func TestSharedDefinitionsAreTheSameEverywhere(t *testing.T) {
 	defs := func(file string) map[string]any {
 		return load(t, file).(map[string]any)["$defs"].(map[string]any)
+	}
+	session := defs("session.json")["session"]
+	for _, file := range []string{"claim.json", "claims.json", "error.json", "event.json", "snapshot.json"} {
+		if !reflect.DeepEqual(defs(file)["session"], session) {
+			t.Errorf("%s $defs.session differs from session.json's", file)
+		}
 	}
 	want := defs("create.json")
 	for _, file := range []string{"event.json", "snapshot.json"} {

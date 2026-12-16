@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/joelmoss/niptuck/internal/allowrule"
+	"github.com/joelmoss/niptuck/internal/bridge"
 )
 
 // The tools: the session's commands, run in-process with the token as the
@@ -74,7 +75,7 @@ func (cl mcpClient) kind() agentKind {
 // The plugin opts into bounded waits, independent of the host's clientInfo name.
 func (s *mcpServer) codex() bool { return s.c.Getenv("NIPTUCK_AGENT") == "codex" }
 
-func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
+func (s *mcpServer) callTool(ctx stdctx.Context, id json.RawMessage, params json.RawMessage) {
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
@@ -108,10 +109,6 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 			s.result(id, toolOut{text: "after must be a non-negative cursor", isError: true}.result())
 			return
 		}
-		ctx, cancel := stdctx.WithCancel(s.ctx)
-		defer cancel()
-		s.streams.Store(string(id), func() { cancel() })
-		defer s.streams.Delete(string(id))
 		out = s.run(cl, a.Session, func(c *context, _ []string) error {
 			return c.waitBatch(ctx, a.After)
 		})
@@ -122,7 +119,9 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 		out = s.claim(cl, a)
 	case "claims":
 		// As a session (optional), it checks in and carries its warnings.
-		out = s.run(cl, a.Session, listClaims)
+		out = s.run(cl, a.Session, func(c *context, _ []string) error {
+			return printClaims(c, true)
+		})
 	case "release":
 		var args []string
 		if a.Pattern != nil {
@@ -250,7 +249,7 @@ func updatedLine(cl mcpClient, err error) (string, bool) {
 func (s *mcpServer) run(cl mcpClient, session string, f func(*context, []string) error, args ...string) toolOut {
 	c, out, errOut := s.command(session)
 	err := f(c, args)
-	o := toolOut{text: out.String(), warnings: lines(errOut.String())}
+	o := toolOut{text: out.String(), warnings: cl.warnings(errOut.String())}
 	// A newer bridge refusing this protocol: say how to update, as the
 	// stream's last event does.
 	if line, ok := updatedLine(cl, err); ok {
@@ -263,6 +262,17 @@ func (s *mcpServer) run(cl mcpClient, session string, f func(*context, []string)
 		o.text = out.String() + err.Error()
 	}
 	return o
+}
+
+// Codex waits between tasks, so it has no watcher while it's working.
+func (cl mcpClient) warnings(stderr string) []string {
+	warnings := lines(stderr)
+	if cl.plugin {
+		warnings = slices.DeleteFunc(warnings, func(w string) bool {
+			return strings.HasPrefix(w, "no watcher running:")
+		})
+	}
+	return warnings
 }
 
 func lines(s string) []string {
@@ -278,6 +288,9 @@ func lines(s string) []string {
 // claim registers the session (minting its token on its first claim) and
 // claims a pattern. Its text says how this agent listens for tweaks.
 func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
+	if a.Session != "" && !bridge.ValidToken(a.Session) {
+		return toolOut{text: "invalid session token: omit session on the first claim, then pass the token claim returned (nt_...)", isError: true}
+	}
 	c, _, errOut := s.command(a.Session)
 	// Codex runs the bundled executable from the plugin root, not the app.
 	if s.codex() {
@@ -300,41 +313,41 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 	bc.session = se.ID
 	var made claimOut
 	if err := bc.call("POST", "/claims", map[string]string{"pattern": a.URL}, &made); err != nil {
+		// The bridge appends the holder's session ID in parentheses.
+		var refused *refusal
+		if errors.As(err, &refused) && refused.code == "overlap" {
+			if i := strings.LastIndex(refused.message, " ("); i >= 0 {
+				return toolOut{text: refused.message[:i], isError: true}
+			}
+		}
 		return failed(err)
 	}
 	text := fmt.Sprintf("claimed %s\nSession token: %s\n\n%s", made.Pattern, se.ID, listening(cl, se.ID, a.Session != ""))
-	warnings := append(made.Warnings, lines(errOut.String())...)
+	warnings := append(made.Warnings, cl.warnings(errOut.String())...)
 	if cl.kind().allowRules {
-		if w := allowRulesMissing(c, cl.events); w != "" {
-			warnings = append(warnings, w)
-		}
+		warnings = append(warnings, allowRulesMissing(c, cl.events)...)
 	}
 	return toolOut{text: text, warnings: warnings}
 }
 
-// allowRulesMissing is Claude Code's warning that its settings don't allow
-// Niptuck's tools or its watcher without a prompt, naming the user's
-// settings file, where the developer is asked to add them; or "".
-func allowRulesMissing(c *context, events bool) string {
+// allowRulesMissing gives Claude Code one warning per missing rule.
+func allowRulesMissing(c *context, events bool) []string {
 	missing := allowrule.Missing(c.Getenv, c.Home, c.Dir)
 	if events {
 		missing = slices.DeleteFunc(missing, func(rule string) bool { return rule == allowrule.WatchRule })
 	}
 	if len(missing) == 0 {
-		return ""
+		return nil
 	}
 	file := allowrule.UserFile(c.Getenv, c.Home)
 	if rel, err := filepath.Rel(c.Home, file); err == nil && c.Home != "" && !strings.HasPrefix(rel, "..") {
 		file = "~/" + filepath.ToSlash(rel)
 	}
-	quoted := make([]string, len(missing))
+	warnings := make([]string, len(missing))
 	for i, r := range missing {
-		quoted[i] = strconv.Quote(r)
+		warnings[i] = fmt.Sprintf("allow rule missing: add %q to permissions.allow in %s, or Niptuck may stop for permission", r, file)
 	}
-	if len(missing) == 1 {
-		return fmt.Sprintf("allow rule missing: add %s to permissions.allow in %s, or Niptuck may stop for permission", quoted[0], file)
-	}
-	return fmt.Sprintf("allow rules missing: add %s to permissions.allow in %s, or Niptuck may stop for permission", strings.Join(quoted, " and "), file)
+	return warnings
 }
 
 // listening says how this agent listens for the session's tweaks; with

@@ -67,12 +67,14 @@
 <dt>The bridge</dt>
 <dd><p>One Go binary running in the background on 127.0.0.1, port 47391 by default. It keeps tweaks, claims, changes and screenshots in a SQLite database, and quits by itself after 30 minutes with no claims and no browser connected.</p></dd>
 <dt>The agent plugin</dt>
-<dd><p>One for Claude Code and one for OpenCode. Each runs Niptuck's MCP server, <code>niptuck mcp</code>, whose tools the session works through and whose instructions say how to handle a tweak. <code>/niptuck</code> claims pages and starts listening: OpenCode subscribes to the server's <code>tweaks</code> event, and Claude Code runs <code>niptuck watch</code> under its Monitor tool, so each tweak wakes the session. A hook saves each file before the agent edits it, for Undo, and another releases the session's claims when it ends.</p></dd>
+<dd><p>Each plugin runs Niptuck's MCP server, <code>niptuck mcp</code>. A hook saves each file before the agent edits it for Undo. Another releases the session's claims when it ends.</p>
+<p>OpenCode subscribes to the server's <code>tweaks</code> event. Claude Code does the same when it advertises the MCP Events beta. Otherwise it runs <code>niptuck watch</code> under Monitor. Either route can wake an idle session.</p>
+<p>The experimental Codex CLI plugin calls <code>wait</code> repeatedly during an active turn. A tweak can't wake an idle Codex session.</p></dd>
 </dl></section><section id="lifecycle" aria-labelledby="lifecycle-h" tabindex="-1"><h2 id="lifecycle-h">What happens when you send a tweak</h2>
 <ol class="steps">
 <li><h3>You pick</h3><p>The extension captures a screenshot of the area, gathers the element's context and looks for its source while you type.</p></li>
 <li><h3>You send</h3><p>The tweak goes to the bridge, which holds it for the session that claimed the page.</p></li>
-<li><h3>The session wakes</h3><p>Its watcher prints one line, like <code>tweak 12 new: more space above this</code>, which wakes the session.</p></li>
+<li><h3>The session receives the tweak</h3><p>Each event carries one line, like <code>tweak 12 new: more space above this</code>.</p></li>
 <li><h3>The agent reads the brief</h3><p>It calls Niptuck's <code>work</code> tool for tweak 12 and gets everything below.</p></li>
 <li><h3>The agent edits</h3><p>With its usual tools. The hook saves each file first.</p></li>
 <li><h3>The agent reports</h3><p>With the <code>done</code> tool, or it asks a question or declines. The card updates and the page reloads if it needs to.</p></li>
@@ -99,7 +101,7 @@
 <p>The first <code>/niptuck</code> starts the bridge in the background. Later sessions share it, and any Niptuck command starts it again if it has stopped. It uses port 47391.</p>
 <p>If another program has that port, set <code>NIPTUCK_PORT</code> to a free one wherever you run your agent, and enter the same number in the side panel under <strong>Niptuck's port</strong>.</p></section><section id="updates" aria-labelledby="updates-h" tabindex="-1"><h2 id="updates-h">Updates</h2>
 <p>The plugins, the binary and the extension share one version. When your agent updates its plugin (Claude Code when you update it and run <code>/reload-plugins</code>; OpenCode by itself, within the major version), the next Niptuck command downloads the matching binary and replaces the running bridge; watchers and the extension reconnect by themselves. The new bridge writes the new extension, which reloads itself once you're not in the middle of something, and says <em>Niptuck updated to</em> the new version.</p>
-<p>A session still on an older plugin keeps working. If it can't, its watcher tells it to run <code>/reload-plugins</code> and claim again.</p></section>
+<p>If the bridge no longer supports your plugin's version, Niptuck tells you how to update the plugin and claim again.</p></section>
         <nav class="pager" aria-label="Previous and next"><a href="../../docs/using/"><small>Previous · D-02</small><strong>Using Niptuck</strong></a><a href="../../docs/troubleshooting/"><small>Next · D-04</small><strong>Troubleshooting and FAQ</strong></a></nav>
       </main>
     </div>

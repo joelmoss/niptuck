@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/joelmoss/niptuck/schema/tweaks.json",
+  "title": "tweaks",
+  "description": "The data of an MCP tweaks event: one watcher line and, when it concerns a tweak, its number.",
+  "type": "object",
+  "properties": {
+    "line": {
+      "type": "string",
+      "minLength": 1
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "line"
+  ],
+  "additionalProperties": false
+}
