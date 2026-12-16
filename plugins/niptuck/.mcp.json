@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "niptuck": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/niptuck",
+      "args": ["mcp"]
+    }
+  }
+}
