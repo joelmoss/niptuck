@@ -53,6 +53,8 @@ type mcpServer struct {
 	// sends no _meta with its requests.
 	legacyMu sync.Mutex
 	legacy   mcpClient
+	// agentName is the last calling agent's, for a bridge updated line.
+	agentName string
 }
 
 // runMCP serves MCP on stdin and stdout until stdin closes.

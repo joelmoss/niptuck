@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -93,6 +95,9 @@ func (s *sandbox) mcp(folder string, extra ...string) *agent {
 		go func() { cmd.Wait(); close(done) }()
 		select {
 		case <-done:
+			if stderr.Len() > 0 {
+				s.t.Logf("niptuck mcp stderr: %s", stderr.String())
+			}
 		case <-time.After(5 * time.Second):
 			cmd.Process.Kill()
 			s.t.Errorf("niptuck mcp didn't exit when its stdin closed; stderr: %s", stderr.String())
@@ -433,6 +438,283 @@ func TestMCPToolsNeedTheirArguments(t *testing.T) {
 	m := a.request("tools/call", map[string]any{"name": "rename", "arguments": map[string]any{}})
 	if m.Error == nil || m.Error.Code != -32602 {
 		t.Fatalf("an unknown tool answered %+v", m)
+	}
+}
+
+// subscription is one events/stream request's notifications.
+type subscription struct {
+	a  *agent
+	id string
+	// result gets the request's answer: an error, or the stream's closing
+	// result.
+	result chan rpcMessage
+}
+
+type note struct {
+	Method string
+	Params struct {
+		Cursor      *string
+		Truncated   bool
+		HeartbeatMs int
+		EventID     string `json:"eventId"`
+		Name        string
+		Timestamp   string
+		Data        struct {
+			Number int
+			Line   string
+		}
+		Error struct {
+			Code    int
+			Message string
+			Data    map[string]any
+		}
+		Meta map[string]json.RawMessage `json:"_meta"`
+	}
+}
+
+// subscribe opens events/stream for the session tok, from cursor (nil:
+// from where the last watcher left off), asking for a heartbeat every
+// heartbeatMs (0: the server's choice).
+func (a *agent) subscribe(tok string, cursor *string, heartbeatMs int) *subscription {
+	a.t.Helper()
+	params := map[string]any{"name": "tweaks", "arguments": map[string]any{"session": tok}, "cursor": cursor}
+	if heartbeatMs > 0 {
+		params["heartbeatMs"] = heartbeatMs
+	}
+	id, ch := a.send("events/stream", params)
+	return &subscription{a: a, id: id, result: ch}
+}
+
+// next is the subscription's next notification, other subscriptions' left
+// for them.
+func (sub *subscription) next() note {
+	sub.a.t.Helper()
+	for {
+		select {
+		case m, ok := <-sub.a.notes:
+			if !ok {
+				sub.a.t.Fatal("niptuck mcp closed its stdout")
+			}
+			var n note
+			json.Unmarshal(m.Params, &n.Params)
+			n.Method = m.Method
+			if string(n.Params.Meta["io.modelcontextprotocol/subscriptionId"]) != sub.id {
+				sub.a.t.Fatalf("%s for subscription %s, want %s", m.Method, n.Params.Meta["io.modelcontextprotocol/subscriptionId"], sub.id)
+			}
+			return n
+		case <-time.After(15 * time.Second):
+			sub.a.t.Fatal("no notification on the stream")
+		}
+	}
+}
+
+// event is the subscription's next event, skipping heartbeats and the
+// extension connecting (no news to these tests).
+func (sub *subscription) event() note {
+	sub.a.t.Helper()
+	for {
+		n := sub.next()
+		if n.Method == "notifications/events/heartbeat" || (n.Method == "notifications/events/event" && n.Params.Data.Line == "extension connected") {
+			continue
+		}
+		if n.Method != "notifications/events/event" {
+			sub.a.t.Fatalf("%s, want an event: %+v", n.Method, n.Params)
+		}
+		return n
+	}
+}
+
+// cancel ends the subscription as a stdio client does.
+func (sub *subscription) cancel() {
+	raw, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "method": "notifications/cancelled", "params": map[string]any{"requestId": json.RawMessage(sub.id)}})
+	sub.a.stdin.Write(append(raw, '\n'))
+}
+
+// An Events client subscribes to tweaks with its token: the stream says
+// it's active, then pushes each of the session's lines as an event, with
+// the tweak's number and a cursor. The open stream is the session's
+// watcher, so the tweak it pushed becomes delivered.
+func TestMCPTheTweaksStreamPushesTheSessionsLines(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	ext := s.extension()
+
+	sub := a.subscribe(tok, nil, 0)
+	active := sub.next()
+	if active.Method != "notifications/events/active" || active.Params.HeartbeatMs != 30000 || active.Params.Truncated {
+		t.Fatalf("first notification %+v", active)
+	}
+	n := ext.create("https://ernie.localhost/", "make it green")
+	ev := sub.event()
+	want := fmt.Sprintf("tweak %d new: make it green [on /, 1 element]", n)
+	if ev.Params.Name != "tweaks" || ev.Params.Data.Line != want || ev.Params.Data.Number != n || ev.Params.EventID == "" || ev.Params.Cursor == nil || ev.Params.Timestamp == "" {
+		t.Fatalf("event %+v, want line %q", ev.Params, want)
+	}
+	for {
+		e := ext.until("event")
+		if tw, _ := e["tweak"].(map[string]any); tw != nil && tw["status"] == "delivered" {
+			break
+		}
+	}
+	// A claim's later lines don't name a tweak.
+	if r := a.call("release", map[string]any{"session": tok}); r.IsError {
+		t.Fatal(r.text())
+	}
+	if ev := sub.event(); ev.Params.Data.Line != "claim released: https://ernie.localhost/*" || ev.Params.Data.Number != 0 {
+		t.Fatalf("event %+v", ev.Params)
+	}
+}
+
+// Heartbeats come at the interval granted, carrying the cursor, so a
+// client's position moves on while nothing happens.
+func TestMCPTheTweaksStreamSendsHeartbeats(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	sub := a.subscribe(tok, nil, 1000)
+	if active := sub.next(); active.Params.HeartbeatMs != 1000 {
+		t.Fatalf("active %+v", active.Params)
+	}
+	began := time.Now()
+	hb := sub.next()
+	if hb.Method != "notifications/events/heartbeat" || hb.Params.Cursor == nil || time.Since(began) > 3*time.Second {
+		t.Fatalf("after %s: %+v", time.Since(began), hb)
+	}
+}
+
+// A client that comes back with its cursor gets only what came after it:
+// the event it already had isn't sent again.
+func TestMCPTheTweaksStreamResumesFromACursor(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	ext := s.extension()
+	sub := a.subscribe(tok, nil, 0)
+	sub.next() // active
+	first := ext.create("https://ernie.localhost/", "one")
+	ev := sub.event()
+	if ev.Params.Data.Number != first {
+		t.Fatalf("event %+v", ev.Params)
+	}
+	sub.cancel()
+
+	second := ext.create("https://ernie.localhost/", "two")
+	again := a.subscribe(tok, ev.Params.Cursor, 0)
+	if active := again.next(); active.Method != "notifications/events/active" || active.Params.Truncated {
+		t.Fatalf("active %+v", active)
+	}
+	if ev := again.event(); ev.Params.Data.Number != second {
+		t.Fatalf("after resuming: %+v, want tweak %d", ev.Params, second)
+	}
+}
+
+// When the session has no claims left, its last line (claim released, or
+// claim lost) is sent first, then the stream ends: terminated, Forbidden,
+// then the closing result. OpenCode tells the session nothing of a
+// termination, so the line is how it hears.
+func TestMCPTheTweaksStreamEndsAfterTheLastClaim(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	sub := a.subscribe(tok, nil, 0)
+	sub.next() // active
+	a.call("release", map[string]any{"session": tok})
+	if ev := sub.event(); ev.Params.Data.Line != "claim released: https://ernie.localhost/*" {
+		t.Fatalf("event %+v", ev.Params)
+	}
+	end := sub.next()
+	for end.Method == "notifications/events/heartbeat" {
+		end = sub.next()
+	}
+	if end.Method != "notifications/events/terminated" || end.Params.Error.Code != -32024 || end.Params.Error.Message != "Forbidden" {
+		t.Fatalf("%+v", end)
+	}
+	select {
+	case m := <-sub.result:
+		if m.Error != nil || !strings.Contains(string(m.Result), `"resultType":"complete"`) {
+			t.Fatalf("closing result %+v", m)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no closing result")
+	}
+}
+
+// A subscription that can't be served is refused at once: an event type
+// this server doesn't have, no session, or a session with no claims.
+func TestMCPTheTweaksStreamRefusesWhatItCantServe(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	for _, c := range []struct {
+		params map[string]any
+		code   int
+	}{
+		{map[string]any{"name": "pushes", "arguments": map[string]any{"session": "nt_x"}}, -32023},
+		{map[string]any{"name": "tweaks", "arguments": map[string]any{}}, -32602},
+		{map[string]any{"name": "tweaks", "arguments": map[string]any{"session": "nt_nobody"}}, -32024},
+	} {
+		m := a.request("events/stream", c.params)
+		if m.Error == nil || m.Error.Code != c.code {
+			t.Errorf("%v: %+v, want error %d", c.params, m, c.code)
+		}
+	}
+}
+
+// newerBridge stands in for a newer bridge on the sandbox's port: one
+// whose protocol this binary doesn't speak, refusing it as every bridge
+// does, naming the session's claims.
+func (s *sandbox) newerBridge(patterns ...string) {
+	s.t.Helper()
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", s.port))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("x-niptuck-version", "9.9.9")
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/bridge" {
+			json.NewEncoder(w).Encode(map[string]any{"version": "9.9.9", "protocol": 99, "port": s.port})
+			return
+		}
+		w.WriteHeader(400)
+		json.NewEncoder(w).Encode(map[string]any{"error": "protocol", "message": "niptuck speaks protocol 1; the bridge speaks 99", "patterns": patterns})
+	})}
+	go srv.Serve(l)
+	s.t.Cleanup(func() { srv.Close() })
+}
+
+// A newer bridge taking over refuses this server's protocol: the stream's
+// last event says how to update (OpenCode's step here), then it ends, and
+// every tool answers with the same line.
+func TestMCPANewerBridgeEndsTheStreamWithBridgeUpdated(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	a.meta = modernMeta("opencode")
+	tok := token(t, a.call("claim", map[string]any{"url": "https://ernie.localhost/*"}))
+	sub := a.subscribe(tok, nil, 0)
+	sub.next() // active
+
+	s.stopBridge()
+	s.newerBridge("https://ernie.localhost/*")
+	const line = "bridge updated: run opencode plugin update, then /niptuck https://ernie.localhost/* again"
+	if ev := sub.event(); ev.Params.Data.Line != line {
+		t.Fatalf("event %+v", ev.Params)
+	}
+	end := sub.next()
+	for end.Method == "notifications/events/heartbeat" {
+		end = sub.next()
+	}
+	if end.Method != "notifications/events/terminated" || end.Params.Error.Code != -32026 {
+		t.Fatalf("%+v", end)
+	}
+	if r := a.call("work", map[string]any{"session": tok, "number": 1}); !r.IsError || r.text() != line {
+		t.Fatalf("work: error %v, %q", r.IsError, r.text())
 	}
 }
 

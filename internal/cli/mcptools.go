@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -88,6 +89,7 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 		return
 	}
 	cl := s.clientOf(params)
+	s.agentName = cl.agent()
 	n := strconv.FormatInt(a.Number, 10)
 	var out toolOut
 	switch p.Name {
@@ -207,6 +209,12 @@ func (s *mcpServer) run(session string, f func(*context, []string) error, args .
 	c, out, errOut := s.command(session)
 	err := f(c, args)
 	o := toolOut{text: out.String(), warnings: lines(errOut.String())}
+	// A newer bridge refusing this protocol: say how to update, as the
+	// stream's last event does.
+	var refused *refusal
+	if errors.As(err, &refused) && refused.updated() {
+		return toolOut{text: bridgeUpdated(s.agentName, refused.patterns), isError: true}
+	}
 	if err != nil {
 		// What went through before a refusal still counts (queue goes on
 		// past a refused tweak), so it stays, then the refusal.
@@ -309,9 +317,4 @@ func releasedListening(cl mcpClient) string {
 		return "Once the session has no claims left, its tweaks events end by themselves.\n"
 	}
 	return "Once the session has no claims left, its watcher exits by itself.\n"
-}
-
-// stream serves one events/stream subscription. (Later slice.)
-func (s *mcpServer) stream(id json.RawMessage, params json.RawMessage) {
-	s.fail(id, rpcMethodNotFound, "events aren't implemented yet", nil)
 }
