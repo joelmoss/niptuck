@@ -155,11 +155,11 @@ func (e *TransitionError) Error() string {
 	case e.From == StatusWithdrawn:
 		return fmt.Sprintf("tweak %d was withdrawn by the developer: skip it", e.Number)
 	case e.From == StatusQuestion:
-		return fmt.Sprintf("tweak %d is waiting for the developer's reply to your question: their answer comes as a reply event; or decline it with niptuck decline %d '<why>'", e.Number, e.Number)
+		return fmt.Sprintf("tweak %d is waiting for the developer's reply to your question: their answer comes as a reply event; or decline it with decline(%d, '<why>')", e.Number, e.Number)
 	case e.From == StatusWorking && e.To == StatusQueued:
-		return fmt.Sprintf("tweak %d is being worked on: finish it with niptuck done, ask or decline", e.Number)
+		return fmt.Sprintf("tweak %d is being worked on: finish it with done, ask or decline", e.Number)
 	case e.To == StatusDone, e.To == StatusQuestion, e.To == "":
-		return fmt.Sprintf("tweak %d isn't being worked on: run niptuck work %d first", e.Number, e.Number)
+		return fmt.Sprintf("tweak %d isn't being worked on: call work(%d) first", e.Number, e.Number)
 	}
 	return fmt.Sprintf("tweak %d is %s: it can't become %s", e.Number, e.From, e.To)
 }

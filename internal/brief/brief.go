@@ -129,9 +129,9 @@ func footer(cmds []string) string {
 		codes[i] = "`" + c + "`"
 	}
 	if len(codes) == 1 {
-		return "When finished, run " + codes[0] + "."
+		return "When finished, call " + codes[0] + "."
 	}
-	return "When finished, run exactly one of " + strings.Join(codes[:len(codes)-1], ", ") + " or " + codes[len(codes)-1] + "."
+	return "When finished, call exactly one of " + strings.Join(codes[:len(codes)-1], ", ") + " or " + codes[len(codes)-1] + "."
 }
 
 // viewport is " (viewport 1440×900 @2x)", or "" when unknown.

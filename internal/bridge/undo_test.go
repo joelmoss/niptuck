@@ -237,8 +237,8 @@ func TestAConflictIsResolvedByHand(t *testing.T) {
 		"-b\n+B CHANGED\n",
 		"## `web/new.js`: created by this change",
 		"## `gone.rb`: deleted by this change",
-		"niptuck undone 1",
-		"niptuck decline 1",
+		"undone(1, ",
+		"decline(1, ",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("niptuck undo has no %q:\n%s", want, out)

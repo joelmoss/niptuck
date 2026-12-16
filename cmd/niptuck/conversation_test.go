@@ -57,7 +57,7 @@ func TestQueueAndDecline(t *testing.T) {
 	if r := s.tweak("s1", ernie, "decline", fmt.Sprint(a), "it comes from the CMS"); r.code != 0 || r.stdout != fmt.Sprintf("tweak %d: declined\n", a) {
 		t.Fatalf("decline: %d %q %q", r.code, r.stdout, r.stderr)
 	}
-	if r := s.tweak("s1", ernie, "ask", fmt.Sprint(b), "which?"); r.code != 1 || r.stderr != fmt.Sprintf("tweak %d isn't being worked on: run niptuck work %d first\n", b, b) {
+	if r := s.tweak("s1", ernie, "ask", fmt.Sprint(b), "which?"); r.code != 1 || r.stderr != fmt.Sprintf("tweak %d isn't being worked on: call work(%d) first\n", b, b) {
 		t.Fatalf("ask before work: %d %q", r.code, r.stderr)
 	}
 }

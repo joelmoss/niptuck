@@ -275,7 +275,7 @@ func TestWatchExitsAtOnceWithNoClaims(t *testing.T) {
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	s.tweak("s1", ernie, "release")
 	w := s.watch("s1", ernie)
-	if code := w.exited(); code != 1 || !strings.Contains(w.err.String(), "niptuck claim") {
+	if code := w.exited(); code != 1 || !strings.Contains(w.err.String(), "call claim first") {
 		t.Fatalf("exit %d, stderr %q", code, w.err)
 	}
 }

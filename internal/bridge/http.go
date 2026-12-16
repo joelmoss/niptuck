@@ -237,7 +237,7 @@ func (b *Bridge) claim(w http.ResponseWriter, r *http.Request) {
 		holder := claimJSON(overlap.Holder)
 		reply(w, 409, errorOut{Error: "overlap", Message: err.Error(), Holder: &holder})
 	case errors.Is(err, store.ErrNoSession):
-		refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: run niptuck claim", id))
+		refuse(w, 404, "no-session", fmt.Sprintf("session %s isn't registered: call claim first", id))
 	case err != nil:
 		b.internal(w, err)
 	default:
@@ -271,7 +271,7 @@ func (b *Bridge) release(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case errors.Is(err, store.ErrNotClaimed):
-		refuse(w, 404, "not-claimed", fmt.Sprintf("%s isn't claimed by this session: run niptuck claims", want))
+		refuse(w, 404, "not-claimed", fmt.Sprintf("%s isn't claimed by this session: call claims to see them", want))
 	case err != nil:
 		b.internal(w, err)
 	default:

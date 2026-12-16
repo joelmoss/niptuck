@@ -39,7 +39,7 @@ func listClaims(c *context, args []string) error {
 // release ends one of this session's claims, or all of them.
 func release(c *context, args []string) error {
 	if len(args) > 1 {
-		return usageError("usage: niptuck release [pattern]")
+		return usageError("release takes one pattern at most")
 	}
 	if c.session == "" {
 		return errNoSession

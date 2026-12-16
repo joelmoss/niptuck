@@ -257,7 +257,7 @@ func TestStatusRefusals(t *testing.T) {
 		{"no session ID", "", "/tweaks/1/work", nil, 400, "no-session-id", ""},
 		{"a status Claude doesn't set", "s1", "/tweaks/1/status", map[string]string{"status": "withdrawn", "message": "x"}, 400, "bad-request", ""},
 		{"done without a summary", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": " "}, 400, "bad-request", ""},
-		{"done before work", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": "x"}, 409, "wrong-status", "run niptuck work 1 first"},
+		{"done before work", "s1", "/tweaks/1/status", map[string]string{"status": "done", "message": "x"}, 409, "wrong-status", "call work(1) first"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := req{method: "POST", path: c.path, body: c.body}
