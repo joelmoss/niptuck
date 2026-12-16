@@ -235,7 +235,7 @@ Niptuck ships one plugin per agent from this repo. The binary carries the extens
   `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
 - **OpenCode**: `plugins/opencode`, a server plugin loaded straight from this repo by Git tag with a
   version range, so OpenCode updates it within a major version: add
-  `"plugins": ["github:joelmoss/niptuck#semver:^1::path:plugins/opencode"]` to the global
+  `"plugins": ["github:joelmoss/niptuck#semver:^2::path:plugins/opencode"]` to the global
   `opencode.json`. Its `index.js` registers the MCP server (`niptuck`, run through the plugin's own
   copy of the launcher), adds `/niptuck`, lets Niptuck's own tools (`niptuck_*`) run without asking
   (a rule of the developer's that denies them still wins; nothing else is allowed), and turns
@@ -1742,7 +1742,7 @@ cached copy stays small.
 One version number, `X.Y.Z`, for both plugins, the binary and the extension. It is pinned as `version`
 in `plugin.json`, so a push without a version change ships nothing, and Claude Code updates a plugin
 only when it changes; OpenCode follows the release tags within the major version
-(`#semver:^1`), checking every 24 hours. The same number is in the OpenCode plugin's `package.json`,
+(`#semver:^2`), checking every 24 hours. The same number is in the OpenCode plugin's `package.json`,
 the extension's `manifest.json` `version` (Chrome takes
 only dot-separated integers, so there are no prerelease suffixes), both launchers' `VERSION=` lines, and
 the binary, set with `-ldflags -X`, and on the website, in every `data-version` element under

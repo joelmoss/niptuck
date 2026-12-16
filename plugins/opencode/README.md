@@ -10,7 +10,7 @@ Add the plugin to your global `opencode.json`, following the releases within a m
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["github:joelmoss/niptuck#semver:^1::path:plugins/opencode"]
+  "plugins": ["github:joelmoss/niptuck#semver:^2::path:plugins/opencode"]
 }
 ```
 

@@ -37,7 +37,7 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
    ```jsonc
    {
      "$schema": "https://opencode.ai/config.json",
-     "plugins": ["github:joelmoss/niptuck#semver:^1::path:plugins/opencode"]
+     "plugins": ["github:joelmoss/niptuck#semver:^2::path:plugins/opencode"]
    }
    ```
 
