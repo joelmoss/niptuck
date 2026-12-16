@@ -421,6 +421,42 @@ func TestMCPClaudeCodeWithEventsNeedsOnlyTheToolsRule(t *testing.T) {
 	}
 }
 
+// Claude Code 2.1.350 can list events without declaring the extension on tools/call.
+func TestMCPClaudeCodeDiscoversEventsBeforeClaim(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	folder := s.folder("ernie")
+	meta := modernMeta("claude-code")
+	meta["io.modelcontextprotocol/clientCapabilities"] = map[string]any{
+		"roots":       map[string]bool{"listChanged": true},
+		"elicitation": map[string]any{"form": map[string]any{}, "url": map[string]any{}},
+	}
+	a := s.mcp(folder, "CLAUDE_CONFIG_DIR="+t.TempDir())
+	a.meta = meta
+	var events struct{ Events []struct{ Name string } }
+	a.result("events/list", nil, &events)
+	if len(events.Events) != 1 || events.Events[0].Name != "tweaks" {
+		t.Fatal(events)
+	}
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost"})
+	tok := token(t, r)
+	if !strings.Contains(r.text(), "subscribe to this server's tweaks event") ||
+		strings.Contains(r.text()+strings.Join(r.warnings(), ""), "niptuck watch") {
+		t.Fatalf("after discovery: %+v", r)
+	}
+	if got := a.tool("release", tok, map[string]any{}); !strings.Contains(got, "events end") {
+		t.Fatal(got)
+	}
+
+	// A separate session with the same flags and protocol but no McpEvents still needs Monitor.
+	b := s.mcp(folder, "CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1")
+	b.meta = meta
+	b.result("server/discover", nil, &map[string]any{})
+	if got := b.call("claim", map[string]any{"url": "https://ernie.localhost"}); !strings.Contains(got.text(), "start a Monitor") {
+		t.Fatal(got)
+	}
+}
+
 // Without the Events beta, Claude Code still needs a Monitor.
 func TestMCPClaimInClaudeCodeStartsAWatcher(t *testing.T) {
 	t.Parallel()

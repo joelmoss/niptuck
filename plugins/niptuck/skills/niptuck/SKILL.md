@@ -14,10 +14,11 @@ handling tweaks: follow them.
 
 ## Arguments: $ARGUMENTS
 
-- **A URL or pattern**: call `claim` with it, passing `session` if an earlier claim in this
-  conversation returned a token. Relay each warning in one line, then start listening exactly as
-  its result says: subscribe to the `tweaks` event or start a Monitor running
-  `niptuck watch --session <token>`. Use only the route the claim selected.
+- **A URL or pattern**: first look up `McpEvents` with ToolSearch. If available, call `McpEvents`
+  with no arguments to list events before claiming. If unavailable, continue with the claim.
+  Call `claim` with the URL or pattern and this conversation's `session` token if it has one.
+  Relay each warning in one line. Follow the claim's instructions: use `McpEvents` to subscribe
+  to `tweaks` or start a Monitor running `niptuck watch --session <token>`. Never start both.
 - **Nothing**: call `claims`, show the result in a short list, and stop. Claim nothing.
 - **`release`, optionally with a pattern**: call `release` with this conversation's token (and
   the pattern), say what was released, and stop.

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"sync"
+	"sync/atomic"
 
 	"github.com/joelmoss/niptuck/internal/version"
 )
@@ -48,6 +49,8 @@ type mcpServer struct {
 	out   io.Writer
 	// Register requests in input order so cancellation cannot overtake a starting stream.
 	requests sync.Map
+	// Claude Code 2.1.350 can list events but omits the extension from tools/call.
+	claudeListedEvents atomic.Bool
 	// wg is every request still being answered.
 	wg sync.WaitGroup
 	// legacy is a legacy client, as its initialize named it: such a client
@@ -173,6 +176,9 @@ func (s *mcpServer) handle(m rpcIn) {
 	case "tools/list":
 		s.result(m.ID, map[string]any{"tools": s.tools().list, "ttlMs": mcpListTTL, "cacheScope": "private"})
 	case "events/list":
+		if s.clientOf(m.Params).name == "claude-code" {
+			s.claudeListedEvents.Store(true)
+		}
 		s.result(m.ID, map[string]any{"events": []any{tweaksEvent}, "ttlMs": mcpListTTL, "cacheScope": "private"})
 	default:
 		if m.ID != nil {

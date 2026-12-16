@@ -86,8 +86,8 @@ In the Claude Code or OpenCode session working on your app:
 To try [Claude Code's MCP Events beta](https://code.claude.com/docs/en/mcp#mcp-events), start
 an eligible interactive terminal session with
 `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude`.
-Approve the `tweaks` subscription when prompted. Check `/tasks` to see it. When Claude Code
-doesn't advertise Events, Niptuck uses Monitor instead.
+`/niptuck` checks for events before claiming. Approve the `tweaks` subscription when prompted.
+Check `/tasks` to see it. When Events are unavailable, Niptuck uses Monitor instead.
 
 In **Codex CLI**, use `$niptuck:niptuck http://localhost:3000/*` to claim and listen. Send
 tweaks while the turn is active. Codex renews the wait automatically, even when no tweaks arrive.

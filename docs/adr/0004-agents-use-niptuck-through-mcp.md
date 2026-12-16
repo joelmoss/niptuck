@@ -38,8 +38,10 @@ A prototype confirmed the route in OpenCode 2.5.1 with a free non-Claude model: 
 
 ## Addendum
 
-Claude Code now offers MCP Events as an opt-in beta. When the client advertises Events, `claim`
-asks the session to subscribe to `tweaks`. Otherwise it asks Monitor to run `niptuck watch`.
+Claude Code now offers MCP Events as an opt-in beta. Claude Code 2.1.350 can list events without
+declaring the extension on tool calls. The skill lists events before claiming when it can.
+If Claude advertises Events or lists them on this connection, `claim` asks the session to
+subscribe to `tweaks`. Otherwise it asks Monitor to run `niptuck watch`.
 Each session uses one route. Only the Monitor route needs the Bash allow rule.
 
 Codex CLI can handle tweaks during an active turn, so we added an experimental plugin before

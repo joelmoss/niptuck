@@ -206,8 +206,8 @@ One binary, four roles:
 - **MCP server**: the agent's plugin runs `niptuck mcp` over stdio. The server provides the
   [tools and instructions](#the-agents-side) for handling tweaks and talks to the bridge over HTTP.
   Its `tweaks` event wakes a session whose agent supports MCP Events.
-- **watcher**: Claude Code runs `niptuck watch --session <token>` under Monitor when it doesn't
-  advertise MCP Events. Codex CLI uses the MCP `wait` tool during an active turn.
+- **watcher**: Claude Code runs `niptuck watch --session <token>` under Monitor when MCP Events
+  are unavailable. Codex CLI uses the MCP `wait` tool during an active turn.
 - **hooks**: `niptuck hook pre-edit` (the undo hook, see Undo), `niptuck hook claimed` (links the
   agent's own session ID to the session's token after a claim) and `niptuck hook session-end`
   (releases a session's claims when it ends). One entry point reads every agent's hook input.
@@ -264,7 +264,7 @@ The claim tool's result gives the exact call or command.
   The prototype (OpenCode 2.5.1, a free non-Claude model) woke an idle session about 2.7 seconds
   after a tweak. Any other agent that declares Events is told to subscribe to `tweaks` with
   `{"session": "<token>"}`.
-- **`niptuck watch` under Claude Code's Monitor** when Claude Code doesn't advertise MCP Events.
+- **`niptuck watch` under Claude Code's Monitor** when MCP Events are unavailable.
   `/niptuck` starts a Monitor running `niptuck watch --session <token>`, which long-polls the
   bridge's inbox and prints one short line per event. Each line arrives in the session as a Monitor
   event, which starts a turn in an idle session: verified in the prototype in the terminal, and in a
@@ -278,8 +278,9 @@ The claim tool's result gives the exact call or command.
 Either way the line reaches the session as an ordinary message, which is acceptable only because it
 carries the developer's own words and never page text.
 
-Claude Code uses one route per session. The claim chooses by the client's advertised Events
-capability, not by version or environment variables.
+Claude Code uses one route per session. The skill lists events with `McpEvents` before claiming
+when that tool is available. Claude Code 2.1.350 omits the Events extension from tool calls, so
+`claim` accepts either an advertised capability or Claude's `events/list` on this connection.
 
 ### Codex CLI: listening during a turn
 
@@ -1246,10 +1247,11 @@ handling tweaks: follow them.
 
 ## Arguments: $ARGUMENTS
 
-- **A URL or pattern**: call `claim` with it, passing `session` if an earlier claim in this
-  conversation returned a token. Relay each warning in one line, then start listening exactly as
-  its result says: subscribe to the `tweaks` event or start a Monitor running
-  `niptuck watch --session <token>`. Use only the route the claim selected.
+- **A URL or pattern**: first look up `McpEvents` with ToolSearch. If available, call `McpEvents`
+  with no arguments to list events before claiming. If unavailable, continue with the claim.
+  Call `claim` with the URL or pattern and this conversation's `session` token if it has one.
+  Relay each warning in one line. Follow the claim's instructions: use `McpEvents` to subscribe
+  to `tweaks` or start a Monitor running `niptuck watch --session <token>`. Never start both.
 - **Nothing**: call `claims`, show the result in a short list, and stop. Claim nothing.
 - **`release`, optionally with a pattern**: call `release` with this conversation's token (and
   the pattern), say what was released, and stop.

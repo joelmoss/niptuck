@@ -10,7 +10,7 @@ import "fmt"
 type agentKind struct {
 	name string
 	// listen says how a session listens for tweaks, given its token and
-	// whether the agent declared the MCP Events extension.
+	// whether the agent supports MCP Events.
 	listen func(token string, events bool) string
 	// stop says how listening ends once the session has no claims left.
 	stop func(events bool) string

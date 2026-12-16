@@ -68,7 +68,7 @@
 <dd><p>One Go binary running in the background on 127.0.0.1, port 47391 by default. It keeps tweaks, claims, changes and screenshots in a SQLite database, and quits by itself after 30 minutes with no claims and no browser connected.</p></dd>
 <dt>The agent plugin</dt>
 <dd><p>Each plugin runs Niptuck's MCP server, <code>niptuck mcp</code>. A hook saves each file before the agent edits it for Undo. Another releases the session's claims when it ends.</p>
-<p>OpenCode subscribes to the server's <code>tweaks</code> event. Claude Code does the same when it advertises the MCP Events beta. Otherwise it runs <code>niptuck watch</code> under Monitor. Either route can wake an idle session.</p>
+<p>OpenCode subscribes to the server's <code>tweaks</code> event. Claude Code checks for MCP Events before claiming and subscribes when available. Otherwise it runs <code>niptuck watch</code> under Monitor. Either route can wake an idle session.</p>
 <p>The experimental Codex CLI plugin calls <code>wait</code> repeatedly during an active turn. A tweak can't wake an idle Codex session.</p></dd>
 </dl></section><section id="lifecycle" aria-labelledby="lifecycle-h" tabindex="-1"><h2 id="lifecycle-h">What happens when you send a tweak</h2>
 <ol class="steps">

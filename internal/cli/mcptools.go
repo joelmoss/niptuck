@@ -31,8 +31,7 @@ type toolArgs struct {
 	Message string  `json:"message"`
 }
 
-// client is what the server knows of the agent calling it: its name (from
-// clientInfo) and whether it declared the Events extension.
+// mcpClient records the calling agent and whether it has shown support for Events.
 type mcpClient struct {
 	name   string
 	events bool
@@ -56,6 +55,9 @@ func (s *mcpServer) clientOf(params json.RawMessage) mcpClient {
 	json.Unmarshal(params, &p)
 	if p.Meta.Info.Name != "" {
 		_, events := p.Meta.Caps.Extensions[mcpEvents]
+		if p.Meta.Info.Name == "claude-code" && s.claudeListedEvents.Load() {
+			events = true
+		}
 		return mcpClient{name: p.Meta.Info.Name, events: events}
 	}
 	s.legacyMu.Lock()
