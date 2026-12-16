@@ -342,11 +342,26 @@ func TestEveryRequestChecksTheSessionIn(t *testing.T) {
 	}
 }
 
-func TestRegisteringNeedsASessionIDAgentAndFolder(t *testing.T) {
+// Registering without a session ID starts a new session, minting its token
+// (a conversation's first claim, ADR 0004); each is new. Agent and folder
+// are needed either way.
+func TestRegisteringWithoutASessionIDMintsAToken(t *testing.T) {
 	t.Parallel()
 	h := start(t)
-	resp, body := h.do(req{method: "POST", path: "/sessions", body: map[string]string{"agent": "claude-code", "folder": "/x"}})
-	refused(t, resp, body, 400, "no-session-id")
+	tokens := map[string]bool{}
+	for range 2 {
+		resp, body := h.do(req{method: "POST", path: "/sessions", body: map[string]string{"agent": "opencode", "folder": "/x"}})
+		var se struct{ ID, Agent string }
+		if resp.StatusCode != 200 || json.Unmarshal(body, &se) != nil || !strings.HasPrefix(se.ID, "nt_") || se.Agent != "opencode" {
+			t.Fatalf("%d %s", resp.StatusCode, body)
+		}
+		tokens[se.ID] = true
+	}
+	if len(tokens) != 2 {
+		t.Fatalf("the same token twice: %v", tokens)
+	}
+	resp, body := h.do(req{method: "POST", path: "/sessions", body: map[string]string{"agent": "claude-code"}})
+	refused(t, resp, body, 400, "bad-request")
 	resp, body = h.do(as("s1", req{method: "POST", path: "/sessions", body: map[string]string{"agent": "claude-code"}}))
 	refused(t, resp, body, 400, "bad-request")
 }
