@@ -14,7 +14,7 @@ function pluginFile(dir, file) {
   return path;
 }
 
-function checkHooks({ hooks }, launcher, claim, edits) {
+function checkHooks({ hooks }, { launcher, claim, edits, unrelated, endReasons }) {
   function commands(event, name) {
     return hooks[event]
       .filter(({ matcher }) => !matcher || new RegExp(matcher).test(name))
@@ -25,7 +25,12 @@ function checkHooks({ hooks }, launcher, claim, edits) {
   for (const edit of edits) {
     assert.deepEqual(commands("PreToolUse", edit), [`${launcher} hook pre-edit`], edit);
   }
-  assert.deepEqual(commands("SessionEnd", "exit"), [`${launcher} hook session-end`]);
+  for (const tool of unrelated) {
+    assert.deepEqual(commands("PreToolUse", tool), [], `${tool} must not trigger edit capture`);
+  }
+  for (const reason of endReasons) {
+    assert.deepEqual(commands("SessionEnd", reason), [`${launcher} hook session-end`], reason);
+  }
 }
 
 test("Claude Code links the plugin's claim and captures file and notebook edits", () => {
@@ -38,8 +43,13 @@ test("Claude Code links the plugin's claim and captures file and notebook edits"
   pluginFile(dir, "bin/niptuck");
   assert.equal(server.command, "${CLAUDE_PLUGIN_ROOT}/bin/niptuck");
   assert.deepEqual(server.args, ["mcp"]);
-  const claim = `mcp__plugin_${plugin.name}_niptuck__claim`;
-  checkHooks(json(pluginFile(dir, "hooks/hooks.json")), `"${server.command}"`, claim, ["Edit", "Write", "NotebookEdit"]);
+  checkHooks(json(pluginFile(dir, "hooks/hooks.json")), {
+    launcher: `"${server.command}"`,
+    claim: `mcp__plugin_${plugin.name}_niptuck__claim`,
+    edits: ["Edit", "Write", "NotebookEdit"],
+    unrelated: ["Read", "Bash", "Grep"],
+    endReasons: ["exit", "clear"],
+  });
 });
 
 test("Codex loads the skill, enables wait, forwards the isolated bridge and captures patches", () => {
@@ -48,13 +58,21 @@ test("Codex loads the skill, enables wait, forwards the isolated bridge and capt
   const dir = realpathSync(resolve(root, entry.source.path));
   const plugin = json(pluginFile(dir, ".codex-plugin/plugin.json"));
   assert.equal(`${plugin.name}@${market.name}`, "niptuck@niptuck");
-  pluginFile(dir, resolve(dir, plugin.skills, "niptuck/SKILL.md"));
+  assert.equal(pluginFile(dir, resolve(dir, plugin.skills, "niptuck/SKILL.md")), pluginFile(dir, "codex/skills/niptuck/SKILL.md"));
   const server = json(pluginFile(dir, plugin.mcpServers)).mcpServers.niptuck;
-  assert.equal(pluginFile(dir, resolve(dir, server.cwd, server.command)), pluginFile(dir, "bin/niptuck"));
+  const cwd = realpathSync(resolve(dir, server.cwd));
+  assert.ok((cwd === dir || cwd.startsWith(dir + sep)) && statSync(cwd).isDirectory(), `invalid Codex working directory: ${cwd}`);
+  assert.equal(pluginFile(dir, resolve(cwd, server.command)), pluginFile(dir, "bin/niptuck"));
   assert.deepEqual(server.args, ["mcp"]);
   assert.equal(server.env.NIPTUCK_AGENT, "codex");
   for (const key of ["NIPTUCK_BIN", "NIPTUCK_PORT", "NIPTUCK_STATE_DIR"]) {
     assert.ok(server.env_vars.includes(key), `missing ${key}`);
   }
-  checkHooks(json(pluginFile(dir, plugin.hooks)), 'NIPTUCK_AGENT=codex "${PLUGIN_ROOT}/bin/niptuck"', "mcp__niptuck__claim", ["apply_patch"]);
+  checkHooks(json(pluginFile(dir, plugin.hooks)), {
+    launcher: 'NIPTUCK_AGENT=codex "${PLUGIN_ROOT}/bin/niptuck"',
+    claim: "mcp__niptuck__claim",
+    edits: ["apply_patch"],
+    unrelated: ["shell_command", "exec_command", "mcp__niptuck__work"],
+    endReasons: ["exit"],
+  });
 });
