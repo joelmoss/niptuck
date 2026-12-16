@@ -25,7 +25,7 @@ func TestTheSessionEndHookReleasesTheSessionsClaims(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
-	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
+	s.claudeCode("s1", ernie, "https://ernie.localhost/*")
 	s.hook(ernie, sessionEndJSON("s1", ernie, "clear"), "hook", "session-end")
 	if r := s.tweak("s2", ernie, "claims"); strings.TrimSpace(r.stdout) != "no claims" {
 		t.Fatalf("claims after the session ended: %q %q", r.stdout, r.stderr)
@@ -38,13 +38,13 @@ func TestTheSessionEndHookWithNoBridgeLeavesAMarker(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
-	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
+	_, tok := s.claudeCode("s1", ernie, "https://ernie.localhost/*")
 	s.stopBridge()
 	s.hook(ernie, sessionEndJSON("s1", ernie, "prompt_input_exit"), "hook", "session-end")
 	if _, ok := s.bridgeFile(); ok {
 		t.Fatal("the hook started a bridge")
 	}
-	if raw, err := os.ReadFile(filepath.Join(s.state, "released", "s1")); err != nil || strings.TrimSpace(string(raw)) != "s1" {
+	if raw, err := os.ReadFile(filepath.Join(s.state, "released", tok)); err != nil || strings.TrimSpace(string(raw)) != tok {
 		t.Fatalf("marker %q %v", raw, err)
 	}
 	if r := s.tweak("s2", ernie, "claims"); strings.TrimSpace(r.stdout) != "no claims" {
@@ -73,9 +73,11 @@ func TestTheReleasedMarkerIsWrittenWhole(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	ernie := s.folder("ernie")
+	_, tok := s.claudeCode("s1", ernie, "https://ernie.localhost/*")
+	s.stopBridge()
 	s.hook(ernie, sessionEndJSON("s1", ernie, "other"), "hook", "session-end")
 	entries, _ := os.ReadDir(filepath.Join(s.state, "released"))
-	if len(entries) != 1 || entries[0].Name() != "s1" {
+	if len(entries) != 1 || entries[0].Name() != tok {
 		t.Fatalf("released/ holds %v", entries)
 	}
 }

@@ -108,6 +108,16 @@ func (c Config) Released(session string) string {
 	return filepath.Join(c.ReleasedDir(), markerName(session))
 }
 
+// Link is the file holding the session token an agent's own session ID
+// belongs to, which niptuck hook claimed writes and the other hooks read
+// (ADR 0004). Both parts are encoded as a marker's name is.
+func (c Config) Link(agent, agentSession string) string {
+	return filepath.Join(c.LinkDir(), markerName(agent)+"-"+markerName(agentSession))
+}
+
+// LinkDir is the folder of links from agents' session IDs to tokens.
+func (c Config) LinkDir() string { return filepath.Join(c.StateDir, "links") }
+
 // ReleasedDir is the folder of released markers.
 func (c Config) ReleasedDir() string { return filepath.Join(c.StateDir, "released") }
 
