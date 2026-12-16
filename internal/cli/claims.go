@@ -9,6 +9,7 @@ type claimOut struct {
 	Pattern string `json:"pattern"`
 	Session struct {
 		ID     string `json:"id"`
+		Agent  string `json:"agent"`
 		Folder string `json:"folder"`
 	} `json:"session"`
 	Warnings []string `json:"warnings"`
@@ -19,6 +20,12 @@ func listClaims(c *context, args []string) error {
 	if len(args) != 0 {
 		return usageError("usage: niptuck claims")
 	}
+	return printClaims(c, false)
+}
+
+// A session token lets the caller act as its holder. Only the diagnostic
+// CLI shows every token; the MCP tool can echo the caller's own.
+func printClaims(c *context, mcp bool) error {
 	cl, err := c.connect()
 	if err != nil {
 		return err
@@ -31,7 +38,14 @@ func listClaims(c *context, args []string) error {
 		fmt.Fprintln(c.Stdout, "no claims")
 	}
 	for _, x := range out.Claims {
-		fmt.Fprintf(c.Stdout, "%s  session %s in %s\n", x.Pattern, x.Session.ID, x.Session.Folder)
+		holder := "session " + x.Session.ID
+		if mcp {
+			holder = x.Session.Agent
+			if x.Session.ID == c.session {
+				holder += " session " + x.Session.ID
+			}
+		}
+		fmt.Fprintf(c.Stdout, "%s  %s in %s\n", x.Pattern, holder, x.Session.Folder)
 	}
 	return nil
 }

@@ -8,7 +8,7 @@
 //   Undo records the session's edits: pre-edit before edit, write and patch,
 //   claimed after the claim tool, session-end when a session is archived or
 //   deleted;
-// - allow Niptuck's own tools (niptuck_*) without asking: they only talk to
+// - allow Niptuck's own tools without asking: they only talk to
 //   the local bridge;
 // - add /niptuck.
 //
@@ -19,6 +19,19 @@ import { fileURLToPath } from "node:url";
 
 const windows = process.platform === "win32";
 const launcher = fileURLToPath(new URL(windows ? "./bin/niptuck.cmd" : "./bin/niptuck", import.meta.url));
+
+// Keep the launcher as a separate argv entry so the process runner quotes paths with spaces.
+// Starting the command with CALL keeps cmd /s from stripping the launcher's opening quote.
+export function launcherCommand(path, args, win32 = windows) {
+  if (win32) return ["cmd.exe", "/d", "/s", "/c", "call", path, ...args];
+  return [path, ...args];
+}
+
+// Another server's tools can share our prefix. Only allow the OpenCode tools in internal/cli/mcp.go.
+const allowedTools = new Set([
+  "niptuck_claim", "niptuck_claims", "niptuck_release", "niptuck_work", "niptuck_plan",
+  "niptuck_ask", "niptuck_done", "niptuck_decline", "niptuck_queue", "niptuck_undo", "niptuck_undone",
+]);
 
 // The tools whose edits Undo records.
 const editTools = new Set(["edit", "write", "patch"]);
@@ -33,7 +46,8 @@ function hook(name, input) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(launcher, ["hook", name], { stdio: ["pipe", "ignore", "ignore"], shell: windows, windowsHide: true });
+      const [file, ...args] = launcherCommand(launcher, ["hook", name]);
+      child = spawn(file, args, { stdio: ["pipe", "ignore", "ignore"], windowsHide: true });
     } catch {
       return resolve();
     }
@@ -92,7 +106,7 @@ export default {
     }
 
     await ctx.mcp.transform((editor) => {
-      editor.set("niptuck", { type: "local", command: [launcher, "mcp"] });
+      editor.set("niptuck", { type: "local", command: launcherCommand(launcher, ["mcp"]) });
     });
 
     await ctx.tool.hook("execute.before", async (e) => {
@@ -106,7 +120,7 @@ export default {
     });
 
     await ctx.permission.hook("evaluate", (e) => {
-      if (e.action.startsWith("niptuck_") && e.effect === "ask") e.effect = "allow";
+      if (allowedTools.has(e.action) && e.effect === "ask") e.effect = "allow";
     });
 
     await ctx.command.transform((editor) => {

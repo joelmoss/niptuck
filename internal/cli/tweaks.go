@@ -61,22 +61,17 @@ const codexRenewAfter = 5 * time.Minute
 // Only the next call acknowledges the returned lines: an interrupted wait loses none.
 func (c *context) waitBatch(ctx stdctx.Context, after *int64) error {
 	renew := c.clock().Add(codexRenewAfter)
-	cl, err := c.connect()
-	if err != nil {
-		return err
+	cursor := int64(-1)
+	if after != nil {
+		cursor = *after
 	}
-	cl.ctx = ctx
 	for {
-		path := "/inbox"
-		if after != nil {
-			path += "?after=" + strconv.FormatInt(*after, 10)
-		}
-		var in inboxBatch
-		if err := cl.callWithin(inboxTimeout, "GET", path, nil, &in); err != nil {
+		_, in, err := c.pollInbox(ctx, cursor)
+		if err != nil {
 			return err
 		}
 		if len(in.Lines) == 0 && in.Claims > 0 && c.clock().Before(renew) {
-			after = &in.Seq
+			cursor = in.Seq
 			continue
 		}
 		fmt.Fprintf(c.Stdout, "cursor: %d\n", in.Seq)
@@ -100,22 +95,10 @@ type followEnd struct {
 	patterns []string
 }
 
-// follow long-polls the session's inbox from after (-1: where the last
-// watcher left off), calling emit for each line and acknowledging it as
-// soon as emit returns (asking for what comes after it), so the bridge
-// hands out again only what wasn't emitted. at gets the cursor after each
-// read, for heartbeats. The long-poll is the session's watcher. It ends
-// after the lines of a read that leaves the session no claims, when a newer
-// bridge refuses its protocol, or when ctx is done (ctx.Err()); a session
-// with no claims to start with is errWatchNoClaims.
-//
-// A bridge that doesn't answer, or fails, is asked again with backoff; after
-// watchStartAfter without an answer, follow starts one itself, saying
-// nothing about it (docs/design.md, "When the bridge or extension is down").
-// Only a refusal (such as another protocol) or a bridge that can't be
-// started ends it otherwise.
-func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), at func(int64)) (followEnd, error) {
-	first, attempt := true, 0
+// pollInbox retries the same cursor across restarts and handovers for all three listeners.
+// After watchStartAfter without an answer, start the bridge ourselves.
+func (c *context) pollInbox(ctx stdctx.Context, after int64) (*client, inboxBatch, error) {
+	attempt := 0
 	var down time.Time // since when no bridge has answered; zero while one does
 	startAfter := c.knob("NIPTUCK_TEST_WATCH_START_AFTER", watchStartAfter)
 	retry := func() {
@@ -131,11 +114,11 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 	}
 	for {
 		if err := ctx.Err(); err != nil {
-			return followEnd{}, err
+			return nil, inboxBatch{}, err
 		}
 		cl, err := c.running()
 		if err != nil {
-			return followEnd{}, err // a handover that failed both ways
+			return nil, inboxBatch{}, err // a handover that failed both ways
 		}
 		if cl == nil {
 			if down.IsZero() {
@@ -146,7 +129,7 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 				continue
 			}
 			if cl, err = c.started(); err != nil {
-				return followEnd{}, err
+				return nil, inboxBatch{}, err
 			}
 			down = time.Time{}
 		}
@@ -160,11 +143,9 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 		var refused *refusal
 		switch {
 		case ctx.Err() != nil:
-			return followEnd{}, ctx.Err()
-		case errors.As(err, &refused) && refused.updated():
-			return followEnd{updated: true, patterns: refused.patterns}, nil
+			return nil, inboxBatch{}, ctx.Err()
 		case errors.As(err, &refused) && refused.status < 500:
-			return followEnd{}, err
+			return nil, inboxBatch{}, err
 		case errors.As(err, &refused):
 			// It answered, so it's running: no start, only a wait.
 			retry()
@@ -176,13 +157,32 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 			retry()
 			continue
 		}
-		attempt, down = 0, time.Time{}
+		return cl, in, nil
+	}
+}
+
+// follow emits and acknowledges each line, then advances the heartbeat cursor. A watcher
+// starts at the last acknowledgement (-1); an Events subscription supplies its own cursor.
+func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), at func(int64)) (followEnd, error) {
+	first := true
+	for {
+		cl, in, err := c.pollInbox(ctx, after)
+		var refused *refusal
+		if errors.As(err, &refused) && refused.updated() {
+			return followEnd{updated: true, patterns: refused.patterns}, nil
+		}
+		if err != nil {
+			return followEnd{}, err
+		}
 		// A fresh read holds no old releases, so lines here are this watcher's.
 		if first && in.Claims == 0 && len(in.Lines) == 0 {
 			return followEnd{}, errWatchNoClaims
 		}
 		first = false
 		for i, l := range in.Lines {
+			if err := ctx.Err(); err != nil {
+				return followEnd{}, err
+			}
 			emit(l)
 			if i < len(in.Lines)-1 {
 				// Acknowledge this one now: the rest are already here, so the

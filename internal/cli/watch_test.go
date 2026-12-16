@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -97,6 +99,65 @@ func TestCodexWaitKeepsListeningAcrossEmptyPolls(t *testing.T) {
 	}
 	f.assertLog(t, "poll", "ask after 1", "ask after 2", "ask after 3",
 		"print cursor: 4", "print tweak 1 new: green")
+}
+
+func TestCodexWaitRetriesTheUnacknowledgedCursor(t *testing.T) {
+	f := &fakeInbox{}
+	first := true
+	f.answer = func(string) map[string]any {
+		if first {
+			first = false
+			return nil
+		}
+		return inbox(5, 1, line(5, "tweak 1 new: green"))
+	}
+	srv := standIn(f)
+	srv.Start()
+	t.Cleanup(srv.Close)
+	c := &context{Env: Env{Getenv: func(string) string { return "" }, Stdout: f, Stderr: f},
+		cfg: config.Config{StateDir: t.TempDir(), Port: portOf(srv)}, session: "s1",
+		sleep: func(time.Duration) {},
+	}
+	after := int64(4)
+	if err := c.waitBatch(t.Context(), &after); err != nil {
+		t.Fatal(err)
+	}
+	f.assertLog(t, "poll after 4", "poll after 4", "print cursor: 5", "print tweak 1 new: green")
+}
+
+func TestCancellationDuringStreamStartup(t *testing.T) {
+	// Hold the first bridge lookup open until the cancellation has been processed.
+	entered, resume := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		once.Do(func() {
+			close(entered)
+			<-resume
+		})
+		w.Header().Set(bridge.HeaderVersion, version.Version)
+		if r.URL.Path == "/inbox" {
+			t.Error("cancelled subscription reached the inbox")
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c := &context{Env: Env{Getenv: func(string) string { return "" }, Stdout: io.Discard, Stderr: io.Discard},
+		cfg: config.Config{StateDir: t.TempDir(), Port: portOf(srv)}}
+	var out bytes.Buffer
+	s := &mcpServer{c: c, out: &out}
+	params := fmt.Sprintf(`{"name":"tweaks","arguments":{"session":%q}}`, bridge.NewToken())
+	s.dispatch(t.Context(), rpcIn{Method: "events/stream", ID: json.RawMessage("1"), Params: json.RawMessage(params)})
+	select {
+	case <-entered:
+	case <-time.After(3 * time.Second):
+		close(resume)
+		t.Fatal("stream never contacted the bridge")
+	}
+	s.dispatch(t.Context(), rpcIn{Method: "notifications/cancelled", Params: json.RawMessage(`{"requestId":1}`)})
+	close(resume)
+	s.wg.Wait()
+	if strings.Contains(out.String(), "terminated") {
+		t.Fatal(out.String())
+	}
 }
 
 func TestCodexWaitRenewsFromTheLastEmptyCursor(t *testing.T) {

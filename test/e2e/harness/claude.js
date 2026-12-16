@@ -110,14 +110,14 @@ async function mcpServer({ env, cwd, route }) {
       waiting.delete(String(m.id));
     }
   });
-  const meta =
-    route === "events"
-      ? {
-          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-          "io.modelcontextprotocol/clientInfo": { name: "opencode", version: "e2e" },
-          "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/events": {} } },
-        }
-      : undefined;
+  let meta;
+  if (route === "events") {
+    meta = {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { name: "opencode", version: "e2e" },
+      "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/events": {} } },
+    };
+  }
   const send = (method, params = {}) => {
     id++;
     const p = new Promise((done) => waiting.set(String(id), done));
@@ -154,6 +154,7 @@ export async function standIn(bridge, { folder, session = `agent-stand-in-${proc
   const server = await mcpServer({ env, cwd: folder, route });
   const watchers = new Set();
   let token = "";
+  let cursor = null;
   // tool calls a tool: its text and warnings; a refusal rejects, as a failed
   // command did.
   async function tool(name, args = {}) {
@@ -254,10 +255,11 @@ export async function standIn(bridge, { folder, session = `agent-stand-in-${proc
       const exited = new Promise((done) => (ended = done));
       let stop;
       if (route === "events") {
-        const { id, answer } = server.send("events/stream", { name: "tweaks", arguments: { session: token }, cursor: null });
+        const { id, answer } = server.send("events/stream", { name: "tweaks", arguments: { session: token }, cursor });
         const mine = (m) => m.params?._meta?.["io.modelcontextprotocol/subscriptionId"] === id;
         const off = server.listen((m) => {
           if (!mine(m)) return;
+          if (m.params.cursor != null) cursor = m.params.cursor;
           if (m.method === "notifications/events/event") add(m.params.data.line);
           if (m.method === "notifications/events/terminated") {
             stderr += `terminated: ${JSON.stringify(m.params.error)}\n`;

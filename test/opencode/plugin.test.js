@@ -10,6 +10,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { launcherCommand } from "../../plugins/opencode/index.js";
 
 const pluginDir = fileURLToPath(new URL("../../plugins/opencode/", import.meta.url));
 const launcher = join(pluginDir, "bin", "niptuck");
@@ -89,6 +90,13 @@ test("it registers the niptuck MCP server, run through its launcher", async () =
   cleanup?.();
 });
 
+test("Windows keeps a spaced launcher path as one argument to cmd's call for MCP and hooks", () => {
+  const path = String.raw`C:\Users\Jo Moss\plugins\niptuck\bin\niptuck.cmd`;
+  for (const args of [["mcp"], ["hook", "pre-edit"]]) {
+    assert.deepEqual(launcherCommand(path, args, true), ["cmd.exe", "/d", "/s", "/c", "call", path, ...args]);
+  }
+});
+
 test("it runs hook pre-edit before edit, write and patch, as the top-level session", async () => {
   const runs = recorder();
   const { hooks, cleanup } = await load({ ses_child: "ses_root" });
@@ -135,12 +143,18 @@ test("it runs hook session-end when a session is archived or deleted", async () 
 
 test("it allows Niptuck's own tools without asking, and nothing else", async () => {
   const { hooks, cleanup } = await load();
-  const niptuck = { action: "niptuck_work", resources: ["*"], effect: "ask" };
-  await hooks["permission.evaluate"](niptuck);
-  assert.equal(niptuck.effect, "allow");
-  const shell = { action: "shell", resources: ["rm -rf /"], effect: "ask" };
-  await hooks["permission.evaluate"](shell);
-  assert.equal(shell.effect, "ask");
+  async function evaluate(action, effect = "ask") {
+    const event = { action, resources: ["*"], effect };
+    await hooks["permission.evaluate"](event);
+    return event.effect;
+  }
+  for (const name of ["claim", "claims", "release", "work", "plan", "ask", "done", "decline", "queue", "undo", "undone"]) {
+    assert.equal(await evaluate(`niptuck_${name}`), "allow", name);
+  }
+  for (const action of ["shell", "niptuck_wait", "niptuck_other_work", "niptuck_claim_extra"]) {
+    assert.equal(await evaluate(action), "ask", action);
+  }
+  assert.equal(await evaluate("niptuck_work", "deny"), "deny");
   cleanup?.();
 });
 

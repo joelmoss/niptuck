@@ -16,6 +16,7 @@ import (
 
 	"github.com/joelmoss/niptuck"
 	"github.com/joelmoss/niptuck/internal/config"
+	"github.com/joelmoss/niptuck/internal/store"
 	"github.com/joelmoss/niptuck/internal/version"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
@@ -136,6 +137,12 @@ func refused(t *testing.T, resp *http.Response, body []byte, status int, code st
 
 func (h *harness) register(session, folder string) {
 	h.t.Helper()
+	// Seed the fixed IDs these tests use, as for sessions already present at startup.
+	if _, err := h.b.store.Session(session); errors.Is(err, store.ErrNoSession) {
+		if err := h.b.store.RegisterSession(store.Session{ID: session, Agent: "claude-code", Folder: folder}); err != nil {
+			h.t.Fatal(err)
+		}
+	}
 	resp, body := h.do(as(session, req{method: "POST", path: "/sessions", body: map[string]string{"agent": "claude-code", "folder": folder}}))
 	if resp.StatusCode != 200 {
 		h.t.Fatalf("register: %d %s", resp.StatusCode, body)
@@ -356,9 +363,14 @@ func TestRegisteringWithoutASessionIDMintsAToken(t *testing.T) {
 			t.Fatalf("%d %s", resp.StatusCode, body)
 		}
 		tokens[se.ID] = true
+		conforms(t, "session", body)
 	}
 	if len(tokens) != 2 {
 		t.Fatalf("the same token twice: %v", tokens)
+	}
+	for _, id := range []string{"ses_agent", NewToken()} {
+		resp, body := h.do(as(id, req{method: "POST", path: "/sessions", body: map[string]string{"agent": "opencode", "folder": "/x"}}))
+		refused(t, resp, body, 404, "no-session")
 	}
 	resp, body := h.do(req{method: "POST", path: "/sessions", body: map[string]string{"agent": "claude-code"}})
 	refused(t, resp, body, 400, "bad-request")

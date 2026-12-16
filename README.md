@@ -12,9 +12,8 @@ to the app.
 
 ```
 Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──HTTP──  niptuck mcp, hooks  <──MCP──  agent session
-  overlay, pins,                           tweaks, claims, changes,             (and niptuck watch)            (Claude Code, OpenCode):
-  card, side panel                         inbox, screenshots                                                  /niptuck, MCP tools,
-                                                                                                               Events or a watcher
+  overlay, pins,                           tweaks, claims, changes,             (and niptuck watch)            Claude Code, OpenCode
+  card, side panel                         inbox, screenshots                                                  or Codex CLI (experimental)
 ```
 
 > **Status**: released. v1.0.0 is the first public release ([releases](https://github.com/joelmoss/niptuck/releases)),
@@ -81,7 +80,7 @@ In the Claude Code or OpenCode session working on your app:
 | Command | Does |
 |---|---|
 | `/niptuck http://localhost:3000/*` | claims the pages matching the pattern and starts listening via MCP Events or Claude Code's Monitor |
-| `/niptuck` | lists the current claims |
+| `/niptuck` | lists each claim's pattern, project folder and agent |
 | `/niptuck release [pattern]` | releases one claim, or all of this session's |
 
 To try [Claude Code's MCP Events beta](https://code.claude.com/docs/en/mcp#mcp-events), start
@@ -101,8 +100,8 @@ Then, on a claimed page in Chrome:
   you want changed.
 - **⇧-click** adds more elements to the same tweak; select text first to tweak exactly that text;
   **⌥-drag** a box over any area, empty space included.
-- Watch the card: **Sent** → **Working** → **Done**, or a **Question** to reply to, or **Declined**
-  with a reason. **Undo** on the card reverses the change.
+- Follow the card from **Waiting for a session** to **Change saved**. The agent can also ask a
+  question or decline with a reason. **Undo** on the card reverses the change.
 - **⌥⇧N** opens the side panel, **⌥⇧H** hides or shows the site's pins.
 
 The agent gets a brief for each tweak: your request, the elements, their styles and markup, a
@@ -200,7 +199,7 @@ the same terminal with `--no-daemon`.
 On first use, the skill offers to preapprove Niptuck's MCP tools across projects in
 `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). It asks before editing and respects
 existing approval rules. Approving `claim` and `claims` individually doesn't approve `wait`.
-If a page is claimed but tweaks stay on **Sent**, check for a pending `niptuck.wait` approval.
+If a page is claimed but Codex never picks up a tweak, check for a pending `niptuck.wait` approval.
 Restart Codex if the current session still asks for approval after saving the server default.
 
 To preapprove just the Niptuck plugin's MCP tools for one run, start Codex with:
