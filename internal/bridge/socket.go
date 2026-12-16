@@ -334,7 +334,7 @@ func (b *Bridge) create(in createIn) resultOut {
 		if u, err := url.Parse(in.URL); err == nil {
 			origin = u.Scheme + "://" + u.Host
 		}
-		out.Error, out.Message = "no-claim", "No session claims this page. Claim it from Claude Code with /niptuck "+origin
+		out.Error, out.Message = "no-claim", "No session claims this page. Claim it from your agent with /niptuck "+origin
 	case err != nil:
 		b.log.Print(err)
 		out.Error, out.Message = "internal", "the bridge failed: "+err.Error()

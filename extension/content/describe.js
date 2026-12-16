@@ -8,10 +8,10 @@
   // How each status reads, and its tone (the pin and dot colour).
   const STATUS = {
     sent: { text: "Waiting for a session", tone: "sent" },
-    delivered: { text: "Claude has it", tone: "sent" },
+    delivered: { text: "{Agent} has it", tone: "sent" },
     queued: { text: "Queued", tone: "sent" },
-    working: { text: "Claude is working on it", tone: "working" },
-    question: { text: "Claude has a question", tone: "question" },
+    working: { text: "{Agent} is working on it", tone: "working" },
+    question: { text: "{Agent} has a question", tone: "question" },
     done: { text: "Change saved", tone: "done" },
     declined: { text: "Declined", tone: "ended" },
     withdrawn: { text: "Withdrawn", tone: "ended" },
@@ -25,7 +25,7 @@
   const ENDED_BY_CLAUDE = new Set(["done", "declined"]);
   const FINAL = new Set([...ENDED_BY_CLAUDE, "withdrawn"]);
   // How sent and delivered read once the developer has replied to a question.
-  const REPLIED = { sent: "Reply sent", delivered: "Claude has your reply" };
+  const REPLIED = { sent: "Reply sent", delivered: "{Agent} has your reply" };
   // WITH_CLAUDE: the statuses that say Claude has the tweak; the card shows
   // Claude's spark for them instead of the status dot.
   const WITH_CLAUDE = new Set(["delivered", "working", "question"]);
@@ -39,17 +39,25 @@
   // needs only a line here, and a .kind-<kind> rule if it looks different.
   const ENTRY = {
     request: "You",
-    plan: "Claude's plan",
-    question: "Claude asks",
+    plan: "{Agent}'s plan",
+    question: "{Agent} asks",
     reply: "You replied",
-    summary: "Claude",
-    reason: "Why Claude declined",
-    undo: { you: "You undid it", claude: "Claude undid it" },
+    summary: "{Agent}",
+    reason: "Why {agent} declined",
+    undo: { you: "You undid it", claude: "{Agent} undid it" },
     notice: "Niptuck",
   };
   const ANNOUNCED = { you: false, claude: true, bridge: true }; // your own words aren't read back
   // SENDING is a card's tweak that the bridge hasn't sent back yet.
   const SENDING = { text: "Sending…", tone: "sent" };
+
+  // The agent of the session holding a tweak's page, as the card names it
+  // (its claim's agent, in heldBy): {Agent} at the start of a sentence,
+  // {agent} inside one. One Niptuck doesn't know, or no session, is "the
+  // agent".
+  const AGENTS = { "claude-code": "Claude Code", opencode: "OpenCode" };
+  const agent = (tweak, start = true) => AGENTS[tweak?.heldBy?.agent] ?? (start ? "The agent" : "the agent");
+  const say = (text, tweak) => text.replaceAll("{Agent}", agent(tweak)).replaceAll("{agent}", agent(tweak, false));
 
   // span is a length of time as Niptuck says it everywhere (the CLI's
   // "last seen" too): its largest whole unit, "12 s", "6 min", "5 h", then
@@ -76,7 +84,7 @@
   // bridge has sent it again twice (or Send again has, since) and the wait
   // for the last one is over. The bridge sends againAt, when the wait ends,
   // only while no again: line is on its way (design.md § No lost tweaks).
-  const UNANSWERED = "Claude hasn't picked this up. The session may be busy.";
+  const UNANSWERED = "{Agent} hasn't picked this up. The session may be busy.";
   const unanswered = (tweak, now = Date.now()) =>
     tweak?.status === "delivered" && (tweak.resends ?? 0) >= 2 && Boolean(tweak.againAt) && now >= Date.parse(tweak.againAt);
 
@@ -99,15 +107,16 @@
   // of text the card shows as code.
   function status(tweak, now = Date.now()) {
     if (!tweak) return SENDING;
-    const { text, tone } = STATUS[tweak.status] ?? { text: tweak.status, tone: "sent" };
+    const { text: said, tone } = STATUS[tweak.status] ?? { text: tweak.status, tone: "sent" };
+    const text = say(said, tweak);
     if (tweak.status === "sent" && tweak.left?.why === "lapsed") return { text: `${LAPSED} · ${text}`, tone, quiet: true };
     if (WAITS[tweak.status] && tweak.heldBy?.listening === false) {
       const folder = tweak.heldBy.folder;
       return { text: `Waiting for the session in ${folder}, which isn't listening right now`, tone, quiet: true, code: folder };
     }
-    if (unanswered(tweak, now)) return { text: UNANSWERED, tone };
+    if (unanswered(tweak, now)) return { text: say(UNANSWERED, tweak), tone };
     // A reply sends the tweak again: it waits for the same session, not a new one.
-    if (tweak.entries?.at(-1)?.kind === "reply" && REPLIED[tweak.status]) return { text: REPLIED[tweak.status], tone };
+    if (tweak.entries?.at(-1)?.kind === "reply" && REPLIED[tweak.status]) return { text: say(REPLIED[tweak.status], tweak), tone };
     if (tweak.status === "working" && tweak.statusAt) {
       return { text: `${text} · ${span(now - Date.parse(tweak.statusAt))}`, tone };
     }
@@ -123,7 +132,7 @@
   const thread = (tweak) =>
     (tweak?.entries ?? []).slice(1).map((e) => {
       const named = ENTRY[e.kind] ?? e.kind;
-      const label = typeof named === "string" ? named : (named[e.from] ?? e.kind);
+      const label = say(typeof named === "string" ? named : (named[e.from] ?? e.kind), tweak);
       return {
         kind: e.kind,
         from: e.from,
@@ -191,10 +200,10 @@
     if (state === "undo-requested") {
       if (tweak.change.waiting) return { kind: "waiting", text: "Needs a session to resolve: run", command: `/niptuck ${origin(tweak.url)}` };
       const why = c.files.length ? `${tweak.change.conflicts ?? 0} of ${c.files.length} files changed since` : "no edits were recorded";
-      return { kind: "asked", text: `Undo needs Claude: ${why}` };
+      return { kind: "asked", text: say(`Undo needs {agent}: ${why}`, tweak) };
     }
     if (c.kind === "recorded") return { kind: "offer", label: "Undo", note: c.unrecorded.length ? "Undo reverts only the recorded files." : "" };
-    if (c.kind === "nothing-recorded") return { kind: "offer", label: "Ask Claude to undo", note: "" };
+    if (c.kind === "nothing-recorded") return { kind: "offer", label: say("Ask {agent} to undo", tweak), note: "", asksTheAgent: true };
     return null;
   }
   // finish is how the card lets the developer finish with a tweak, or null:
@@ -215,7 +224,7 @@
   }
   // origin is a page URL's scheme, host and port: what /niptuck claims.
   const origin = (url = "") => url.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]+/i)?.[0] ?? url;
-  const UNRECORDED = "Also changed while Claude worked, not recorded:";
+  const UNRECORDED = "Also changed while the agent worked, not recorded:";
   const OUTSIDE = "outside this project";
 
   const classes = (tweak) => `tone-${status(tweak).tone}${tweak?.status === "working" ? " working" : ""}`;
@@ -297,5 +306,5 @@
     return els[0] ? name(els[0]) : "";
   }
 
-  ns.describe = { status, unanswered, resendOffer, classes, thread, change, undo, finish, kept, span, ago, origin, OPEN, ENDED_BY_CLAUDE, WITH_CLAUDE, FINAL, UNRECORDED, OUTSIDE, label, text, selector, element, name, pointedAt };
+  ns.describe = { agent, status, unanswered, resendOffer, classes, thread, change, undo, finish, kept, span, ago, origin, OPEN, ENDED_BY_CLAUDE, WITH_CLAUDE, FINAL, UNRECORDED, OUTSIDE, label, text, selector, element, name, pointedAt };
 })();

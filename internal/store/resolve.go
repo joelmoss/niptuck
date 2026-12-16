@@ -13,8 +13,8 @@ import (
 
 // Refusals of Withdraw and Resolve, as the card shows them.
 var (
-	ErrFinished  = errors.New("Claude has finished this tweak, so there's nothing to withdraw: resolve it instead")
-	ErrStillOpen = errors.New("Claude hasn't finished this tweak yet: withdraw it instead")
+	ErrFinished  = errors.New("The agent has finished this tweak, so there's nothing to withdraw: resolve it instead")
+	ErrStillOpen = errors.New("The agent hasn't finished this tweak yet: withdraw it instead")
 )
 
 // finishing are Claude's last words on a tweak: after a withdraw they end

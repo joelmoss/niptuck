@@ -76,9 +76,9 @@ const lapsedClaim = (id, pattern, lapsedAt = "2026-11-25T10:10:00.000Z") => {
   return { ...c, lapsedAt };
 };
 
-test("a held claim keeps its session's folder and whether it's listening", () => {
+test("a held claim keeps its session's folder and agent, and whether it's listening", () => {
   const state = apply(undefined, { type: "snapshot", seq: 3, claims: [held(1, "https://a.localhost/*", false)], tweaks: [] });
-  assert.deepEqual(state.claims, [{ id: 1, pattern: "https://a.localhost/*", session: "s", folder: "~/dev/ernie", listening: false }]);
+  assert.deepEqual(state.claims, [{ id: 1, pattern: "https://a.localhost/*", session: "s", folder: "~/dev/ernie", agent: "claude-code", listening: false }]);
   const back = apply(state, { type: "event", seq: 4, event: "claim-listening", claim: held(1, "https://a.localhost/*", true) });
   assert.equal(back.claims[0].listening, true);
 });
@@ -151,9 +151,9 @@ test("a lapsed claim's pages keep their scripts, under an ID of their own, until
 });
 
 
-test("a tweak learns whether the session holding its page is listening, from its own URL", () => {
+test("a tweak learns the session holding its page, its agent, and whether it is listening, from its own URL", () => {
   const state = apply(undefined, { type: "snapshot", seq: 3, claims: [held(1, "http://localhost/admin/*", false)], tweaks: [] });
-  assert.deepEqual(heldBy(state, { url: "http://localhost/admin/users?tab=2" }), { folder: "~/dev/ernie", listening: false });
+  assert.deepEqual(heldBy(state, { url: "http://localhost/admin/users?tab=2" }), { folder: "~/dev/ernie", listening: false, agent: "claude-code" });
   assert.equal(heldBy(state, { url: "http://localhost/other" }), null);
 });
 

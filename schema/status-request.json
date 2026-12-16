@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/status-request.json",
   "title": "status-request",
-  "description": "POST /tweaks/:n/status from the CLI: niptuck done, ask and decline, with Claude's message, or niptuck queue, with none.",
+  "description": "POST /tweaks/:n/status from the CLI: niptuck done, ask and decline, with the agent's message, or niptuck queue, with none.",
   "type": "object",
   "properties": {
     "status": {
@@ -14,7 +14,7 @@
       ]
     },
     "message": {
-      "description": "done: Claude's summary. question: its question. declined: its reason.",
+      "description": "done: the agent's summary. question: its question. declined: its reason.",
       "type": "string",
       "pattern": "\\S"
     }

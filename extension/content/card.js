@@ -403,13 +403,13 @@
     const heard = el("div", "sr-only");
     heard.setAttribute("aria-live", "polite");
 
-    // The reply box, shown while Claude has a question. It's built once and
+    // The reply box, shown while the agent has a question. It's built once and
     // shown or hidden, so what you type survives every redraw.
     const answer = el("div", "answer");
     const box = el("textarea");
     box.placeholder = "Your answer…";
     box.rows = 2;
-    box.setAttribute("aria-label", "Your reply to Claude");
+    box.setAttribute("aria-label", "Your answer to the question");
     const error = el("div", "error");
     error.hidden = true;
     error.setAttribute("role", "alert");
@@ -704,8 +704,8 @@
     if (undoButton.disabled !== !connected) undoButton.disabled = !connected;
     const busy = String(Boolean(mode.undoing));
     if (undoButton.getAttribute("aria-disabled") !== busy) undoButton.setAttribute("aria-disabled", busy);
-    const asking = u?.label === "Ask Claude to undo";
-    const label = mode.undoing ? (asking ? "Asking Claude…" : "Undoing…") : (u?.label ?? "Undo");
+    const tweak = ns.page.tweak(mode.number);
+    const label = mode.undoing ? (u?.asksTheAgent ? `Asking ${ns.describe.agent(tweak, false)}…` : "Undoing…") : (u?.label ?? "Undo");
     iconLabel(undoButton, "undo", label);
     const why = u?.kind === "offer" ? mode.undoError || (connected ? "" : "Not connected to Niptuck") : "";
     if (undoError.textContent !== why) undoError.textContent = why;

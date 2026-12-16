@@ -117,7 +117,7 @@ var (
 	ErrNoClaim  = errors.New("no session claims this page")
 	// ErrNotAsked refuses a reply to a tweak Claude asked nothing about.
 	// It and ErrBlankReply are shown on the card as they are.
-	ErrNotAsked   = errors.New("Claude has no question on this tweak, so there's nothing to answer: send a new tweak instead")
+	ErrNotAsked   = errors.New("The agent has no question on this tweak, so there's nothing to answer: send a new tweak instead")
 	ErrBlankReply = errors.New("Write your answer first")
 )
 

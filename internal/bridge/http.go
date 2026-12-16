@@ -285,7 +285,7 @@ func (b *Bridge) release(w http.ResponseWriter, r *http.Request) {
 func sessionID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := r.Header.Get(HeaderSession)
 	if id == "" {
-		refuse(w, 400, "no-session-id", "no session ID: run niptuck inside Claude Code, or pass --session <id>")
+		refuse(w, 400, "no-session-id", "no session token: pass the token the claim tool returned")
 	}
 	return id, id != ""
 }

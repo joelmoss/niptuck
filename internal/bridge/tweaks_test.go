@@ -83,7 +83,7 @@ func TestCreateOnAnUnclaimedPageIsRefused(t *testing.T) {
 	_, s := tracer(t)
 	s.send(createMsg("r1", "http://localhost:3000/", "make it green"))
 	r := s.readUntil("result")
-	if r["error"] != "no-claim" || r["message"] != "No session claims this page. Claim it from Claude Code with /niptuck http://localhost:3000" {
+	if r["error"] != "no-claim" || r["message"] != "No session claims this page. Claim it from your agent with /niptuck http://localhost:3000" {
 		t.Fatalf("result %v", r)
 	}
 }

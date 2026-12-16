@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/again.json",
   "title": "again",
-  "description": "To the bridge on the WebSocket: the card's Send again, for a delivered tweak Claude hasn't picked up. Answered by a result with the tweak's number (picked-up once Claude has confirmed it); the tweak-again event follows, and is the session's again: line.",
+  "description": "To the bridge on the WebSocket: the card's Send again, for a delivered tweak the agent hasn't picked up. Answered by a result with the tweak's number (picked-up once the agent has confirmed it); the tweak-again event follows, and is the session's again: line.",
   "type": "object",
   "properties": {
     "type": {

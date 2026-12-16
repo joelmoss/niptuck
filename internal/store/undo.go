@@ -30,9 +30,9 @@ func (e *UndoError) Is(target error) bool { return target == ErrNotUndoable }
 
 // The refusals, as the card shows them.
 var (
-	errUnfinished    = &UndoError{"Undo comes once Claude has finished this tweak"}
+	errUnfinished    = &UndoError{"Undo comes once the agent has finished this tweak"}
 	errNothingToUndo = &UndoError{"No files changed, so there's nothing to undo"}
-	errAsked         = &UndoError{"Claude has been asked to undo this already"}
+	errAsked         = &UndoError{"The agent has been asked to undo this already"}
 	errUndone        = &UndoError{"This change is already undone"}
 )
 
@@ -46,7 +46,7 @@ type UndoFile struct {
 
 // Undoing is a change as Undo needs it: the tweak (with its change) and its
 // recorded files, oldest first. Only recorded files: Undo never touches the
-// unrecorded ones. With none, only Claude can undo it (Ask Claude to undo).
+// unrecorded ones. With none, only the agent can undo it (Ask Claude to undo).
 type Undoing struct {
 	Tweak Tweak
 	Files []UndoFile
@@ -124,7 +124,7 @@ func (s *Store) Undone(number int64) (Tweak, error) {
 		return Tweak{}, err
 	}
 	if u.Tweak.Change.State != ChangeRecorded {
-		return Tweak{}, &UndoError{"No edits were recorded, so only Claude can undo this"}
+		return Tweak{}, &UndoError{"No edits were recorded, so only the agent can undo this"}
 	}
 	var shown []string
 	for _, f := range u.Files {

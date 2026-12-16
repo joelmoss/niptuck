@@ -244,7 +244,7 @@ func (b *Bridge) undoChange(n int64) (store.Tweak, error) {
 	if busy, shown, err := b.store.CapturedBy(paths); err != nil {
 		return store.Tweak{}, err
 	} else if busy != 0 {
-		return store.Tweak{}, &store.UndoError{Why: fmt.Sprintf("Claude is still working on tweak %d, which changed %s: undo this once tweak %d is finished", busy, shown, busy)}
+		return store.Tweak{}, &store.UndoError{Why: fmt.Sprintf("The agent is still working on tweak %d, which changed %s: undo this once tweak %d is finished", busy, shown, busy)}
 	}
 	plans, conflicts := planUndo(u.Files)
 	if len(u.Files) == 0 || conflicts > 0 {

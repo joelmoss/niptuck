@@ -11,6 +11,7 @@ const keep = ({ id, pattern, session, listening }) => ({
   pattern,
   session: session?.id ?? "",
   folder: session?.folder ?? "",
+  agent: session?.agent ?? "",
   listening: listening !== false, // a cached claim says nothing: listening
 });
 const keepLapsed = ({ pattern, session, lapsedAt }) => ({
@@ -56,11 +57,12 @@ function hash(s) {
 }
 
 // heldBy is the session holding a tweak's page, as its card names it: its
-// folder, and whether it's listening; or null when no session holds it.
+// folder, whether it's listening, and its agent; or null when no session
+// holds it.
 // The tweak's own URL counts, not the tab's: a card follows its tab.
 export function heldBy(state, tweak) {
   const c = state.claims.find((c) => matches(c.pattern, tweak.url));
-  return c ? { folder: c.folder, listening: c.listening } : null;
+  return c ? { folder: c.folder, listening: c.listening, agent: c.agent } : null;
 }
 
 // apply returns the state after one message from the bridge, or the same

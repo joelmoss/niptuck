@@ -163,7 +163,7 @@ func TestSendAgainFromTheCard(t *testing.T) {
 
 	h.do(as("s1", req{method: "POST", path: "/tweaks/1/work"}))
 	r = s.readUntilAfter(map[string]any{"type": "again", "ref": "r3", "number": 1})
-	if r["error"] != "picked-up" || r["message"] != "Claude has picked this up already" {
+	if r["error"] != "picked-up" || r["message"] != "The agent has picked this up already" {
 		t.Fatalf("send again once working: %v", r)
 	}
 	if r = s.readUntilAfter(map[string]any{"type": "again", "ref": "r4", "number": 9}); r["error"] != "no-tweak" {
