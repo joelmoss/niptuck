@@ -272,7 +272,8 @@ whichever its agent supports. The claim tool's result says which, with the exact
   about 2 seconds after the line. No desktop fallback is needed. The claim's result tells the session
   to start the Monitor again when it expires (at most every 30 minutes) or a tool warns
   `no watcher running`. An agent with neither Events nor Claude Code's Monitor is told to run
-  `niptuck watch --session <token>` in the background.
+  `niptuck watch --session <token> --agent other` in the background: `--agent` names whose update
+  step a `bridge updated` line gives (`claude-code`, the default, or `other`).
 
 Either way the line reaches the session as an ordinary message, which is acceptable only because it
 carries the developer's own words and never page text.
@@ -1157,7 +1158,7 @@ to do (`port 47391 is in use by another program: set NIPTUCK_PORT`).
 | Command | Does | Prints |
 |---|---|---|
 | `niptuck mcp` | the MCP server, on stdio; the agent's plugin runs it | MCP messages |
-| `niptuck watch --session <token>` | the watcher for an agent without MCP Events (Claude Code's Monitor): long-polls the inbox | event lines |
+| `niptuck watch --session <token> [--agent claude-code\|other]` | the watcher for an agent without MCP Events (Claude Code's Monitor): long-polls the inbox | event lines |
 | `niptuck claims` | lists claims | pattern, session and folder, one per line |
 | `niptuck version` | asks the running bridge (`GET /bridge`, which names the connected extension's version); starts none | binary, protocol, bridge and extension versions, or `bridge not running` and `extension not connected` |
 | `niptuck hook <name>` | an agent hook: `pre-edit`, `claimed` or `session-end` (see [Capture](#capture)) | nothing |

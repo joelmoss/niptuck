@@ -11,7 +11,7 @@
   if (!ns || ns.ready) return;
 
   const tweaks = new Map(); // number -> tweak: this page's, and the open card's
-  const { ENDED_BY_CLAUDE } = ns.describe;
+  const { ENDED_BY_AGENT } = ns.describe;
   let frame = 0;
   let listed = false; // the worker has sent this page's tweaks once
   let claimed = true; // the scripts run only on claimed pages; the worker says otherwise
@@ -157,7 +157,7 @@
         // With the pins hidden, a tweak finishing here is a toast, unless
         // its card says so already.
         const t = msg.tweak;
-        const finished = ENDED_BY_CLAUDE.has(t.status) && was && !ENDED_BY_CLAUDE.has(was.status);
+        const finished = ENDED_BY_AGENT.has(t.status) && was && !ENDED_BY_AGENT.has(was.status);
         if (finished && ns.pins.hidden() && claimed && t.page === shownPage && ns.panel.showing() !== t.number) {
           ns.toast(`Tweak ${t.number}: ${ns.describe.status(t).text}`);
         }

@@ -89,7 +89,6 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 		return
 	}
 	cl := s.clientOf(params)
-	s.agentName = cl.agent()
 	n := strconv.FormatInt(a.Number, 10)
 	var out toolOut
 	switch p.Name {
@@ -97,45 +96,52 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 		out = s.claim(cl, a)
 	case "claims":
 		// As a session (optional), it checks in and carries its warnings.
-		out = s.run(a.Session, listClaims)
+		out = s.run(cl, a.Session, listClaims)
 	case "release":
 		var args []string
 		if a.Pattern != nil {
 			args = []string{*a.Pattern}
 		}
-		out = s.run(a.Session, release, args...)
+		out = s.run(cl, a.Session, release, args...)
 		if !out.isError && strings.HasPrefix(out.text, "released ") {
 			out.text += releasedListening(cl)
 		}
 	case "work":
-		out = s.run(a.Session, work, n)
+		out = s.run(cl, a.Session, work, n)
 	case "plan":
-		out = s.run(a.Session, plan, n, a.Message)
+		out = s.run(cl, a.Session, plan, n, a.Message)
 	case "ask":
-		out = s.run(a.Session, ask, n, a.Message)
+		out = s.run(cl, a.Session, ask, n, a.Message)
 	case "done":
-		out = s.run(a.Session, done, n, a.Message)
+		out = s.run(cl, a.Session, done, n, a.Message)
 	case "decline":
-		out = s.run(a.Session, decline, n, a.Message)
+		out = s.run(cl, a.Session, decline, n, a.Message)
 	case "queue":
 		args := make([]string, len(a.Numbers))
 		for i, x := range a.Numbers {
 			args[i] = strconv.FormatInt(x, 10)
 		}
-		out = s.run(a.Session, queue, args...)
+		out = s.run(cl, a.Session, queue, args...)
 	case "undo":
-		out = s.run(a.Session, undo, n)
+		out = s.run(cl, a.Session, undo, n)
 	case "undone":
-		out = s.run(a.Session, undone, n, a.Message)
+		out = s.run(cl, a.Session, undone, n, a.Message)
 	}
 	s.result(id, out.result())
 }
 
-var knownTool = map[string]bool{}
+// knownTool and required are read from the tool list: each tool's name,
+// and the arguments its input schema requires.
+var (
+	knownTool = map[string]bool{}
+	required  = map[string][]string{}
+)
 
 func init() {
 	for _, t := range mcpToolList() {
-		knownTool[t["name"].(string)] = true
+		name := t["name"].(string)
+		knownTool[name] = true
+		required[name] = t["inputSchema"].(map[string]any)["required"].([]string)
 	}
 }
 
@@ -147,23 +153,11 @@ func (a toolArgs) missing(tool string) string {
 		number  = "number: the tweak's number, 1 or more"
 		message = "message: "
 	)
-	needs := map[string][]string{
-		"claim":   {"url"},
-		"release": {"session"},
-		"work":    {"session", "number"},
-		"undo":    {"session", "number"},
-		"plan":    {"session", "number", "message"},
-		"ask":     {"session", "number", "message"},
-		"done":    {"session", "number", "message"},
-		"decline": {"session", "number", "message"},
-		"undone":  {"session", "number", "message"},
-		"queue":   {"session", "numbers"},
-	}
 	what := map[string]string{
 		"plan": "a short plan naming the file you're changing", "ask": "your question",
 		"done": "one sentence on what you changed", "decline": "why not", "undone": "what you did",
 	}
-	for _, need := range needs[tool] {
+	for _, need := range required[tool] {
 		switch {
 		case need == "url" && strings.TrimSpace(a.URL) == "":
 			return "url: the app's URL or a match pattern, such as https://ernie.localhost/*"
@@ -204,17 +198,27 @@ func (s *mcpServer) command(session string) (*context, *bytes.Buffer, *bytes.Buf
 	return &context{Env: env, cfg: s.c.cfg, session: session, sleep: s.c.sleep, now: s.c.now, start: s.c.start}, &out, &errOut
 }
 
+// updatedLine is the bridge updated line for the calling agent when err
+// is a newer bridge refusing this protocol: every tool answers with it, as
+// the stream's last event does.
+func updatedLine(cl mcpClient, err error) (string, bool) {
+	var refused *refusal
+	if errors.As(err, &refused) && refused.updated() {
+		return bridgeUpdated(cl.agent(), refused.patterns), true
+	}
+	return "", false
+}
+
 // run runs a command as session: what it printed, its warnings, or its
 // refusal.
-func (s *mcpServer) run(session string, f func(*context, []string) error, args ...string) toolOut {
+func (s *mcpServer) run(cl mcpClient, session string, f func(*context, []string) error, args ...string) toolOut {
 	c, out, errOut := s.command(session)
 	err := f(c, args)
 	o := toolOut{text: out.String(), warnings: lines(errOut.String())}
 	// A newer bridge refusing this protocol: say how to update, as the
 	// stream's last event does.
-	var refused *refusal
-	if errors.As(err, &refused) && refused.updated() {
-		return toolOut{text: bridgeUpdated(s.agentName, refused.patterns), isError: true}
+	if line, ok := updatedLine(cl, err); ok {
+		return toolOut{text: line, isError: true}
 	}
 	if err != nil {
 		// What went through before a refusal still counts (queue goes on
@@ -239,18 +243,24 @@ func lines(s string) []string {
 // claims a pattern. Its text says how this agent listens for tweaks.
 func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 	c, _, errOut := s.command(a.Session)
+	failed := func(err error) toolOut {
+		if line, ok := updatedLine(cl, err); ok {
+			return toolOut{text: line, isError: true}
+		}
+		return toolOut{text: err.Error(), isError: true}
+	}
 	bc, err := c.connect()
 	if err != nil {
-		return toolOut{text: err.Error(), isError: true}
+		return failed(err)
 	}
 	var se struct{ ID string }
 	if err := bc.call("POST", "/sessions", map[string]string{"agent": cl.agent(), "folder": c.Dir}, &se); err != nil {
-		return toolOut{text: err.Error(), isError: true}
+		return failed(err)
 	}
 	bc.session = se.ID
 	var made claimOut
 	if err := bc.call("POST", "/claims", map[string]string{"pattern": a.URL}, &made); err != nil {
-		return toolOut{text: err.Error(), isError: true}
+		return failed(err)
 	}
 	text := fmt.Sprintf("claimed %s\nSession token: %s\n\n%s", made.Pattern, se.ID, listening(cl, se.ID, a.Session != ""))
 	warnings := append(made.Warnings, lines(errOut.String())...)
@@ -287,7 +297,7 @@ func allowRulesMissing(c *context) string {
 // listening says how this agent listens for the session's tweaks: an
 // Events subscription where it has them (OpenCode's as an automation), or
 // niptuck watch where it doesn't (Claude Code's under Monitor).
-func listening(cl mcpClient, token string, again bool) string {
+func listening(cl mcpClient, token string, hasToken bool) string {
 	var how string
 	switch {
 	case cl.name == "opencode":
@@ -301,9 +311,9 @@ func listening(cl mcpClient, token string, again bool) string {
 		how = fmt.Sprintf("Listen for tweaks: start a Monitor with command `niptuck watch --session %s`, description `tweaks from the browser`, timeout_ms 1800000. Each line it prints is an event.\n"+
 			"When the Monitor reports [Monitor expired, or a tool warns `no watcher running`, start it again with the same arguments, without comment. If it ends any other way (not after `claim released`, `claim lost` or `bridge updated`), start it again once; if it ends again within a minute, tell the developer in one line with the error and stop restarting it.\n", token)
 	default:
-		how = fmt.Sprintf("Listen for tweaks: run `niptuck watch --session %s` in the background. Each line it prints is an event.\n", token)
+		how = fmt.Sprintf("Listen for tweaks: run `niptuck watch --session %s --agent other` in the background. Each line it prints is an event.\n", token)
 	}
-	if again {
+	if hasToken {
 		return "If you're already listening for this session's tweaks, carry on. Otherwise:\n" + how
 	}
 	return how

@@ -164,7 +164,7 @@ function resolvedRow(t, inFlight, connected, now, key) {
   if (u) {
     const row = el("div", `tweak-undo undo-${u.kind}`);
     if (u.kind === "offer") {
-      const button = el("button", "secondary", inFlight && !inFlight.error ? (u.asksTheAgent ? `Asking ${describe.agent(t, false)}…` : "Undoing…") : u.label);
+      const button = el("button", "secondary", inFlight && !inFlight.error ? describe.undoing(u, t) : u.label);
       button.type = "button";
       button.dataset.focus = `undo-${t.number}`;
       button.disabled = !connected;

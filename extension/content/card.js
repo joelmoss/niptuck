@@ -516,7 +516,8 @@
     const { status, statusText, request, thread, answer, box } = parts;
     const s = ns.describe.status(tweak);
     const unanswered = ns.describe.unanswered(tweak);
-    const withClaude = ns.describe.WITH_CLAUDE.has(tweak?.status) ? " with-claude" : "";
+    // Claude's spark stands in for the dot only while Claude Code has it.
+    const withClaude = ns.describe.claudeMark(tweak) ? " with-claude" : "";
     const statusClass = `status ${ns.describe.classes(tweak)}${unanswered || s.quiet ? " unanswered" : ""}${withClaude}`;
     if (status.className !== statusClass) status.className = statusClass;
     if (statusText.textContent !== s.text) {
@@ -704,8 +705,7 @@
     if (undoButton.disabled !== !connected) undoButton.disabled = !connected;
     const busy = String(Boolean(mode.undoing));
     if (undoButton.getAttribute("aria-disabled") !== busy) undoButton.setAttribute("aria-disabled", busy);
-    const tweak = ns.page.tweak(mode.number);
-    const label = mode.undoing ? (u?.asksTheAgent ? `Asking ${ns.describe.agent(tweak, false)}…` : "Undoing…") : (u?.label ?? "Undo");
+    const label = mode.undoing ? ns.describe.undoing(u, ns.page.tweak(mode.number)) : (u?.label ?? "Undo");
     iconLabel(undoButton, "undo", label);
     const why = u?.kind === "offer" ? mode.undoError || (connected ? "" : "Not connected to Niptuck") : "";
     if (undoError.textContent !== why) undoError.textContent = why;

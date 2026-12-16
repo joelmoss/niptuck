@@ -173,8 +173,14 @@ func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), 
 // It exits at once for a session with no claims, and after "claim released"
 // once none are left.
 func watch(c *context, args []string) error {
+	// --agent names the agent whose step a bridge updated line gives:
+	// claude-code (the Monitor's, and the default) or other.
+	agent := "claude-code"
+	if len(args) == 2 && args[0] == "--agent" {
+		agent, args = args[1], nil
+	}
 	if len(args) != 0 {
-		return usageError("usage: niptuck watch --session <token>")
+		return usageError("usage: niptuck watch --session <token> [--agent claude-code|other]")
 	}
 	if c.session == "" {
 		return errNoSession
@@ -186,7 +192,7 @@ func watch(c *context, args []string) error {
 		printed = time.Now()
 	}, nil)
 	if err == nil && end.updated {
-		fmt.Fprintln(c.Stdout, bridgeUpdated("claude-code", end.patterns))
+		fmt.Fprintln(c.Stdout, bridgeUpdated(agent, end.patterns))
 	}
 	return err
 }
@@ -250,7 +256,7 @@ func work(c *context, args []string) error {
 	return err
 }
 
-// The status commands Claude finishes a step with: one tweak and Claude's
+// The status commands the agent finishes a step with: one tweak and the agent's
 // message, sent as POST /tweaks/:n/status. Each prints "tweak <n>: <status>".
 var (
 	done    = withMessage("done", "done", "one sentence on what you changed")
@@ -268,10 +274,7 @@ func withMessage(name, status, what string) func(*context, []string) error {
 		if err != nil {
 			return err
 		}
-		msg, err := c.message(args[1])
-		if err != nil {
-			return err
-		}
+		msg := args[1]
 		cl, err := c.client()
 		if err != nil {
 			return err
@@ -313,7 +316,7 @@ func queue(c *context, args []string) error {
 	return errors.Join(refusals...)
 }
 
-// plan posts Claude's optional plan on a tweak it's working on.
+// plan posts the agent's optional plan on a tweak it's working on.
 func plan(c *context, args []string) error {
 	const usage = "plan needs number and message: a short plan naming the file you're changing"
 	if len(args) != 2 {
@@ -323,10 +326,7 @@ func plan(c *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	msg, err := c.message(args[1])
-	if err != nil {
-		return err
-	}
+	msg := args[1]
 	cl, err := c.client()
 	if err != nil {
 		return err
@@ -366,7 +366,7 @@ func (c *context) post(cl *client, path string, body map[string]string) error {
 		fmt.Fprintf(c.Stdout, "tweak %d: undo declined, change kept\n", out.Number)
 	case out.Undo == "undone":
 		fmt.Fprintf(c.Stdout, "tweak %d: undone\n", out.Number)
-	case out.Status == "withdrawn": // the developer took it back: Claude's last word kept the change
+	case out.Status == "withdrawn": // the developer took it back: the agent's last word kept the change
 		fmt.Fprintf(c.Stdout, "tweak %d: withdrawn, change kept for Undo\n", out.Number)
 	default:
 		fmt.Fprintf(c.Stdout, "tweak %d: %s\n", out.Number, out.Status)
@@ -407,19 +407,10 @@ func undone(c *context, args []string) error {
 	if err != nil {
 		return err
 	}
-	msg, err := c.message(args[1])
-	if err != nil {
-		return err
-	}
+	msg := args[1]
 	cl, err := c.client()
 	if err != nil {
 		return err
 	}
 	return c.post(cl, fmt.Sprintf("/tweaks/%d/undone", n), map[string]string{"message": msg})
-}
-
-// message is a message argument. It is the tool's own argument, so "-" is
-// just a dash.
-func (c *context) message(arg string) (string, error) {
-	return arg, nil
 }

@@ -36,6 +36,23 @@ test("a tweak names the agent of the session that holds its page", () => {
   const nothing = { status: "done", url: "https://e.localhost/", change: { state: "nothing-recorded", files: [], checked: false }, ...held("opencode") };
   assert.equal(undo(nothing).label, "Ask OpenCode to undo");
   assert.ok(undo(nothing).asksTheAgent, "the card knows this undo goes to the agent");
+  // While its answer is on the way, the button says who's on it.
+  const { undoing } = ns.describe;
+  assert.equal(undoing(undo(nothing), nothing), "Asking OpenCode…");
+  const recorded = { ...nothing, change: { state: "recorded", files: [{ path: "a.css" }], unrecorded: [], checked: true } };
+  assert.equal(undoing(undo(recorded), recorded), "Undoing…");
+});
+
+// While the agent has a tweak, the card shows Claude's spark in place of
+// the status dot: only for Claude Code, never another agent's session.
+test("the card shows Claude's mark only while Claude Code has the tweak", () => {
+  const { claudeMark } = ns.describe;
+  const held = (agent) => ({ heldBy: { folder: "~/dev/ernie", listening: true, agent } });
+  assert.equal(claudeMark({ status: "working", ...held("claude-code") }), true);
+  assert.equal(claudeMark({ status: "question", ...held("claude-code") }), true);
+  assert.equal(claudeMark({ status: "done", ...held("claude-code") }), false, "not once it's done");
+  assert.equal(claudeMark({ status: "working", ...held("opencode") }), false);
+  assert.equal(claudeMark({ status: "working" }), false, "no session holding the page");
 });
 
 // One way to say a length of time, everywhere Niptuck shows one (the CLI's

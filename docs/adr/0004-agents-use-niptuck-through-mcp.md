@@ -21,6 +21,7 @@ A prototype confirmed the route in OpenCode 2.5.1 with a free non-Claude model: 
 - Under Events, OpenCode subscribes through an automation. Ending a stream pauses that automation and tells the session nothing, so the bridge sends a last `claim released` or `claim lost` event first, and the release tool tells the model to delete its subscription.
 - An open event stream counts as the session checking in, so an idle session's claims don't lapse.
 - OpenCode sessions never exit, so the OpenCode plugin ends a session when it is archived or deleted: it releases the session's claims and ends its capture, as Claude Code's session-end hook does on exit and `/clear`. A session left open keeps its pages until they are released or claimed from another session.
+- The link from an agent's own session ID to the token is a file in the state folder, written by the `claimed` hook from the claim tool's result; the bridge never learns the agent's ID. The edit hook then finds the session, or finds none and stops, without contacting the bridge, as ADR 0001's hook must be quick.
 - Subagent edits count in both agents. OpenCode runs a subagent in a child session with its own ID, so its edit hook resolves the child to its top-level session before matching the token.
 - Delivery is still confirmed in two stages: the event cursor advancing marks a tweak delivered, and `work`, `queue` or `decline` confirm it. Unconfirmed tweaks are sent again as `again:` events.
 - An agent with no edit hook still works, but its tweaks record no change, so Undo becomes "Ask the agent to undo".
