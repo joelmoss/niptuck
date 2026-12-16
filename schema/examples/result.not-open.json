@@ -2,5 +2,5 @@
   "type": "result",
   "ref": "w5",
   "error": "not-open",
-  "message": "Claude has finished this tweak, so there's nothing to withdraw: resolve it instead"
+  "message": "The agent has finished this tweak, so there's nothing to withdraw: resolve it instead"
 }

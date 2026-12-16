@@ -11,9 +11,31 @@ const at = (iso, ms) => Date.parse(iso) + ms;
 
 test("each status reads as the card shows it", () => {
   assert.equal(status({ status: "sent" }).text, "Waiting for a session");
-  assert.equal(status({ status: "delivered" }).text, "Claude has it");
+  assert.equal(status({ status: "delivered" }).text, "The agent has it");
   assert.equal(status({ status: "done" }).text, "Change saved");
   assert.equal(status({ status: "done" }).tone, "done");
+});
+
+// The card names the session holding the page by its agent: Claude Code,
+// OpenCode, or "the agent" for one Niptuck doesn't know (or no session).
+test("a tweak names the agent of the session that holds its page", () => {
+  const { thread, undo } = ns.describe;
+  const held = (agent) => ({ heldBy: { folder: "~/dev/ernie", listening: true, agent } });
+  assert.equal(status({ status: "delivered", ...held("claude-code") }).text, "Claude Code has it");
+  assert.equal(status({ status: "question", ...held("opencode") }).text, "OpenCode has a question");
+  assert.equal(status({ status: "delivered", ...held("other") }).text, "The agent has it");
+  const entries = [
+    { from: "you", kind: "request", text: "make it green" },
+    { from: "claude", kind: "plan", text: "Editing a.css" },
+    { from: "claude", kind: "reason", text: "it comes from the CMS" },
+  ];
+  assert.deepEqual(
+    thread({ entries, ...held("opencode") }).map((e) => e.label),
+    ["OpenCode's plan", "Why OpenCode declined"],
+  );
+  const nothing = { status: "done", url: "https://e.localhost/", change: { state: "nothing-recorded", files: [], checked: false }, ...held("opencode") };
+  assert.equal(undo(nothing).label, "Ask OpenCode to undo");
+  assert.ok(undo(nothing).asksTheAgent, "the card knows this undo goes to the agent");
 });
 
 // One way to say a length of time, everywhere Niptuck shows one (the CLI's
@@ -40,8 +62,8 @@ test("a length of time reads in its largest whole unit", () => {
 
 test("while working, the card counts the time since it started", () => {
   const t = { status: "working", statusAt: "2026-11-26T10:00:00.000Z" };
-  assert.equal(status(t, at(t.statusAt, 12_400)).text, "Claude is working on it · 12 s");
-  assert.equal(status(t, at(t.statusAt, 65 * 60_000)).text, "Claude is working on it · 1 h");
+  assert.equal(status(t, at(t.statusAt, 12_400)).text, "The agent is working on it · 12 s");
+  assert.equal(status(t, at(t.statusAt, 65 * 60_000)).text, "The agent is working on it · 1 h");
 });
 
 test("pins and the card share the status classes: the tone, and working", () => {
@@ -55,15 +77,15 @@ test("pins and the card share the status classes: the tone, and working", () => 
 test("every status reads as the card shows it, and declined is never success", () => {
   const read = (s) => ({ ...status({ status: s }) });
   assert.deepEqual(read("queued"), { text: "Queued", tone: "sent" });
-  assert.deepEqual(read("question"), { text: "Claude has a question", tone: "question" });
+  assert.deepEqual(read("question"), { text: "The agent has a question", tone: "question" });
   assert.deepEqual(read("declined"), { text: "Declined", tone: "ended" });
   assert.equal(ns.describe.classes({ status: "declined" }), "tone-ended");
 });
 
-test("after a reply the tweak waits for Claude again, and says so", () => {
+test("after a reply the tweak waits for the agent again, and says so", () => {
   const replied = { status: "sent", entries: [{ kind: "request" }, { kind: "question" }, { kind: "reply" }] };
   assert.deepEqual({ ...status(replied) }, { text: "Reply sent", tone: "sent" });
-  assert.equal(status({ ...replied, status: "delivered" }).text, "Claude has your reply");
+  assert.equal(status({ ...replied, status: "delivered" }).text, "The agent has your reply");
 });
 
 test("the thread is the conversation after the request, each entry labelled", () => {
@@ -81,11 +103,11 @@ test("the thread is the conversation after the request, each entry labelled", ()
   assert.deepEqual(
     thread(t).map((e) => [e.kind, e.label, e.text]),
     [
-      ["plan", "Claude's plan", "Editing buttons.css"],
-      ["question", "Claude asks", "Solid or outline?"],
+      ["plan", "The agent's plan", "Editing buttons.css"],
+      ["question", "The agent asks", "Solid or outline?"],
       ["reply", "You replied", "outline"],
-      ["reason", "Why Claude declined", "it comes from the CMS"],
-      ["summary", "Claude", "made it green"],
+      ["reason", "Why the agent declined", "it comes from the CMS"],
+      ["summary", "The agent", "made it green"],
     ],
   );
   assert.equal(thread(undefined).length, 0);
@@ -104,7 +126,7 @@ test("each entry carries its classes, and whether to announce it", () => {
   assert.deepEqual(
     thread(t).map((e) => [e.className, e.announce]),
     [
-      ["entry kind-question from-claude", "Claude asks: Solid or outline?"],
+      ["entry kind-question from-claude", "The agent asks: Solid or outline?"],
       ["entry kind-reply from-you", ""], // the developer's own words aren't read back
       ["entry kind-notice from-bridge", "Niptuck: passed to another session"],
     ],
@@ -129,11 +151,11 @@ test("Send again hides until its resend shows, and only for that resend", () => 
   assert.deepEqual({ ...resendOffer(unanswered(2), undefined, now) }, { offer: true, sentAt: undefined });
 });
 
-test("a delivered tweak Claude hasn't picked up after two resends says so, from the wait and the resends", () => {
+test("a delivered tweak the agent hasn't picked up after two resends says so, from the wait and the resends", () => {
   const { unanswered } = ns.describe;
   const waiting = { status: "delivered", resends: 2, againAt: "2026-11-26T10:09:00.000Z" };
-  const busy = "Claude hasn't picked this up. The session may be busy.";
-  assert.equal(status(waiting, at(waiting.againAt, -1)).text, "Claude has it", "still waiting");
+  const busy = "The agent hasn't picked this up. The session may be busy.";
+  assert.equal(status(waiting, at(waiting.againAt, -1)).text, "The agent has it", "still waiting");
   assert.equal(unanswered(waiting, at(waiting.againAt, -1)), false);
   assert.deepEqual({ ...status(waiting, at(waiting.againAt, 0)) }, { text: busy, tone: "sent" });
   assert.equal(unanswered(waiting, at(waiting.againAt, 0)), true);
@@ -162,7 +184,7 @@ test("a tweak waiting on a session that isn't listening says so, naming its fold
   // Listening, or no longer waiting on the session: as before.
   assert.equal(status({ status: "sent", heldBy: { ...deaf, listening: true } }).text, "Waiting for a session");
   assert.equal(status({ status: "queued", heldBy: deaf }).text, "Queued");
-  assert.equal(status({ status: "question", heldBy: deaf }).text, "Claude has a question");
+  assert.equal(status({ status: "question", heldBy: deaf }).text, "The agent has a question");
 });
 
 test("a lapsed session's tweak says it stopped responding, and lists the files it already changed, with no Undo", () => {
@@ -243,8 +265,8 @@ test("a finished change offers Undo, then says where the undo is", () => {
   // Declined after edits: Undo too.
   assert.equal(undo(tweak("declined")).label, "Undo");
   // Nothing recorded, but something changed (or no repo to check): Ask Claude.
-  assert.equal(undo(tweak("done", { state: "nothing-recorded", files: [], unrecorded: [file("b.rb")] })).label, "Ask Claude to undo");
-  assert.equal(undo(tweak("done", { state: "nothing-recorded", files: [], checked: false })).label, "Ask Claude to undo");
+  assert.equal(undo(tweak("done", { state: "nothing-recorded", files: [], unrecorded: [file("b.rb")] })).label, "Ask the agent to undo");
+  assert.equal(undo(tweak("done", { state: "nothing-recorded", files: [], checked: false })).label, "Ask the agent to undo");
   // Nothing changed: no Undo. Never while Claude works or asks.
   assert.equal(undo(tweak("done", { state: "nothing-recorded", files: [] })), null);
   assert.equal(undo(tweak("working")), null);
@@ -255,9 +277,9 @@ test("a finished change offers Undo, then says where the undo is", () => {
   // no session claiming the page, the command that brings one.
   assert.deepEqual({ ...undo(tweak("done", { state: "undo-requested", files: [file("a.css"), file("b.css")], conflicts: 1 })) }, {
     kind: "asked",
-    text: "Undo needs Claude: 1 of 2 files changed since",
+    text: "Undo needs the agent: 1 of 2 files changed since",
   });
-  assert.equal(undo(tweak("done", { state: "undo-requested", files: [], unrecorded: [file("b.rb")] })).text, "Undo needs Claude: no edits were recorded");
+  assert.equal(undo(tweak("done", { state: "undo-requested", files: [], unrecorded: [file("b.rb")] })).text, "Undo needs the agent: no edits were recorded");
   assert.deepEqual({ ...undo(tweak("done", { state: "undo-requested", conflicts: 1, waiting: true })) }, {
     kind: "waiting",
     text: "Needs a session to resolve: run",
@@ -273,7 +295,7 @@ test("a finished change offers Undo, then says where the undo is", () => {
   ];
   assert.deepEqual(
     thread({ entries }).map((e) => e.label),
-    ["You undid it", "Claude undid it"],
+    ["You undid it", "The agent undid it"],
   );
 });
 

@@ -16,7 +16,7 @@ const MaxResends = 2
 
 // ErrPickedUp refuses Send again on a tweak Claude has already confirmed.
 // It is shown on the card as it is.
-var ErrPickedUp = errors.New("Claude has picked this up already")
+var ErrPickedUp = errors.New("The agent has picked this up already")
 
 // Resend sends again every delivered tweak whose wait of after is over and
 // which has had fewer than MaxResends again: lines, and returns them.

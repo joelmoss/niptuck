@@ -205,7 +205,7 @@ func TestAReplyIsInTheAskingSessionsInbox(t *testing.T) {
 // The card shows a refused reply's error as it is: each says what to do.
 func TestReplyRefusalsSayWhatToDo(t *testing.T) {
 	for err, want := range map[error]string{
-		ErrNotAsked:   "Claude has no question on this tweak, so there's nothing to answer: send a new tweak instead",
+		ErrNotAsked:   "The agent has no question on this tweak, so there's nothing to answer: send a new tweak instead",
 		ErrBlankReply: "Write your answer first",
 	} {
 		if err.Error() != want {

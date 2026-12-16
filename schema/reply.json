@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/joelmoss/niptuck/schema/reply.json",
   "title": "reply",
-  "description": "To the bridge on the WebSocket: the developer's answer to Claude's question, from the card. Answered by a result with the tweak's number; the tweak-replied event follows.",
+  "description": "To the bridge on the WebSocket: the developer's answer to the agent's question, from the card. Answered by a result with the tweak's number; the tweak-replied event follows.",
   "type": "object",
   "properties": {
     "type": {

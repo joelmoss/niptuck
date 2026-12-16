@@ -184,7 +184,7 @@
         tweaks.set(n, msg.tweak);
         ns.page.redraw();
         if (msg.toast) {
-          if (kept) ns.toast(`Claude has a question about tweak ${n}`);
+          if (kept) ns.toast(`${ns.describe.agent(msg.tweak)} has a question about tweak ${n}`);
         } else ns.panel.asked(n);
         break;
       }
