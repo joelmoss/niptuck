@@ -55,14 +55,8 @@ func (s *mcpServer) clientOf(params json.RawMessage) mcpClient {
 	return s.legacy
 }
 
-// agent is the session's agent as the bridge records it.
-func (cl mcpClient) agent() string {
-	switch cl.name {
-	case "claude-code", "opencode":
-		return cl.name
-	}
-	return "other"
-}
+// kind is the calling agent, as Niptuck talks to it.
+func (cl mcpClient) kind() agentKind { return agentNamed(cl.name) }
 
 func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 	var p struct {
@@ -204,7 +198,7 @@ func (s *mcpServer) command(session string) (*context, *bytes.Buffer, *bytes.Buf
 func updatedLine(cl mcpClient, err error) (string, bool) {
 	var refused *refusal
 	if errors.As(err, &refused) && refused.updated() {
-		return bridgeUpdated(cl.agent(), refused.patterns), true
+		return bridgeUpdated(cl.kind().name, refused.patterns), true
 	}
 	return "", false
 }
@@ -254,7 +248,7 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 		return failed(err)
 	}
 	var se struct{ ID string }
-	if err := bc.call("POST", "/sessions", map[string]string{"agent": cl.agent(), "folder": c.Dir}, &se); err != nil {
+	if err := bc.call("POST", "/sessions", map[string]string{"agent": cl.kind().name, "folder": c.Dir}, &se); err != nil {
 		return failed(err)
 	}
 	bc.session = se.ID
@@ -264,7 +258,7 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 	}
 	text := fmt.Sprintf("claimed %s\nSession token: %s\n\n%s", made.Pattern, se.ID, listening(cl, se.ID, a.Session != ""))
 	warnings := append(made.Warnings, lines(errOut.String())...)
-	if cl.name == "claude-code" {
+	if cl.kind().allowRules {
 		if w := allowRulesMissing(c); w != "" {
 			warnings = append(warnings, w)
 		}
@@ -294,25 +288,10 @@ func allowRulesMissing(c *context) string {
 	return fmt.Sprintf("allow rules missing: add %s to permissions.allow in %s, or Niptuck may stop for permission", strings.Join(quoted, " and "), file)
 }
 
-// listening says how this agent listens for the session's tweaks: an
-// Events subscription where it has them (OpenCode's as an automation), or
-// niptuck watch where it doesn't (Claude Code's under Monitor).
+// listening says how this agent listens for the session's tweaks; with
+// hasToken (a later claim), only if it isn't already.
 func listening(cl mcpClient, token string, hasToken bool) string {
-	var how string
-	switch {
-	case cl.name == "opencode":
-		code := fmt.Sprintf("return { send: { prompt: %q + input.event.data.line } };", "Niptuck (session "+token+"): ")
-		how = fmt.Sprintf("Listen for tweaks with one automation: call automation.create with\n"+
-			"{\"name\": \"Niptuck tweaks (%s)\", \"trigger\": {\"type\": \"event\", \"server\": \"niptuck\", \"event\": \"tweaks\", \"args\": {\"session\": %q}}, \"action\": {\"type\": \"code\", \"code\": %q}}\n"+
-			"If this conversation has a paused one for this session from an earlier claim, resume it instead.\n", token, token, code)
-	case cl.events:
-		how = fmt.Sprintf("Listen for tweaks: subscribe to this server's tweaks event with {\"session\": %q}. Each event's line is one of the events in this server's instructions.\n", token)
-	case cl.name == "claude-code":
-		how = fmt.Sprintf("Listen for tweaks: start a Monitor with command `niptuck watch --session %s`, description `tweaks from the browser`, timeout_ms 1800000. Each line it prints is an event.\n"+
-			"When the Monitor reports [Monitor expired, or a tool warns `no watcher running`, start it again with the same arguments, without comment. If it ends any other way (not after `claim released`, `claim lost` or `bridge updated`), start it again once; if it ends again within a minute, tell the developer in one line with the error and stop restarting it.\n", token)
-	default:
-		how = fmt.Sprintf("Listen for tweaks: run `niptuck watch --session %s --agent other` in the background. Each line it prints is an event.\n", token)
-	}
+	how := cl.kind().listen(token, cl.events)
 	if hasToken {
 		return "If you're already listening for this session's tweaks, carry on. Otherwise:\n" + how
 	}
@@ -320,12 +299,4 @@ func listening(cl mcpClient, token string, hasToken bool) string {
 }
 
 // releasedListening tells the agent how to stop listening after a release.
-func releasedListening(cl mcpClient) string {
-	switch {
-	case cl.name == "opencode":
-		return "Once the session has no claims left, delete its Niptuck tweaks automation.\n"
-	case cl.events:
-		return "Once the session has no claims left, its tweaks events end by themselves.\n"
-	}
-	return "Once the session has no claims left, its watcher exits by itself.\n"
-}
+func releasedListening(cl mcpClient) string { return cl.kind().stop(cl.events) }

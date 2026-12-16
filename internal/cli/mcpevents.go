@@ -151,7 +151,7 @@ func (s *mcpServer) stream(id json.RawMessage, params json.RawMessage) {
 		at := cursor
 		mu.Unlock()
 		// No sequence of its own: an ID that changes with what it follows.
-		line := bridgeUpdated(cl.agent(), end.patterns)
+		line := bridgeUpdated(cl.kind().name, end.patterns)
 		mu.Lock()
 		notify("notifications/events/event", map[string]any{
 			"eventId": "niptuck-updated", "name": "tweaks", "timestamp": time.Now().UTC().Format(time.RFC3339Nano),
