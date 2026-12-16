@@ -3,12 +3,17 @@ name: niptuck
 description: Claim pages of a running app and handle tweaks sent from the Niptuck Chrome extension.
 ---
 
-Use Niptuck's MCP tools and follow the server's instructions for handling tweaks. Keep the
+Use only the registered Niptuck MCP tools. Use tool search if needed. If `claim` or `wait`
+is unavailable, stop and ask the developer to check `/mcp`. For a local development build,
+suggest `codex --no-daemon` from the terminal with the Niptuck exports. Never launch a server
+or send JSON-RPC through shell tools: this bypasses the claim hook and breaks Undo.
+
+Follow the server's instructions for handling tweaks. Keep the
 session token and latest cursor in this conversation. Edit with apply_patch so Undo works.
 
 - A URL or pattern: call claim with the absolute project directory as `folder`, reusing this
-  conversation's token if present. Relay warnings,
-  tell the developer they can Option-click an element, then listen as described below.
+  conversation's token if present. Relay warnings, tell the developer they can Option-click
+  an element, then listen as described below.
 - `listen`: resume listening with this conversation's token. If missing, ask for a URL.
 - `release` with an optional pattern: call release with this conversation's token and the
   pattern if supplied. Report the result and stop.

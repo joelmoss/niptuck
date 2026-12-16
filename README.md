@@ -181,11 +181,17 @@ codex plugin add niptuck@niptuck
 export NIPTUCK_BIN="$PWD/dist/niptuck"
 export NIPTUCK_PORT=47401
 export NIPTUCK_STATE_DIR="$(mktemp -d)"
-codex
+codex --no-daemon
 ```
 
+`--no-daemon` makes Codex inherit the three exports from this terminal. A shared server started
+earlier can pick up the released binary instead and fail with `unknown command "mcp"`.
+
 In `/hooks`, review the claim, patch and session-end hooks. In `/mcp`, check that `niptuck`
-includes `wait`. Load the repo's `extension/` in a separate Chrome profile, allow site access
+includes `wait` before claiming. If it's missing, check the exports and restart Codex from
+the same terminal with `--no-daemon`.
+
+Load the repo's `extension/` in a separate Chrome profile, allow site access
 and set **Niptuck's port** to `47401`. Start `node server.mjs 5173` in `fixtures/static/`
 in another terminal, then use `$niptuck:niptuck http://localhost:5173` in Codex. Send a tweak
 from Chrome, check Undo, then run `$niptuck:niptuck release`.
