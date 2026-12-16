@@ -5,15 +5,16 @@
   </picture>
 </h1>
 
-Point at any element of your running web app in Chrome, describe a **tweak**, and the Claude Code
-session that claimed the page makes the change. You follow it in a card pinned to the element, and
-you can undo it. It works with any web app, without changes to the app.
+Point at any element of your running web app in Chrome, describe a **tweak**, and the agent
+session that claimed the page makes the change: Claude Code or OpenCode, with any model. You follow
+it in a card pinned to the element, and you can undo it. It works with any web app, without changes
+to the app.
 
 ```
-Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──CLI──  Claude Code session
-  overlay, pins,                           tweaks, claims, changes,           /niptuck skill,
-  card, side panel                         inbox, screenshots                 Monitor watcher,
-                                                                              undo hook
+Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <──HTTP──  niptuck mcp, hooks  <──MCP──  agent session
+  overlay, pins,                           tweaks, claims, changes,             (and niptuck watch)            (Claude Code, OpenCode):
+  card, side panel                         inbox, screenshots                                                  /niptuck, MCP tools,
+                                                                                                               Events or a watcher
 ```
 
 > **Status**: released. v1.0.0 is the first public release ([releases](https://github.com/joelmoss/niptuck/releases)),
@@ -22,15 +23,27 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 
 ## Install
 
-1. In Claude Code, add the marketplace and install the plugin:
+1. Install the plugin for your agent.
+
+   **Claude Code**: add the marketplace and install the plugin:
 
    ```
    /plugin marketplace add joelmoss/niptuck
    /plugin install niptuck@niptuck
    ```
 
-   The plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS arm64
-   and Intel, Linux x64 and arm64; Windows x64 is untested) and checks its SHA-256.
+   **OpenCode**: add the plugin to your global `opencode.json`. It follows the releases within the
+   major version, so it updates itself:
+
+   ```jsonc
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "plugins": ["github:joelmoss/niptuck#semver:^1::path:plugins/opencode"]
+   }
+   ```
+
+   Either plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS
+   arm64 and Intel, Linux x64 and arm64; Windows x64 is untested) and checks its SHA-256.
 
 2. Run `/niptuck <url>` once (below). The first run starts the bridge, which writes the Chrome
    extension to `~/.local/state/niptuck/extension/`.
@@ -44,16 +57,18 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 4. Open the Niptuck side panel and click **Allow access**, once. Without site access ⌥-click
    does nothing.
 
-When the skill offers to add `"Bash(niptuck *)"` to your allow list, say yes: it stops later turns
-from waiting on a permission prompt.
+In Claude Code, when the claim offers to add `"mcp__plugin_niptuck_niptuck"` and
+`"Bash(niptuck watch *)"` to your allow list, say yes: it stops later turns from waiting on a
+permission prompt (an existing `"Bash(niptuck *)"` already covers the second). In OpenCode, the
+plugin lets Niptuck's own tools run without asking, unless a rule of yours denies them.
 
 ## Use
 
-In the Claude Code session working on your app:
+In the agent session working on your app (Claude Code or OpenCode; the command is the same):
 
 | Command | Does |
 |---|---|
-| `/niptuck http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening |
+| `/niptuck http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening (Claude Code runs a watcher under its Monitor; OpenCode subscribes to Niptuck's `tweaks` event) |
 | `/niptuck` | lists the current claims |
 | `/niptuck release [pattern]` | releases one claim, or all of this session's |
 
@@ -67,15 +82,20 @@ Then, on a claimed page in Chrome:
   with a reason. **Undo** on the card reverses the change.
 - **⌥⇧N** opens the side panel, **⌥⇧H** hides or shows the site's pins.
 
-Claude gets a brief for each tweak: your request, the elements, their styles and markup, a
+The agent gets a brief for each tweak: your request, the elements, their styles and markup, a
 screenshot, and where their source lives. It finds the source from React, Vue 3 and Svelte
 development builds, Rails template annotations, Proscenium CSS module names and the page's
 stylesheets. Changes are never committed for you.
 
+The card names the session's agent ("Claude Code is working on it", "OpenCode has it"). Under the
+hood every agent drives Niptuck through one MCP server, `niptuck mcp`, whose tools and instructions
+are the same everywhere ([ADR 0004](docs/adr/0004-agents-use-niptuck-through-mcp.md)).
+
 ## Uninstall
 
-`/plugin uninstall niptuck@niptuck` (and `/plugin marketplace remove niptuck`), remove the extension
-in `chrome://extensions`, and delete `~/.local/state/niptuck/`.
+In Claude Code, `/plugin uninstall niptuck@niptuck` (and `/plugin marketplace remove niptuck`); in
+OpenCode, remove the plugin entry from `opencode.json`. Then remove the extension in
+`chrome://extensions`, and delete `~/.local/state/niptuck/`.
 
 ## Working on Niptuck
 
@@ -96,7 +116,7 @@ every Claude Code session, with no environment variables and no new session. Set
 
 1. In any Claude Code session: `/plugin marketplace add ~/dev/tweak`, then
    `/plugin install niptuck@niptuck`, then `/reload-plugins`. A marketplace added from a local path
-   loads the plugin in place, so edits to the skill, hooks and launcher take effect at the next
+   loads the plugin in place, so edits to the skill, hooks, MCP config and launcher take effect at the next
    `/reload-plugins`, whatever the version says.
 2. `make install`: builds the binary, stamped with the plugin's version, into the folder the
    launcher looks in before downloading.
@@ -111,7 +131,8 @@ Then `/niptuck <url>` in any session, on any app. After a change:
 - **Go**: `make install` again. It stops the running bridge; a watcher starts the new one within
   about 10 seconds, and claims carry over.
 - **Extension**: click reload on Niptuck in `chrome://extensions`.
-- **Skill or hooks**: `/reload-plugins` in the sessions using them.
+- **Skill, hooks or MCP config**: `/reload-plugins` in the sessions using them. The MCP server's
+  tools and instructions are in the binary: they change with `make install`, once the agent restarts the server (`/reload-plugins`).
 
 This is the live Niptuck, not an isolated one. The launcher runs whatever is in
 `~/.local/state/niptuck/bin/<version>/` for its version and downloads nothing while it's

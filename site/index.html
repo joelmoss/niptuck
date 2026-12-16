@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Niptuck: point at it, say what to change</title>
-  <meta name="description" content="Point at any element of your running web app in Chrome, describe a tweak, and the Claude Code session working in your repo makes the change. Any web app, no changes to it.">
+  <meta name="description" content="Point at any element of your running web app in Chrome, describe a tweak, and the Claude Code or OpenCode session working in your repo makes the change. Any web app, no changes to it.">
   <link rel="icon" href="assets/favicon.ico" sizes="32x32">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Niptuck">
   <meta property="og:title" content="Niptuck: point at it, say what to change">
-  <meta property="og:description" content="Point at any element of your running web app in Chrome, describe a tweak, and the Claude Code session working in your repo makes the change. Any web app, no changes to it.">
+  <meta property="og:description" content="Point at any element of your running web app in Chrome, describe a tweak, and the Claude Code or OpenCode session working in your repo makes the change. Any web app, no changes to it.">
   <meta property="og:url" content="https://developwithstyle.com/niptuck/">
   <meta property="og:image" content="https://developwithstyle.com/niptuck/assets/share-card.png">
   <meta property="og:image:width" content="1200">
@@ -53,7 +53,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <h1 id="hero-title" data-revision="1"><span>Point at it.</span> <span>Say what to change.</span></h1>
-          <p class="lede">Any web app, no changes to it. <span class="combo"><kbd>⌥</kbd>-click</span> an element in Chrome or select some text, and say what to change. Your Claude Code session edits the source, and the page reloads when it's done.</p>
+          <p class="lede">Any web app, no changes to it. <span class="combo"><kbd>⌥</kbd>-click</span> an element in Chrome or select some text, and say what to change. Your Claude Code or OpenCode session edits the source, with any model, and the page reloads when it's done.</p>
           <div class="try">
             <button class="button" type="button" id="try-it" aria-describedby="try-note">Try it on this page</button>
             <p class="try-note" id="try-note"><span class="on-pointer">Or <span class="combo"><kbd>⌥</kbd>-click</span> anything on this sheet.</span><span class="on-touch">Tap it, then tap anything on this sheet.</span> A simulation: nothing leaves the page.</p>
@@ -99,7 +99,7 @@
               </span>
             </div>
             <div class="tb-foot">
-              <span>Then load the Chrome extension and claim a page</span>
+              <span>Using OpenCode? Add one plugin line to opencode.json. Then load the Chrome extension and claim a page</span>
               <a href="docs/">Getting started</a>
             </div>
           </section>
@@ -108,14 +108,14 @@
 
       <section class="section how" id="how" aria-labelledby="how-title" tabindex="-1">
         <div class="section-head">
-          <h2 id="how-title">Your own Claude Code session does the work, even one that's already open.</h2>
+          <h2 id="how-title">Your own agent session does the work, even one that's already open.</h2>
         </div>
 
         <ol class="flow">
           <li class="part">
             <span class="keynote" aria-hidden="true">1</span>
             <h3>Claim the page</h3>
-            <p>In your Claude Code session, tell Niptuck which pages you want to tweak.</p>
+            <p>In your Claude Code or OpenCode session, tell Niptuck which pages you want to tweak.</p>
             <pre class="snippet"><code>/niptuck http://localhost:3000/*</code></pre>
           </li>
           <li class="part">
@@ -130,8 +130,8 @@
             <p>Your session edits the source. A card pinned to the element follows it through:</p>
             <ul class="state-list">
               <li><span class="status" data-tone="sent">Waiting for a session</span></li>
-              <li><span class="status" data-tone="sent">Claude has it</span></li>
-              <li><span class="status" data-tone="working">Claude is working on it</span></li>
+              <li><span class="status" data-tone="sent">Claude Code has it</span></li>
+              <li><span class="status" data-tone="working">Claude Code is working on it</span></li>
               <li><span class="status" data-tone="done">Change saved</span></li>
             </ul>
           </li>
@@ -142,20 +142,20 @@
           <div class="wire-link"><span>127.0.0.1</span></div>
           <div class="wire-node"><strong>niptuck bridge</strong><span>a small local server</span></div>
           <div class="wire-link"><span>niptuck watch</span></div>
-          <div class="wire-node"><strong>Claude Code</strong><span>your session, in your repo</span></div>
-          <figcaption id="wire-caption">The browser only talks to a bridge on your own machine. What you point at reaches Claude as part of your Claude Code conversation.</figcaption>
+          <div class="wire-node"><strong>Your agent</strong><span>Claude Code or OpenCode, in your repo</span></div>
+          <figcaption id="wire-caption">The browser only talks to a bridge on your own machine. What you point at reaches your agent as part of your session's conversation.</figcaption>
         </figure>
       </section>
 
       <section class="section any-app" id="any-app" aria-labelledby="any-title" tabindex="-1">
         <div class="section-head">
           <h2 id="any-title">Any web app. Nothing to add to it.</h2>
-          <p>No SDK, no script tag, no build plugin. Niptuck reads what your page already exposes in development, and tells Claude where to look.</p>
+          <p>No SDK, no script tag, no build plugin. Niptuck reads what your page already exposes in development, and tells the agent where to look.</p>
         </div>
         <div class="table-wrap" role="region" aria-labelledby="where-caption" tabindex="0">
           <table>
-            <caption id="where-caption">Where Claude is told to look</caption>
-            <thead><tr><th scope="col">Your app</th><th scope="col">Claude gets</th></tr></thead>
+            <caption id="where-caption">Where the agent is told to look</caption>
+            <thead><tr><th scope="col">Your app</th><th scope="col">The agent gets</th></tr></thead>
             <tbody>
               <tr><th scope="row">React 18 and 19, development build</th><td>The component's file and line, and the components it renders inside</td></tr>
               <tr><th scope="row">Vue 3, development build</th><td>The component's file</td></tr>
@@ -174,8 +174,8 @@
         <div class="general-notes">
           <p class="gn-title" id="notes-title">General notes</p>
           <ol class="notes" aria-labelledby="notes-title">
-            <li><h3>Every tweak has a card</h3><p>Pinned to the element, from the moment you send it to <span class="status" data-tone="done">Change saved</span>. Claude can ask you a question there, or decline with a reason.</p></li>
-            <li><h3>Undo is one click</h3><p>Niptuck records what Claude edits for each tweak. Undo reverses it, even if you've changed the same file since.</p></li>
+            <li><h3>Every tweak has a card</h3><p>Pinned to the element, from the moment you send it to <span class="status" data-tone="done">Change saved</span>. The agent can ask you a question there, or decline with a reason.</p></li>
+            <li><h3>Undo is one click</h3><p>Niptuck records what the agent edits for each tweak. Undo reverses it, even if you've changed the same file since.</p></li>
             <li><h3>Nothing is committed</h3><p>Changes land in your working tree. What goes into git is still your call.</p></li>
             <li><h3>No server, no telemetry</h3><p>The extension talks to a bridge on 127.0.0.1. Niptuck itself sends nothing anywhere else.</p></li>
           </ol>
@@ -186,7 +186,7 @@
         <div class="close-copy">
           <h2 id="close-title">Two commands, one extension, then point at something.</h2>
           <p class="close-next"><a href="docs/">Getting started</a> walks through each step, and takes about five minutes.</p>
-          <p class="requires">Needs Chrome 116 or later and Claude Code, on macOS or Linux. Windows builds exist but are untested.</p>
+          <p class="requires">Needs Chrome 116 or later and Claude Code or OpenCode, on macOS or Linux. Windows builds exist but are untested.</p>
         </div>
         <section class="title-block" aria-labelledby="close-block-title">
           <div class="tb-id">
