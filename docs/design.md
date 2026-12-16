@@ -255,7 +255,7 @@ carries it.
 Each event (one line, see [Event lines](#event-lines)) wakes the session in one of two ways,
 whichever its agent supports. The claim tool's result says which, with the exact call or command.
 
-- **MCP Events** (OpenCode today). `niptuck mcp` advertises the Events extension with one event type,
+- **MCP Events** (OpenCode and Claude Code's opt-in beta). `niptuck mcp` advertises one event type,
   `tweaks`, push delivery only: its argument is the session token, its payload the tweak's number
   (when the line is about one) and the line. OpenCode subscribes through one automation, which the
   claim's result spells out: an event trigger on the `niptuck` server's `tweaks` event with the
@@ -265,8 +265,8 @@ whichever its agent supports. The claim tool's result says which, with the exact
   The prototype (OpenCode 2.5.1, a free non-Claude model) woke an idle session about 2.7 seconds
   after a tweak. Any other agent that declares Events is told to subscribe to `tweaks` with
   `{"session": "<token>"}`.
-- **`niptuck watch` under Claude Code's Monitor** (Claude Code, which doesn't support MCP Events
-  yet). `/niptuck` starts a Monitor running `niptuck watch --session <token>`, which long-polls the
+- **`niptuck watch` under Claude Code's Monitor** when Claude Code doesn't advertise MCP Events.
+  `/niptuck` starts a Monitor running `niptuck watch --session <token>`, which long-polls the
   bridge's inbox and prints one short line per event. Each line arrives in the session as a Monitor
   event, which starts a turn in an idle session: verified in the prototype in the terminal, and in a
   desktop-app Code session (Claude Code 2.1.332) with the app in front and in the background, waking
@@ -279,8 +279,8 @@ whichever its agent supports. The claim tool's result says which, with the exact
 Either way the line reaches the session as an ordinary message, which is acceptable only because it
 carries the developer's own words and never page text.
 
-There is no channel launcher. When Claude Code supports MCP Events, its `/niptuck` drops the Monitor
-step.
+Claude Code uses one route per session. The claim chooses by the client's advertised Events
+capability, not by version or environment variables.
 
 ### Codex CLI: listening during a turn
 
@@ -1153,7 +1153,7 @@ sends its last line (`claim released: …` or `claim lost: …`), then `notifica
 - In Claude Code, the claim tool checks the settings files whose allow lists Claude Code merges: the
   user's (`$CLAUDE_CONFIG_DIR` or `~/.claude`), the project's `.claude/settings.json`, and its
   `.claude/settings.local.json`, which is also read at the repo root (the main checkout's for a
-  worktree). It looks for two rules: `mcp__plugin_niptuck_niptuck` (or `…__*`), for the tools, and
+  worktree). It checks `mcp__plugin_niptuck_niptuck` (or `…__*`) for the tools. Only Monitor needs
   `Bash(niptuck watch *)`, for the watcher, which `Bash(niptuck watch:*)`, `Bash(niptuck *)` (the v1
   rule), `Bash(niptuck:*)`, `Bash` and `Bash(*)` also cover. For each one missing it warns `allow rule
   missing: add "…" to permissions.allow in ~/.claude/settings.json, or Niptuck may stop for
@@ -1241,7 +1241,8 @@ handling tweaks: follow them.
 
 - **A URL or pattern**: call `claim` with it, passing `session` if an earlier claim in this
   conversation returned a token. Relay each warning in one line, then start listening exactly as
-  its result says: a Monitor running `niptuck watch --session <token>`.
+  its result says: subscribe to the `tweaks` event or start a Monitor running
+  `niptuck watch --session <token>`. Use only the route the claim selected.
 - **Nothing**: call `claims`, show the result in a short list, and stop. Claim nothing.
 - **`release`, optionally with a pattern**: call `release` with this conversation's token (and
   the pattern), say what was released, and stop.
@@ -1929,7 +1930,7 @@ Status after the build. Each item is done (with where), or left for the manual c
 - a list of tweaks across all pages
 - intent and severity labels, output detail levels, freehand drawing, design mode
 - the channel launcher
-- MCP Events for Claude Code and Codex once they can wake idle sessions with them
+- MCP Events for Codex once it can wake idle sessions with them
 - webhook and poll delivery of the `tweaks` event (push only)
 - the bridge as a launchd service
 - the Chrome Web Store

@@ -389,8 +389,26 @@ func TestMCPAnOverlappingClaimIsRefused(t *testing.T) {
 	}
 }
 
-// Claude Code has no Events yet: its claim says to start a Monitor running
-// niptuck watch with the token. It speaks the older protocol.
+func TestMCPClaudeCodeWithEventsNeedsOnlyTheToolsRule(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"), "CLAUDE_CONFIG_DIR="+t.TempDir())
+	a.meta = modernMeta("claude-code")
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost"})
+	tok := token(t, r)
+	if !strings.Contains(r.text(), `subscribe to this server's tweaks event with {"session": "`+tok+`"}`) {
+		t.Fatal(r.text())
+	}
+	var text string
+	for _, block := range r.Content {
+		text += block.Text
+	}
+	if !strings.Contains(text, "mcp__plugin_niptuck_niptuck") || strings.Contains(text, "niptuck watch") {
+		t.Fatal(text)
+	}
+}
+
+// Without the Events beta, Claude Code still needs a Monitor.
 func TestMCPClaimInClaudeCodeStartsAWatcher(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
