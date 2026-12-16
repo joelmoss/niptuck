@@ -286,10 +286,11 @@ step.
 
 The experimental Codex plugin shares Claude Code's launcher. Codex starts it from the plugin
 folder, so its `claim` tool requires the absolute project folder. `NIPTUCK_AGENT=codex` selects
-that schema and adds `wait` to the MCP tools. A wait reads the same inbox as the watcher, for up
-to 25 seconds. The next call passes the last cursor as `after` to acknowledge the previous batch.
-Two empty waits end the turn. `$niptuck:niptuck listen` resumes it. Unlike the two wake-up routes
-above, this can't start a turn in an idle session.
+that schema and adds `wait` to the MCP tools. A wait keeps polling the watcher's inbox until an
+event arrives, the last claim ends or about five minutes pass. Codex renews the call even after
+an empty batch, passing the last cursor as `after` to acknowledge the previous batch. Listening
+keeps the turn active. `$niptuck:niptuck listen` resumes it after interruption. Unlike the two
+wake-up routes above, this can't start a turn in an idle session.
 
 The post-claim and session-end hooks use Codex's `session_id` with a separate `codex` link.
 Before `apply_patch`, the edit hook reads the patch from `tool_input.command` and records the

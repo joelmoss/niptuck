@@ -47,7 +47,8 @@ session token and latest cursor in this conversation. Edit with apply_patch so U
   pattern if supplied. Report the result and stop.
 - No argument: call claims, list the claims and stop.
 
-While listening, call wait with the token and, after the first response, the last cursor as
-`after`. Handle each batch before waiting again. Stop on an error, no remaining claims or
-an interruption. After two consecutive empty waits, end the turn and tell the developer
-they can use `$niptuck:niptuck listen` to resume. Never start a separate shell watcher.
+Keep the turn active while listening. Call `wait` with the token and, after the first response,
+the last cursor as `after`. Handle each batch, then call `wait` again. On an empty batch, renew
+immediately without comment. If Code Mode returns a running cell, wait for that same cell to
+finish before starting another call. Stop on interruption, error or no remaining claims.
+Never start a separate shell watcher.

@@ -4,6 +4,7 @@
       "command": "./bin/niptuck",
       "cwd": ".",
       "args": ["mcp"],
+      "tool_timeout_sec": 420,
       "env": { "NIPTUCK_AGENT": "codex" },
       "env_vars": ["NIPTUCK_BIN", "NIPTUCK_PORT", "NIPTUCK_STATE_DIR"]
     }

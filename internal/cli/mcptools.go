@@ -108,7 +108,7 @@ func (s *mcpServer) callTool(id json.RawMessage, params json.RawMessage) {
 			s.result(id, toolOut{text: "after must be a non-negative cursor", isError: true}.result())
 			return
 		}
-		ctx, cancel := stdctx.WithCancel(stdctx.Background())
+		ctx, cancel := stdctx.WithCancel(s.ctx)
 		defer cancel()
 		s.streams.Store(string(id), func() { cancel() })
 		defer s.streams.Delete(string(id))

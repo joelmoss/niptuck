@@ -54,10 +54,13 @@ type inboxBatch struct {
 	Lines  []inboxLine
 }
 
-// waitBatch lets Codex listen during a turn. The first read returns immediately
-// even for an empty inbox, so follow it with one long poll in that case. Only
-// the next call acknowledges the returned lines: an interrupted wait loses none.
+// Keep empty polls inside the server. Renew the tool call before Codex's
+// 420-second timeout, leaving room for a final inbox request (up to 60s).
+const codexRenewAfter = 5 * time.Minute
+
+// Only the next call acknowledges the returned lines: an interrupted wait loses none.
 func (c *context) waitBatch(ctx stdctx.Context, after *int64) error {
+	renew := c.clock().Add(codexRenewAfter)
 	cl, err := c.connect()
 	if err != nil {
 		return err
@@ -72,7 +75,7 @@ func (c *context) waitBatch(ctx stdctx.Context, after *int64) error {
 		if err := cl.callWithin(inboxTimeout, "GET", path, nil, &in); err != nil {
 			return err
 		}
-		if after == nil && len(in.Lines) == 0 && in.Claims > 0 {
+		if len(in.Lines) == 0 && in.Claims > 0 && c.clock().Before(renew) {
 			after = &in.Seq
 			continue
 		}
@@ -83,7 +86,7 @@ func (c *context) waitBatch(ctx stdctx.Context, after *int64) error {
 		if in.Claims == 0 {
 			fmt.Fprintln(c.Stdout, "no claims left: stop listening")
 		} else if len(in.Lines) == 0 {
-			fmt.Fprintln(c.Stdout, "no events")
+			fmt.Fprintln(c.Stdout, "no events: call wait again with this cursor as after")
 		}
 		return nil
 	}
