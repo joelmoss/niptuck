@@ -8,9 +8,8 @@ allowed-tools: mcp__plugin_niptuck_niptuck, Bash(niptuck watch *)
 
 # /niptuck
 
-The developer points at part of their running app in Chrome, writes a **tweak**, and it arrives
-here. Niptuck's MCP server (tools `mcp__plugin_niptuck_niptuck__*`) carries the instructions for
-handling tweaks: follow them.
+Follow Niptuck's MCP instructions (`mcp__plugin_niptuck_niptuck__*`). For tweaks and manual
+Undo, use `Edit`, `Write` or `NotebookEdit`. Shell edits bypass the Undo hook.
 
 ## Arguments: $ARGUMENTS
 

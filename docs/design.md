@@ -1220,48 +1220,20 @@ claims left and any remaining lines have been sent.
 
 ### The /niptuck skill
 
-`/niptuck` takes the same arguments in both agents: a URL or pattern claims it, nothing lists the
+`/niptuck` takes the same arguments in Claude Code and OpenCode: a URL or pattern claims it, nothing lists the
 claims, and `release [<pattern>]` releases one claim or all of the session's. It only claims, lists
 or releases, and starts listening as the claim's result says; how to handle tweaks is in the MCP
 server's instructions.
 
-In Claude Code it is a skill in the plugin. The skill text, as agreed (frontmatter: `name: niptuck`,
-so bare `/niptuck` works alongside `/niptuck:niptuck`; `disable-model-invocation: true`, so only the
-developer starts a claim; `allowed-tools` grants the tools and the watcher for the turn), kept the same
-as `plugins/niptuck/skills/niptuck/SKILL.md` by `npm run check:consistency`:
+Only the developer can invoke the [Claude Code skill](../plugins/niptuck/skills/niptuck/SKILL.md),
+as `/niptuck` or `/niptuck:niptuck`. Its `allowed-tools` grants the MCP tools and watcher for the
+turn. It checks for Events before claiming, then follows the claim's choice of Events or Monitor.
 
-````markdown
----
-name: niptuck
-description: Claim pages of your running app for this session, so tweaks sent from the Niptuck Chrome extension arrive here and get made.
-disable-model-invocation: true
-argument-hint: "[<url> | release [<pattern>]]"
-allowed-tools: mcp__plugin_niptuck_niptuck, Bash(niptuck watch *)
----
+The [OpenCode command](../plugins/opencode/index.js) uses the `niptuck_*` tools. It creates or
+resumes one automation for the session's `tweaks` event and deletes it after the last release.
 
-# /niptuck
-
-The developer points at part of their running app in Chrome, writes a **tweak**, and it arrives
-here. Niptuck's MCP server (tools `mcp__plugin_niptuck_niptuck__*`) carries the instructions for
-handling tweaks: follow them.
-
-## Arguments: $ARGUMENTS
-
-- **A URL or pattern**: first look up `McpEvents` with ToolSearch. If available, call `McpEvents`
-  with no arguments to list events before claiming. If unavailable, continue with the claim.
-  Call `claim` with the URL or pattern and this conversation's `session` token if it has one.
-  Relay each warning in one line. Follow the claim's instructions: use `McpEvents` to subscribe
-  to `tweaks` or start a Monitor running `niptuck watch --session <token>`. Never start both.
-- **Nothing**: call `claims`, show the result in a short list, and stop. Claim nothing.
-- **`release`, optionally with a pattern**: call `release` with this conversation's token (and
-  the pattern), say what was released, and stop.
-````
-
-In OpenCode, `/niptuck` is a command the plugin adds (`command()` in `plugins/opencode/index.js`). It
-sends the session the same text without the frontmatter, naming the tools `niptuck_*`, with two
-differences: after a claim it starts listening with the one automation the claim's result gives,
-subscribing to the `tweaks` event; and after a release it does what the result says about that
-automation (delete it once the session has no claims left).
+The [Codex CLI skill](../plugins/niptuck/codex/skills/niptuck/SKILL.md) uses `$niptuck:niptuck`
+with the same arguments, plus `listen` to resume waiting during an active turn.
 
 ## In the browser
 
@@ -1492,7 +1464,7 @@ shows depends on what was recorded:
   (`tweak 12 undo-conflict: no edits recorded, undo by hand`). The `undo` tool then returns the agent's
   summary and the unrecorded files, and a declined undo leaves the change `nothing-recorded`.
 - **Nothing changed**: no Undo.
-- While `undo-requested`: "Undo needs Claude Code: 1 of 2 files changed since" (or "no edits were
+- While `undo-requested`: "Undo needs {agent}: 1 of 2 files changed since" (or "no edits were
   recorded"), naming the agent; afterwards "Undone", or the agent's reason if it declined the undo, and Undo again.
 
 ## Testing
@@ -1849,7 +1821,7 @@ On every push and pull request:
 | `go` | `gofmt` check, `go vet`, `go test -race` on Ubuntu and macOS; a cross-compile of all five targets (Windows is build-only); the Go licence check (`scripts/notices`) |
 | `js` | `node --test` for the extension's unit and contract tests |
 | `e2e` | Puppeteer and pinned Chrome for Testing (new headless) on Ubuntu, with the test copy of the unpacked extension loaded, against the fixture apps and a real development bridge (branded Chrome 137+ no longer loads unpacked extensions from the command line); needs Go, Node and Ruby; see [Testing](#testing) |
-| `consistency` | the version in `plugin.json`, the OpenCode plugin's `package.json`, `manifest.json` and both launchers agree; the OpenCode plugin's launcher, checksums and licence equal the Claude Code plugin's; the skill equals [its text here](#the-niptuck-skill); `claude plugin validate plugins/niptuck` passes |
+| `consistency` | the version in `plugin.json`, the OpenCode plugin's `package.json`, `manifest.json` and both launchers agree; the OpenCode plugin's launcher, checksums and licence equal the Claude Code plugin's; [the skill link](#the-niptuck-skill) points to the shipped skill; Claude Code validates the plugin and marketplace |
 
 ### Releasing
 
