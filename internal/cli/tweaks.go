@@ -1,6 +1,7 @@
 package cli
 
 import (
+	stdctx "context"
 	"errors"
 	"fmt"
 	"io"
@@ -39,28 +40,39 @@ const watchStartAfter = 10 * time.Second
 
 var errWatchNoClaims = errors.New("this session has no claims: run niptuck claim <url> first, then niptuck watch")
 
-// watch long-polls the session's inbox and prints one line per event, at
-// most one every linePace, acknowledging each as soon as it is printed
-// (asking for what comes after it), so the bridge hands out again only what
-// wasn't printed. It exits at once for a session with no claims, and after
-// "claim released" once none are left.
+// inboxLine is one line of a session's inbox: its sequence (where to ask
+// after next), the tweak it is about (0: none) and its text.
+type inboxLine struct {
+	Seq   int64
+	Tweak int64
+	Text  string
+}
+
+// followEnd is how following a session's inbox ended without an error.
+type followEnd struct {
+	// updated is set when a newer bridge refused this protocol: its plugin
+	// is too old. patterns are the session's claims, to claim again.
+	updated  bool
+	patterns []string
+}
+
+// follow long-polls the session's inbox from after (-1: where the last
+// watcher left off), calling emit for each line and acknowledging it as
+// soon as emit returns (asking for what comes after it), so the bridge
+// hands out again only what wasn't emitted. at gets the cursor after each
+// read, for heartbeats. The long-poll is the session's watcher. It ends
+// after the lines of a read that leaves the session no claims, when a newer
+// bridge refuses its protocol, or when ctx is done (ctx.Err()); a session
+// with no claims to start with is errWatchNoClaims.
 //
 // A bridge that doesn't answer, or fails, is asked again with backoff; after
-// watchStartAfter without an answer, watch starts one itself, saying nothing
-// about it (docs/design.md, "When the bridge or extension is down"). Only a
-// refusal (such as another protocol) or a bridge that can't be started ends
-// it otherwise.
-func watch(c *context, args []string) error {
-	if len(args) != 0 {
-		return usageError("usage: niptuck watch")
-	}
-	if c.session == "" {
-		return errNoSession
-	}
-	after := int64(-1) // where the last watcher left off
+// watchStartAfter without an answer, follow starts one itself, saying
+// nothing about it (docs/design.md, "When the bridge or extension is down").
+// Only a refusal (such as another protocol) or a bridge that can't be
+// started ends it otherwise.
+func (c *context) follow(ctx stdctx.Context, after int64, emit func(inboxLine), at func(int64)) (followEnd, error) {
 	first, attempt := true, 0
-	var printed time.Time // when the last line went out
-	var down time.Time    // since when no bridge has answered; zero while one does
+	var down time.Time // since when no bridge has answered; zero while one does
 	startAfter := c.knob("NIPTUCK_TEST_WATCH_START_AFTER", watchStartAfter)
 	retry := func() {
 		d := watchBackoff[min(attempt, len(watchBackoff)-1)]
@@ -71,12 +83,15 @@ func watch(c *context, args []string) error {
 				d = left
 			}
 		}
-		c.wait(d)
+		c.waitFor(ctx, d)
 	}
 	for {
+		if err := ctx.Err(); err != nil {
+			return followEnd{}, err
+		}
 		cl, err := c.running()
 		if err != nil {
-			return err // a handover that failed both ways
+			return followEnd{}, err // a handover that failed both ways
 		}
 		if cl == nil {
 			if down.IsZero() {
@@ -87,10 +102,11 @@ func watch(c *context, args []string) error {
 				continue
 			}
 			if cl, err = c.started(); err != nil {
-				return err
+				return followEnd{}, err
 			}
 			down = time.Time{}
 		}
+		cl.ctx = ctx
 		path := "/inbox"
 		if after >= 0 {
 			path += "?after=" + strconv.FormatInt(after, 10)
@@ -98,19 +114,17 @@ func watch(c *context, args []string) error {
 		var in struct {
 			Seq    int64
 			Claims int
-			Lines  []struct {
-				Seq  int64
-				Text string
-			}
+			Lines  []inboxLine
 		}
 		err = cl.callWithin(inboxTimeout, "GET", path, nil, &in)
 		var refused *refusal
 		switch {
+		case ctx.Err() != nil:
+			return followEnd{}, ctx.Err()
 		case errors.As(err, &refused) && refused.updated():
-			fmt.Fprintln(c.Stdout, bridgeUpdated(refused.patterns))
-			return nil
+			return followEnd{updated: true, patterns: refused.patterns}, nil
 		case errors.As(err, &refused) && refused.status < 500:
-			return err
+			return followEnd{}, err
 		case errors.As(err, &refused):
 			// It answered, so it's running: no start, only a wait.
 			retry()
@@ -125,13 +139,11 @@ func watch(c *context, args []string) error {
 		attempt, down = 0, time.Time{}
 		// A fresh read holds no old releases, so lines here are this watcher's.
 		if first && in.Claims == 0 && len(in.Lines) == 0 {
-			return errWatchNoClaims
+			return followEnd{}, errWatchNoClaims
 		}
 		first = false
 		for i, l := range in.Lines {
-			time.Sleep(time.Until(printed.Add(linePace)))
-			fmt.Fprintln(c.Stdout, l.Text)
-			printed = time.Now()
+			emit(l)
 			if i < len(in.Lines)-1 {
 				// Acknowledge this one now: the rest are already here, so the
 				// bridge answers at once. A failed ack only means a repeat; the
@@ -141,16 +153,42 @@ func watch(c *context, args []string) error {
 		}
 		// Asking after in.Seq next acknowledges the last line.
 		after = in.Seq
+		if at != nil {
+			at(after)
+		}
 		if in.Claims == 0 {
-			// No next poll: acknowledge now, or the next watcher prints them
+			// No next poll: acknowledge now, or the next watcher emits them
 			// again. The bridge acknowledges before it would hold the request,
 			// so a short wait is enough; a failed ack only means a repeat.
 			if len(in.Lines) > 0 {
 				cl.callWithin(ackTimeout, "GET", "/inbox?after="+strconv.FormatInt(after, 10), nil, nil)
 			}
-			return nil
+			return followEnd{}, nil
 		}
 	}
+}
+
+// watch prints the session's inbox, one line per event, at most one every
+// linePace: for an agent without MCP Events, such as Claude Code's Monitor.
+// It exits at once for a session with no claims, and after "claim released"
+// once none are left.
+func watch(c *context, args []string) error {
+	if len(args) != 0 {
+		return usageError("usage: niptuck watch --session <token>")
+	}
+	if c.session == "" {
+		return errNoSession
+	}
+	var printed time.Time // when the last line went out
+	end, err := c.follow(stdctx.Background(), -1, func(l inboxLine) {
+		time.Sleep(time.Until(printed.Add(linePace)))
+		fmt.Fprintln(c.Stdout, l.Text)
+		printed = time.Now()
+	}, nil)
+	if err == nil && end.updated {
+		fmt.Fprintln(c.Stdout, bridgeUpdated("claude-code", end.patterns))
+	}
+	return err
 }
 
 // updated reports whether this refusal is a newer bridge's, for this
@@ -160,15 +198,22 @@ func (r *refusal) updated() bool {
 	return r.code == "protocol" && !version.Older(r.version, version.Version)
 }
 
-// bridgeUpdated is the watcher's last line when a newer bridge refuses its
-// protocol, naming what to claim again once the plugin is reloaded. The
-// claims stay meanwhile, and the session ID survives /reload-plugins.
-func bridgeUpdated(patterns []string) string {
+// bridgeUpdated is the last line when a newer bridge refuses this
+// protocol, naming the agent's step to update Niptuck and what to claim
+// again afterwards. The claims stay meanwhile.
+func bridgeUpdated(agent string, patterns []string) string {
 	again := "/niptuck <url>"
 	if len(patterns) > 0 {
 		again = "/niptuck " + strings.Join(patterns, " and /niptuck ")
 	}
-	return "bridge updated: run /reload-plugins, then " + again + " again"
+	step := "run /reload-plugins"
+	switch agent {
+	case "opencode":
+		step = "run opencode plugin update"
+	case "other":
+		step = "update Niptuck's MCP server"
+	}
+	return "bridge updated: " + step + ", then " + again + " again"
 }
 
 // tweakArg reads a tweak number.

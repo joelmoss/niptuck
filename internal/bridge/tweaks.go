@@ -112,8 +112,10 @@ func (b *Bridge) tweakJSON(t store.Tweak) tweakOut {
 }
 
 type lineOut struct {
-	Seq  int64  `json:"seq"`
-	Text string `json:"text"`
+	Seq int64 `json:"seq"`
+	// Tweak is the tweak the line is about, if any: the tweaks event's number.
+	Tweak int64  `json:"tweak,omitempty"`
+	Text  string `json:"text"`
 }
 
 type inboxOut struct {
@@ -225,7 +227,10 @@ func (b *Bridge) inbox(w http.ResponseWriter, r *http.Request) {
 			b.internal(w, err)
 			return
 		}
-		if len(in.Events) > 0 || in.Claims == 0 {
+		// A fresh read (no after) is answered at once, so a new watcher
+		// learns where it stands: the cursor an MCP stream's heartbeat
+		// carries from the start.
+		if len(in.Events) > 0 || in.Claims == 0 || after < 0 {
 			b.replyInbox(w, in)
 			return
 		}
@@ -247,7 +252,11 @@ func (b *Bridge) replyInbox(w http.ResponseWriter, in store.Inbox) {
 	out := inboxOut{Seq: in.Seq, Claims: in.Claims, Lines: []lineOut{}}
 	for _, e := range in.Events {
 		if text := b.line(e); text != "" {
-			out.Lines = append(out.Lines, lineOut{Seq: e.Seq, Text: text})
+			l := lineOut{Seq: e.Seq, Text: text}
+			if e.Tweak != nil {
+				l.Tweak = e.Tweak.Number
+			}
+			out.Lines = append(out.Lines, l)
 		}
 	}
 	reply(w, 200, out)

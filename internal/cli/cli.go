@@ -4,6 +4,7 @@
 package cli
 
 import (
+	stdctx "context"
 	"errors"
 	"fmt"
 	"io"
@@ -98,6 +99,20 @@ func (c *context) wait(d time.Duration) {
 		return
 	}
 	time.Sleep(d)
+}
+
+// waitFor is wait, cut short when ctx is done.
+func (c *context) waitFor(ctx stdctx.Context, d time.Duration) {
+	if c.sleep != nil {
+		c.sleep(d)
+		return
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+	case <-ctx.Done():
+	}
 }
 
 func (c *context) clock() time.Time {

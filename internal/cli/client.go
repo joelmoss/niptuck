@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	stdctx "context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +25,8 @@ type client struct {
 	session string
 	http    *http.Client
 	warn    func(string) // prints the bridge's warnings; nil (a hook) prints nothing
+	// ctx, when set, cancels its requests: a stream's long-poll.
+	ctx stdctx.Context
 }
 
 // connect finds the running bridge, handing over from an older one, or
@@ -144,7 +147,11 @@ func (cl *client) send(timeout time.Duration, method, path string, body any) ([]
 		raw, _ := json.Marshal(body)
 		rd = bytes.NewReader(raw)
 	}
-	r, err := http.NewRequest(method, fmt.Sprintf("http://127.0.0.1:%d%s", cl.port, path), rd)
+	ctx := cl.ctx
+	if ctx == nil {
+		ctx = stdctx.Background()
+	}
+	r, err := http.NewRequestWithContext(ctx, method, fmt.Sprintf("http://127.0.0.1:%d%s", cl.port, path), rd)
 	if err != nil {
 		return nil, err
 	}
