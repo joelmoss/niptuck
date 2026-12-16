@@ -85,8 +85,8 @@ In the Claude Code or OpenCode session working on your app:
 | `/niptuck release [pattern]` | releases one claim, or all of this session's |
 
 In **Codex CLI**, use `$niptuck:niptuck http://localhost:3000/*` to claim and listen. Send
-tweaks while the turn is active. After two empty waits (about 50 seconds), Codex stops listening
-but keeps the claim until it lapses. Run `$niptuck:niptuck listen` to resume, or
+tweaks while the turn is active. Codex renews the wait automatically, even when no tweaks arrive.
+Press Esc to interrupt listening, then use `$niptuck:niptuck listen` to resume or
 `$niptuck:niptuck release` to release. A tweak can't wake an idle Codex conversation.
 
 Then, on a claimed page in Chrome:

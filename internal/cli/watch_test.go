@@ -54,6 +54,11 @@ func inbox(seq, claims int, lines ...map[string]any) map[string]any {
 
 func (f *fakeInbox) watch(t *testing.T) error {
 	t.Helper()
+	return watch(f.command(t), nil)
+}
+
+func (f *fakeInbox) command(t *testing.T) *context {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(bridge.HeaderVersion, "1.0.0")
 		if r.URL.Path != "/inbox" {
@@ -71,8 +76,53 @@ func (f *fakeInbox) watch(t *testing.T) error {
 	_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
 	state := t.TempDir()
 	os.WriteFile(filepath.Join(state, "bridge.json"), []byte(fmt.Sprintf(`{"port": %s}`, port)), 0o600)
-	c := &context{Env: Env{Getenv: func(string) string { return "" }, Stdout: f, Stderr: f}, cfg: config.Config{StateDir: state}, session: "s1"}
-	return watch(c, nil)
+	return &context{Env: Env{Getenv: func(string) string { return "" }, Stdout: f, Stderr: f}, cfg: config.Config{StateDir: state}, session: "s1"}
+}
+
+func TestCodexWaitKeepsListeningAcrossEmptyPolls(t *testing.T) {
+	f := &fakeInbox{answer: func(after string) map[string]any {
+		switch after {
+		case "":
+			return inbox(1, 1)
+		case "1":
+			return inbox(2, 1)
+		case "2":
+			return inbox(3, 1)
+		default:
+			return inbox(4, 1, line(4, "tweak 1 new: green"))
+		}
+	}}
+	if err := f.command(t).waitBatch(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	f.assertLog(t, "poll", "ask after 1", "ask after 2", "ask after 3",
+		"print cursor: 4", "print tweak 1 new: green")
+}
+
+func TestCodexWaitRenewsFromTheLastEmptyCursor(t *testing.T) {
+	f := &fakeInbox{answer: func(after string) map[string]any {
+		if after == "9" {
+			return inbox(10, 1, line(10, "tweak 1 new: green"))
+		}
+		return inbox(9, 1)
+	}}
+	c := f.command(t)
+	now := time.Now()
+	c.now = func() time.Time {
+		now = now.Add(5 * time.Minute)
+		return now
+	}
+	after := int64(8)
+	if err := c.waitBatch(t.Context(), &after); err != nil {
+		t.Fatal(err)
+	}
+	f.assertLog(t, "ask after 8", "print cursor: 9", "print no events: call wait again with this cursor as after")
+	after = 9
+	if err := c.waitBatch(t.Context(), &after); err != nil {
+		t.Fatal(err)
+	}
+	f.assertLog(t, "ask after 8", "print cursor: 9", "print no events: call wait again with this cursor as after",
+		"ask after 9", "print cursor: 10", "print tweak 1 new: green")
 }
 
 func (f *fakeInbox) assertLog(t *testing.T, want ...string) {

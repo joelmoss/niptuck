@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	stdctx "context"
 	"encoding/json"
 	"io"
 	"sync"
@@ -42,10 +43,11 @@ type rpcIn struct {
 // mcpServer is one `niptuck mcp` process: one agent connection, which may
 // carry several sessions (each tool call names its session's token).
 type mcpServer struct {
+	ctx   stdctx.Context // cancelled when the agent closes stdin
 	c     *context
 	outMu sync.Mutex
 	out   io.Writer
-	// streams holds a cancel function per open events/stream, by request ID.
+	// streams holds a cancel function per open stream or wait, by request ID.
 	streams sync.Map
 	// wg is every request still being answered.
 	wg sync.WaitGroup
@@ -60,7 +62,8 @@ func runMCP(c *context, args []string) error {
 	if len(args) != 0 {
 		return usageError("usage: niptuck mcp")
 	}
-	s := &mcpServer{c: c, out: c.Stdout}
+	ctx, cancel := stdctx.WithCancel(stdctx.Background())
+	s := &mcpServer{ctx: ctx, c: c, out: c.Stdout}
 	sc := bufio.NewScanner(c.Stdin)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
@@ -70,11 +73,8 @@ func runMCP(c *context, args []string) error {
 		}
 		s.wg.Go(func() { s.handle(m) })
 	}
-	// The agent closed its end: stop the streams and finish what's running.
-	s.streams.Range(func(_, cancel any) bool {
-		cancel.(func())()
-		return true
-	})
+	// Include waits and streams still starting when the agent closed its end.
+	cancel()
 	s.wg.Wait()
 	return nil
 }
@@ -247,7 +247,7 @@ func mcpToolList(codex bool) []map[string]any {
 		tool("undone", "Report tweak n's change reversed by hand, with what you did.", object(map[string]any{"session": session, "number": number, "message": message("What you did")}, "session", "number", "message")),
 	}
 	if codex {
-		tools = append(tools, tool("wait", "Wait up to 25 seconds for this session's next batch of events. Omit after on the first call; then pass the last cursor to acknowledge that batch.", object(map[string]any{
+		tools = append(tools, tool("wait", "Wait for this session's next events. Omit after on the first call, then pass the last cursor. On an empty batch, call wait again immediately.", object(map[string]any{
 			"session": session,
 			"after":   map[string]any{"type": "integer", "minimum": 0},
 		}, "session")))

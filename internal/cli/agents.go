@@ -53,7 +53,7 @@ var agentKinds = map[string]agentKind{
 	"codex": {
 		name: "codex",
 		listen: func(token string, _ bool) string {
-			return fmt.Sprintf("Listen during this turn: call wait with session %s. Pass the last cursor as after on subsequent calls. Stop after two consecutive empty waits or when no claims remain.\n", token)
+			return fmt.Sprintf("Listen continuously: call wait with session %s. Pass the last cursor as after on subsequent calls. Keep waiting through empty batches until interrupted or no claims remain.\n", token)
 		},
 		stop:       func(bool) string { return "Once the session has no claims left, stop calling wait.\n" },
 		updateStep: "update the Niptuck plugin",
