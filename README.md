@@ -69,9 +69,9 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
 4. Open the Niptuck side panel and click **Allow access**, once. Without site access ⌥-click
    does nothing.
 
-In Claude Code, when the claim offers to add `"mcp__plugin_niptuck_niptuck"` and
-`"Bash(niptuck watch *)"` to your allow list, say yes: it stops later turns from waiting on a
-permission prompt (an existing `"Bash(niptuck *)"` already covers the second). In OpenCode, the
+In Claude Code, the claim checks `"mcp__plugin_niptuck_niptuck"` and, when using Monitor,
+`"Bash(niptuck watch *)"`. Allowing them stops later turns from waiting on a permission prompt
+(an existing `"Bash(niptuck *)"` already covers the second). In OpenCode, the
 plugin lets Niptuck's own tools run without asking, unless a rule of yours denies them.
 
 ## Use
@@ -80,9 +80,15 @@ In the Claude Code or OpenCode session working on your app:
 
 | Command | Does |
 |---|---|
-| `/niptuck http://localhost:3000/*` | claims the pages matching the pattern for this session and starts listening (Claude Code runs a watcher under its Monitor; OpenCode subscribes to Niptuck's `tweaks` event) |
+| `/niptuck http://localhost:3000/*` | claims the pages matching the pattern and starts listening via MCP Events or Claude Code's Monitor |
 | `/niptuck` | lists the current claims |
 | `/niptuck release [pattern]` | releases one claim, or all of this session's |
+
+To try [Claude Code's MCP Events beta](https://code.claude.com/docs/en/mcp#mcp-events), start
+an eligible interactive terminal session with
+`CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude`.
+Approve the `tweaks` subscription when prompted. Check `/tasks` to see it. When Claude Code
+doesn't advertise Events, Niptuck uses Monitor instead.
 
 In **Codex CLI**, use `$niptuck:niptuck http://localhost:3000/*` to claim and listen. Send
 tweaks while the turn is active. Codex renews the wait automatically, even when no tweaks arrive.

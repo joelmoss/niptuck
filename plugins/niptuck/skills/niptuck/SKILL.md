@@ -16,7 +16,8 @@ handling tweaks: follow them.
 
 - **A URL or pattern**: call `claim` with it, passing `session` if an earlier claim in this
   conversation returned a token. Relay each warning in one line, then start listening exactly as
-  its result says: a Monitor running `niptuck watch --session <token>`.
+  its result says: subscribe to the `tweaks` event or start a Monitor running
+  `niptuck watch --session <token>`. Use only the route the claim selected.
 - **Nothing**: call `claims`, show the result in a short list, and stop. Claim nothing.
 - **`release`, optionally with a pattern**: call `release` with this conversation's token (and
   the pattern), say what was released, and stop.

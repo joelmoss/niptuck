@@ -305,7 +305,7 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 	text := fmt.Sprintf("claimed %s\nSession token: %s\n\n%s", made.Pattern, se.ID, listening(cl, se.ID, a.Session != ""))
 	warnings := append(made.Warnings, lines(errOut.String())...)
 	if cl.kind().allowRules {
-		if w := allowRulesMissing(c); w != "" {
+		if w := allowRulesMissing(c, cl.events); w != "" {
 			warnings = append(warnings, w)
 		}
 	}
@@ -315,8 +315,11 @@ func (s *mcpServer) claim(cl mcpClient, a toolArgs) toolOut {
 // allowRulesMissing is Claude Code's warning that its settings don't allow
 // Niptuck's tools or its watcher without a prompt, naming the user's
 // settings file, where the developer is asked to add them; or "".
-func allowRulesMissing(c *context) string {
+func allowRulesMissing(c *context, events bool) string {
 	missing := allowrule.Missing(c.Getenv, c.Home, c.Dir)
+	if events {
+		missing = slices.DeleteFunc(missing, func(rule string) bool { return rule == allowrule.WatchRule })
+	}
 	if len(missing) == 0 {
 		return ""
 	}
