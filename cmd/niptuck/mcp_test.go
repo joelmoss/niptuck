@@ -402,6 +402,40 @@ func TestMCPClaimInOpenCodeGivesTheAutomation(t *testing.T) {
 	}
 }
 
+// A tool called without what it needs (a model can leave out a required
+// argument) is an error result saying what it needs, and nothing is sent.
+func TestMCPToolsNeedTheirArguments(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	for _, c := range []struct {
+		tool string
+		args map[string]any
+		want string
+	}{
+		{"claim", map[string]any{}, "claim needs url"},
+		{"work", map[string]any{"number": 1}, "work needs session"},
+		{"work", map[string]any{"session": "nt_x"}, "work needs number"},
+		{"work", map[string]any{"session": "nt_x", "number": 0}, "work needs number"},
+		{"plan", map[string]any{"session": "nt_x", "number": 1}, "plan needs message"},
+		{"ask", map[string]any{"session": "nt_x", "number": 1, "message": "  "}, "ask needs message"},
+		{"decline", map[string]any{"session": "nt_x", "message": "no"}, "decline needs number"},
+		{"queue", map[string]any{"session": "nt_x"}, "queue needs numbers"},
+		{"queue", map[string]any{"session": "nt_x", "numbers": []int{1, 0}}, "queue needs numbers"},
+		{"undone", map[string]any{"number": 1, "message": "x"}, "undone needs session"},
+		{"release", map[string]any{}, "release needs session"},
+	} {
+		r := a.call(c.tool, c.args)
+		if !r.IsError || !strings.HasPrefix(r.text(), c.want) {
+			t.Errorf("%s %v: error %v, %q, want %q…", c.tool, c.args, r.IsError, r.text(), c.want)
+		}
+	}
+	m := a.request("tools/call", map[string]any{"name": "rename", "arguments": map[string]any{}})
+	if m.Error == nil || m.Error.Code != -32602 {
+		t.Fatalf("an unknown tool answered %+v", m)
+	}
+}
+
 func TestMCPUnknownMethodIsMethodNotFound(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)

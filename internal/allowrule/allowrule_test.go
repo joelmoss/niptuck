@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -29,8 +30,18 @@ func (p *place) write(path, body string) {
 	}
 }
 
+func (p *place) missing() []string {
+	return Missing(func(k string) string { return p.env[k] }, p.home, p.dir)
+}
+
+// present reports whether the watcher's rule is covered, which most tests
+// check through Bash(niptuck *), the rule Niptuck asked for before ADR 0004.
 func (p *place) present() bool {
-	return Present(func(k string) string { return p.env[k] }, p.home, p.dir)
+	return !slices.Contains(p.missing(), WatchRule)
+}
+
+func watchCovered(home, dir string) bool {
+	return !slices.Contains(Missing(func(string) string { return "" }, home, dir), WatchRule)
 }
 
 func allow(rules ...string) string {
@@ -44,9 +55,9 @@ func allow(rules ...string) string {
 	return s + `]}}`
 }
 
-func TestNoSettingsMeansNoRule(t *testing.T) {
-	if newPlace(t).present() {
-		t.Fatal("present with no settings files")
+func TestNoSettingsMeansBothRulesAreMissing(t *testing.T) {
+	if got := newPlace(t).missing(); !slices.Equal(got, []string{ToolsRule, WatchRule}) {
+		t.Fatalf("missing %v", got)
 	}
 }
 
@@ -105,31 +116,36 @@ func TestInAGitRepoTheLocalFileIsAtTheRoot(t *testing.T) {
 	os.MkdirAll(sub, 0o700)
 
 	p.write(filepath.Join(p.dir, ".claude", "settings.json"), allow("Bash(niptuck *)"))
-	if Present(func(string) string { return "" }, p.home, sub) {
+	if watchCovered(p.home, sub) {
 		t.Error("the shared file was read from the repo root")
 	}
 	p.write(filepath.Join(p.dir, ".claude", "settings.local.json"), allow("Bash(niptuck *)"))
-	if !Present(func(string) string { return "" }, p.home, sub) {
+	if !watchCovered(p.home, sub) {
 		t.Error("the local file at the repo root not read from a subfolder")
 	}
 
 	git(t, p.dir, "commit", "-q", "--allow-empty", "-m", "start")
 	wt := filepath.Join(p.home, "dev", "app-wt")
 	git(t, p.dir, "worktree", "add", "-q", wt)
-	if !Present(func(string) string { return "" }, p.home, filepath.Join(wt)) {
+	if !watchCovered(p.home, wt) {
 		t.Error("a worktree didn't read the main checkout's local file")
 	}
 }
 
-// The permissions docs: `Bash(niptuck:*)` is the same as `Bash(niptuck *)`, and
-// `Bash(*)` is the same as `Bash`, which allows every command.
-func TestRulesThatCoverEveryTweakCommand(t *testing.T) {
+// The permissions docs: `Bash(x:*)` is the same as `Bash(x *)`, and
+// `Bash(*)` is the same as `Bash`, which allows every command. The rule
+// Niptuck asked for before ADR 0004, `Bash(niptuck *)`, still covers the
+// watcher.
+func TestRulesThatCoverTheWatcher(t *testing.T) {
 	for rule, want := range map[string]bool{
+		"Bash(niptuck watch *)": true,
+		"Bash(niptuck watch:*)": true,
 		"Bash(niptuck *)":       true,
 		"Bash(niptuck:*)":       true,
 		"Bash":                  true,
 		"Bash(*)":               true,
 		"Bash(niptuck claim *)": false,
+		"Bash(niptuck watch)":   false,
 		"Bash(niptuck)":         false,
 		"Bash(niptucks *)":      false,
 		"Bash(npm *)":           false,
@@ -140,6 +156,26 @@ func TestRulesThatCoverEveryTweakCommand(t *testing.T) {
 		p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(npm test)", rule))
 		if got := p.present(); got != want {
 			t.Errorf("%s: present = %v, want %v", rule, got, want)
+		}
+	}
+}
+
+// The permissions docs: a rule naming an MCP server allows all its tools,
+// as does its `__*` form. A plugin's server is named
+// plugin_<plugin>_<server>.
+func TestRulesThatCoverTheTools(t *testing.T) {
+	for rule, want := range map[string]bool{
+		"mcp__plugin_niptuck_niptuck":        true,
+		"mcp__plugin_niptuck_niptuck__*":     true,
+		"mcp__plugin_niptuck_niptuck__claim": false,
+		"mcp__niptuck":                       false,
+		"Bash(niptuck *)":                    false,
+		"Bash":                               false,
+	} {
+		p := newPlace(t)
+		p.write(filepath.Join(p.home, ".claude", "settings.json"), allow("Bash(npm test)", rule))
+		if got := !slices.Contains(p.missing(), ToolsRule); got != want {
+			t.Errorf("%s: covered = %v, want %v", rule, got, want)
 		}
 	}
 }

@@ -124,9 +124,10 @@ func (s *sandbox) bridgeIs(v string) bridgeFile {
 	return f
 }
 
-// claimed is `niptuck claims`'s line for the sandbox's one claim.
-func claimed(folder string) string {
-	return fmt.Sprintf("https://ernie.localhost/*  session s1 in %s\n", folder)
+// claimed is `niptuck claims`'s line for the sandbox's one claim, held by
+// the session tests call s1.
+func (s *sandbox) claimed(folder string) string {
+	return fmt.Sprintf("https://ernie.localhost/*  session %s in %s\n", s.token("s1"), folder)
 }
 
 // A command finding a bridge older than itself shuts it down, starts its
@@ -143,7 +144,7 @@ func TestANewerCommandHandsOverFromAnOlderBridge(t *testing.T) {
 
 	s.bin = s.install(newVersion)
 	r := s.tweak("s1", ernie, "claims")
-	if r.code != 0 || r.stdout != claimed(ernie) || r.stderr != "" {
+	if r.code != 0 || r.stdout != s.claimed(ernie) || r.stderr != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	gone(t, old.PID)
@@ -152,7 +153,7 @@ func TestANewerCommandHandsOverFromAnOlderBridge(t *testing.T) {
 	// An older command leaves a newer bridge be.
 	now := s.bridgeIs(newVersion)
 	s.bin = filepath.Join(s.state, "bin", oldVersion, "niptuck")
-	if r := s.tweak("s1", ernie, "claims"); r.code != 0 || r.stdout != claimed(ernie) {
+	if r := s.tweak("s1", ernie, "claims"); r.code != 0 || r.stdout != s.claimed(ernie) {
 		t.Fatalf("old claims: %d %q %q", r.code, r.stdout, r.stderr)
 	}
 	if f := s.bridgeIs(newVersion); f.PID != now.PID {
@@ -179,7 +180,7 @@ func TestAHandoverWaitsOutASlowOldBridge(t *testing.T) {
 	s.bin = s.install(newVersion)
 	began := time.Now()
 	r := s.tweak("s1", ernie, "claims")
-	if r.code != 0 || r.stdout != claimed(ernie) || r.stderr != "" {
+	if r.code != 0 || r.stdout != s.claimed(ernie) || r.stderr != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	// The wait for the port runs out, then SIGTERM ends a bridge already
@@ -248,7 +249,7 @@ func TestAHandoverThatFailsKeepsTheOldBridge(t *testing.T) {
 			want := fmt.Sprintf("couldn't start bridge %s (%s (log: %s)); kept %s running\n", newVersion, c.why, filepath.Join(s.state, "bridge.log"), oldVersion)
 			for range 2 {
 				r := s.tweak("s1", ernie, "claims")
-				if r.code != 0 || r.stdout != claimed(ernie) || r.stderr != want {
+				if r.code != 0 || r.stdout != s.claimed(ernie) || r.stderr != want {
 					t.Fatalf("exit %d, stdout %q, stderr %q\nwant stderr %q", r.code, r.stdout, r.stderr, want)
 				}
 				if f := s.bridgeIs(oldVersion); f.PID == old.PID {
@@ -302,7 +303,7 @@ func TestTwoCommandsHandingOverAtOnceShareTheWinner(t *testing.T) {
 	}
 	wg.Wait()
 	for _, r := range results {
-		if r.code != 0 || r.stdout != claimed(ernie) || r.stderr != "" {
+		if r.code != 0 || r.stdout != s.claimed(ernie) || r.stderr != "" {
 			t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 	}

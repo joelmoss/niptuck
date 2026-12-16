@@ -57,12 +57,13 @@ func TestCommandsWarnOnStderrWithNoWatcher(t *testing.T) {
 	s := newSandbox(t)
 	s.extra = append(s.extra, "NIPTUCK_TEST_UNWATCHED_AFTER=200ms")
 	ernie := s.folder("ernie")
-	if r := s.tweak("s1", ernie, "claim", "https://ernie.localhost/*"); r.stderr != "" {
+	if r := s.tweak("s1", ernie, "claim", "https://ernie.localhost/*"); strings.Contains(r.stderr, "no watcher") {
 		t.Fatalf("claim warned: %q", r.stderr)
 	}
 	time.Sleep(300 * time.Millisecond)
-	r := s.tweak("s1", ernie, "claims")
-	if r.code != 0 || r.stderr != "no watcher running: start a Monitor with niptuck watch\n" {
+	// Any tool the session calls carries the warning, a refusal included.
+	r := s.tweak("s1", ernie, "work", "7")
+	if r.code != 1 || r.stderr != "no watcher running: listen for this session's tweaks again, as the claim said\nthere is no tweak 7: check the number in the tweak's card\n" {
 		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
 	}
 }

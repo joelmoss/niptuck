@@ -252,7 +252,11 @@ func (c *context) startBinary(exe string, within time.Duration) (int, error) {
 		if err != nil {
 			return 0, fmt.Errorf("the bridge said %q (log: %s)", line, c.cfg.Log())
 		}
-		cmd.Process.Release()
+		// Reap the bridge whenever it exits: a long-lived parent (niptuck
+		// mcp) would otherwise keep it as a zombie, still answering kill -0.
+		// A short command exits first, and the bridge is adopted. It writes
+		// nothing more to stdout, so closing the pipe is safe.
+		go cmd.Wait()
 		return port, nil
 	case line == lineAlready:
 		cmd.Wait()

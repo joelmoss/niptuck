@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -52,6 +55,116 @@ type sandbox struct {
 	// bin is the binary commands run (the test build when empty), such as a
 	// release build kept under the state folder's bin/<version>/.
 	bin string
+
+	// agentsMu guards the Claude Code sessions tests run agent commands as
+	// (asAgent): each one's niptuck mcp process, and its session's token
+	// once it has claimed.
+	agentsMu sync.Mutex
+	agents   map[string]*agent
+	tokens   map[string]string
+}
+
+// sessionArg takes --session <id> out of args, as the CLI did.
+func sessionArg(session string, args []string) (string, []string) {
+	var rest []string
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--session" && i+1 < len(args) {
+			session = args[i+1]
+			i++
+			continue
+		}
+		rest = append(rest, args[i])
+	}
+	return session, rest
+}
+
+// toolCommands are the commands that became MCP tools (ADR 0004).
+var toolCommands = map[string]bool{
+	"claim": true, "release": true, "work": true, "plan": true, "ask": true,
+	"done": true, "decline": true, "queue": true, "undo": true, "undone": true,
+}
+
+// token is the session token of the Claude Code session tests call session,
+// or session itself before it has claimed.
+func (s *sandbox) token(session string) string {
+	s.agentsMu.Lock()
+	defer s.agentsMu.Unlock()
+	if tok := s.tokens[session]; tok != "" {
+		return tok
+	}
+	return session
+}
+
+// asAgent runs an agent command the way an agent now does: as its tool,
+// through a niptuck mcp process kept for session, a Claude Code session in
+// folder. Its first claim runs the claimed hook, as the plugin does. The
+// result reads like the command's did: the tool's text on stdout and its
+// warnings on stderr, or exit 1 with the warnings and refusal on stderr.
+func (s *sandbox) asAgent(stdin io.Reader, session, folder string, args []string) result {
+	s.t.Helper()
+	s.agentsMu.Lock()
+	if s.agents == nil {
+		s.agents, s.tokens = map[string]*agent{}, map[string]string{}
+	}
+	a := s.agents[session]
+	tok := s.tokens[session]
+	s.agentsMu.Unlock()
+	if a == nil {
+		a = s.mcp(folder)
+		a.initialize("claude-code")
+		s.agentsMu.Lock()
+		s.agents[session] = a
+		s.agentsMu.Unlock()
+	}
+	number := func(i int) int {
+		n, _ := strconv.Atoi(args[i])
+		return n
+	}
+	message := func(i int) string {
+		if args[i] != "-" || stdin == nil {
+			return args[i]
+		}
+		raw, _ := io.ReadAll(stdin)
+		return strings.TrimRight(string(raw), "\r\n")
+	}
+	in := map[string]any{}
+	if tok != "" {
+		in["session"] = tok
+	}
+	switch args[0] {
+	case "claim":
+		in["url"] = args[1]
+	case "release":
+		if len(args) > 1 {
+			in["pattern"] = args[1]
+		}
+	case "work", "undo":
+		in["number"] = number(1)
+	case "plan", "ask", "done", "decline", "undone":
+		in["number"], in["message"] = number(1), message(2)
+	case "queue":
+		var ns []int
+		for i := range args[1:] {
+			ns = append(ns, number(i+1))
+		}
+		in["numbers"] = ns
+	}
+	r := a.call(args[0], in)
+	if args[0] == "claim" && !r.IsError && tok == "" {
+		tok = token(s.t, r)
+		s.agentsMu.Lock()
+		s.tokens[session] = tok
+		s.agentsMu.Unlock()
+		s.hook(folder, postToolUseJSON(session, folder, r.text()), "hook", "claimed")
+	}
+	var warnings strings.Builder
+	for _, w := range r.warnings() {
+		warnings.WriteString(w + "\n")
+	}
+	if r.IsError {
+		return result{1, "", warnings.String() + r.text() + "\n"}
+	}
+	return result{0, r.text(), warnings.String()}
 }
 
 func (s *sandbox) exe() string {
@@ -97,10 +210,11 @@ func newSandbox(t *testing.T) *sandbox {
 	// HOME as the bridge sees them, and lines show them from ~.
 	root, _ := filepath.EvalSymlinks(t.TempDir())
 	s := &sandbox{t: t, port: freePort(t), state: filepath.Join(root, "state"), home: filepath.Join(root, "home")}
-	// The allow rule is in the user's settings, so `niptuck claim` has nothing
-	// to warn about unless a test moves them (TestClaimWarnsWhenTheAllowRuleIsMissing).
+	// The allow rules are in the user's settings, so Claude Code's claim has
+	// nothing to warn about unless a test moves them
+	// (TestClaimWarnsWhenTheAllowRulesAreMissing).
 	os.MkdirAll(filepath.Join(s.home, ".claude"), 0o700)
-	os.WriteFile(filepath.Join(s.home, ".claude", "settings.json"), []byte(`{"permissions":{"allow":["Bash(niptuck *)"]}}`), 0o600)
+	os.WriteFile(filepath.Join(s.home, ".claude", "settings.json"), []byte(allowBoth), 0o600)
 	t.Cleanup(s.stopBridge)
 	return s
 }
@@ -138,9 +252,17 @@ func start(cmd *exec.Cmd) error {
 	return cmd.Start()
 }
 
-// tweak runs the binary as a session (or none, with "") in folder.
+// tweak runs the binary as a session (or none, with "") in folder. An agent
+// command runs as its tool instead (asAgent), --session naming the session.
 func (s *sandbox) tweak(session, folder string, args ...string) result {
 	s.t.Helper()
+	if len(args) > 0 && toolCommands[args[0]] {
+		session, args = sessionArg(session, args)
+		return s.asAgent(nil, session, folder, args)
+	}
+	if len(args) > 0 && args[0] == "watch" && session != "" {
+		args = append(args, "--session", s.token(session))
+	}
 	cmd := exec.Command(s.exe(), args...)
 	cmd.Env = s.env()
 	if session != "" {
@@ -207,26 +329,36 @@ func (s *sandbox) stopBridge() {
 	s.t.Errorf("bridge %d didn't stop; killed it", f.PID)
 }
 
-// The check reads the settings of the session's Claude Code, here the user
-// file in CLAUDE_CONFIG_DIR. Without the rule, the warning comes before "now
-// run niptuck watch", and the claim still succeeds.
-func TestClaimWarnsWhenTheAllowRuleIsMissing(t *testing.T) {
+// allowBoth is user settings allowing Niptuck's tools and its watcher.
+const allowBoth = `{"permissions":{"allow":["mcp__plugin_niptuck_niptuck","Bash(niptuck *)"]}}`
+
+// Claude Code's claim reads the settings Claude Code reads, here the user
+// file in CLAUDE_CONFIG_DIR, and warns about whichever rule is missing. The
+// claim still succeeds.
+func TestClaimWarnsWhenTheAllowRulesAreMissing(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	config := filepath.Join(s.home, "claude-config")
 	s.extra = append(s.extra, "CLAUDE_CONFIG_DIR="+config)
 	ernie := s.folder("ernie")
 	r := s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\n" + allowRuleMissing("~/claude-config/settings.json") + "\nnow run niptuck watch\n"
-	if r.code != 0 || r.stdout != want {
-		t.Fatalf("exit %d, stdout %q, want %q", r.code, r.stdout, want)
+	want := notInstalled(s) + "\n" + `allow rules missing: add "mcp__plugin_niptuck_niptuck" and "Bash(niptuck watch *)" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission` + "\n"
+	if r.code != 0 || r.stderr != want {
+		t.Fatalf("exit %d, stderr %q, want %q", r.code, r.stderr, want)
 	}
 
+	// The rule Niptuck asked for before still covers the watcher.
 	os.MkdirAll(config, 0o700)
 	os.WriteFile(filepath.Join(config, "settings.json"), []byte(`{"permissions":{"allow":["Bash(niptuck *)"]}}`), 0o600)
 	r = s.tweak("s1", ernie, "claim", "https://ernie.localhost")
-	if r.code != 0 || strings.Contains(r.stdout, "allow rule missing") {
-		t.Fatalf("exit %d, stdout %q", r.code, r.stdout)
+	if want := `allow rule missing: add "mcp__plugin_niptuck_niptuck" to permissions.allow in ~/claude-config/settings.json, or Niptuck may stop for permission` + "\n"; r.code != 0 || !strings.HasSuffix(r.stderr, want) {
+		t.Fatalf("exit %d, stderr %q, want …%q", r.code, r.stderr, want)
+	}
+
+	os.WriteFile(filepath.Join(config, "settings.json"), []byte(allowBoth), 0o600)
+	r = s.tweak("s1", ernie, "claim", "https://ernie.localhost")
+	if r.code != 0 || strings.Contains(r.stderr, "allow rule") {
+		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
 	}
 }
 
@@ -236,20 +368,28 @@ func notInstalled(s *sandbox) string {
 		". Working on Niptuck itself? Load the repo's extension/ folder instead"
 }
 
-// The warning names the user settings file to add the rule to: the skill
-// adds it there, so it must be the one Claude Code reads.
-func allowRuleMissing(file string) string {
-	return `allow rule missing: add "Bash(niptuck *)" to permissions.allow in ` + file + `, or niptuck commands may stop for permission`
-}
-
 // Without CLAUDE_CONFIG_DIR, the file is ~/.claude/settings.json, shown from ~.
 func TestTheAllowRuleWarningNamesTheUsersSettingsFile(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
 	os.Remove(filepath.Join(s.home, ".claude", "settings.json"))
 	r := s.tweak("s1", s.folder("ernie"), "claim", "https://ernie.localhost")
-	if want := allowRuleMissing("~/.claude/settings.json"); r.code != 0 || !strings.Contains(r.stdout, want+"\n") {
-		t.Fatalf("exit %d, stdout %q, want %q", r.code, r.stdout, want)
+	if want := "in ~/.claude/settings.json, or Niptuck may stop for permission\n"; r.code != 0 || !strings.HasSuffix(r.stderr, want) {
+		t.Fatalf("exit %d, stderr %q, want …%q", r.code, r.stderr, want)
+	}
+}
+
+// Only Claude Code's settings hold these rules: another agent's claim
+// doesn't read them.
+func TestOnlyClaudeCodesClaimChecksTheAllowRules(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	os.Remove(filepath.Join(s.home, ".claude", "settings.json"))
+	a := s.mcp(s.folder("ernie"))
+	a.meta = modernMeta("opencode")
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost"})
+	if r.IsError || !slices.Equal(r.warnings(), []string{notInstalled(s)}) {
+		t.Fatalf("error %v, warnings %q", r.IsError, r.warnings())
 	}
 }
 
@@ -262,8 +402,8 @@ func TestClaimStartsTheBridgeAndClaims(t *testing.T) {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
 	// No extension has ever said hello: the claim says how to install it.
-	if want := "claimed https://ernie.localhost/*\n" + notInstalled(s) + "\nnow run niptuck watch\n"; r.stdout != want {
-		t.Fatalf("stdout %q, want %q", r.stdout, want)
+	if want := "claimed https://ernie.localhost/*\nSession token: " + s.token("s1") + "\n"; !strings.HasPrefix(r.stdout, want) || r.stderr != notInstalled(s)+"\n" {
+		t.Fatalf("stdout %q, stderr %q, want stdout %q…", r.stdout, r.stderr, want)
 	}
 	f, ok := s.bridgeFile()
 	if !ok || f.Port != s.port || f.Version != "dev" || f.PID == 0 {
@@ -271,7 +411,7 @@ func TestClaimStartsTheBridgeAndClaims(t *testing.T) {
 	}
 
 	r = s.tweak("s1", ernie, "claims")
-	want := fmt.Sprintf("https://ernie.localhost/*  session s1 in %s\n", ernie)
+	want := fmt.Sprintf("https://ernie.localhost/*  session %s in %s\n", s.token("s1"), ernie)
 	if r.code != 0 || r.stdout != want {
 		t.Fatalf("claims: %d %q, want %q", r.code, r.stdout, want)
 	}
@@ -284,9 +424,8 @@ func TestAnOverlappingClaimIsRefusedWithItsHolder(t *testing.T) {
 	if r := s.tweak("s1", ernie, "claim", "https://ernie.localhost/*"); r.code != 0 {
 		t.Fatalf("first claim: %s", r.stderr)
 	}
-	// --session stands in for CLAUDE_CODE_SESSION_ID.
-	r := s.tweak("", ernie2, "claim", "--session", "s2", "https://ernie.localhost/admin/*")
-	want := "https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie (s1)\n"
+	r := s.tweak("s2", ernie2, "claim", "https://ernie.localhost/admin/*")
+	want := "https://ernie.localhost/admin/* overlaps https://ernie.localhost/*, claimed by the session in ~/dev/ernie (" + s.token("s1") + ")\n"
 	if r.code != 1 || r.stderr != want || r.stdout != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q\nwant stderr %q", r.code, r.stdout, r.stderr, want)
 	}
@@ -299,12 +438,14 @@ func TestReleaseOneOrAll(t *testing.T) {
 	s.tweak("s1", ernie, "claim", "https://ernie.localhost/*")
 	s.tweak("s1", ernie, "claim", "http://localhost:3000")
 
+	// Claude Code is told its watcher stops by itself once nothing's left.
+	const stops = "Once the session has no claims left, its watcher exits by itself.\n"
 	r := s.tweak("s1", ernie, "release", "http://localhost:3000/*")
-	if r.code != 0 || r.stdout != "released http://localhost:3000/*\n" {
+	if r.code != 0 || r.stdout != "released http://localhost:3000/*\n"+stops {
 		t.Fatalf("release one: %d %q %q", r.code, r.stdout, r.stderr)
 	}
 	r = s.tweak("s1", ernie, "release")
-	if r.code != 0 || r.stdout != "released https://ernie.localhost/*\n" {
+	if r.code != 0 || r.stdout != "released https://ernie.localhost/*\n"+stops {
 		t.Fatalf("release all: %d %q %q", r.code, r.stdout, r.stderr)
 	}
 	r = s.tweak("s1", ernie, "release")
@@ -365,15 +506,6 @@ func TestPortInUseByAnotherProgram(t *testing.T) {
 	want := fmt.Sprintf("port %d is in use by another program: set NIPTUCK_PORT\n", s.port)
 	if r.code != 1 || r.stderr != want {
 		t.Fatalf("exit %d, stderr %q, want %q", r.code, r.stderr, want)
-	}
-}
-
-func TestClaimNeedsASessionID(t *testing.T) {
-	t.Parallel()
-	s := newSandbox(t)
-	r := s.tweak("", s.folder("ernie"), "claim", "https://ernie.localhost/*")
-	if r.code != 1 || !strings.Contains(r.stderr, "--session") {
-		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
 	}
 }
 

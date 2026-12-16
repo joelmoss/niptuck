@@ -3,10 +3,6 @@ package cli
 import (
 	"fmt"
 	"net/url"
-	"path/filepath"
-	"strings"
-
-	"github.com/joelmoss/niptuck/internal/allowrule"
 )
 
 type claimOut struct {
@@ -16,41 +12,6 @@ type claimOut struct {
 		Folder string `json:"folder"`
 	} `json:"session"`
 	Warnings []string `json:"warnings"`
-}
-
-// claim registers the session and claims a pattern.
-func claim(c *context, args []string) error {
-	if len(args) != 1 {
-		return usageError("usage: niptuck claim <url>, for example niptuck claim https://ernie.localhost/*")
-	}
-	if c.session == "" {
-		return errNoSession
-	}
-	cl, err := c.connect()
-	if err != nil {
-		return err
-	}
-	if err := cl.call("POST", "/sessions", map[string]string{"agent": "claude-code", "folder": c.Dir}, nil); err != nil {
-		return err
-	}
-	var made claimOut
-	if err := cl.call("POST", "/claims", map[string]string{"pattern": args[0]}, &made); err != nil {
-		return err
-	}
-	fmt.Fprintf(c.Stdout, "claimed %s\n", made.Pattern)
-	warnings := made.Warnings
-	if !allowrule.Present(c.Getenv, c.Home, c.Dir) {
-		file := allowrule.UserFile(c.Getenv, c.Home)
-		if rel, err := filepath.Rel(c.Home, file); err == nil && c.Home != "" && !strings.HasPrefix(rel, "..") {
-			file = "~/" + filepath.ToSlash(rel)
-		}
-		warnings = append(warnings, fmt.Sprintf("allow rule missing: add %q to permissions.allow in %s, or niptuck commands may stop for permission", allowrule.Rule, file))
-	}
-	for _, w := range warnings {
-		fmt.Fprintln(c.Stdout, w)
-	}
-	fmt.Fprintln(c.Stdout, "now run niptuck watch")
-	return nil
 }
 
 // listClaims prints every claim: pattern, session and folder, one per line.

@@ -26,7 +26,7 @@ import (
 
 // noWatcher is the warning a command prints when its session's watcher has
 // been gone for UnwatchedAfter.
-const noWatcher = "no watcher running: start a Monitor with niptuck watch"
+const noWatcher = "no watcher running: listen for this session's tweaks again, as the claim said"
 
 // watching records a watcher's long-poll starting (on) or ending. A held
 // long-poll is a check-in for its whole length, so one ending checks in

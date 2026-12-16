@@ -1,4 +1,5 @@
-// Package cli is the niptuck command line: the commands the /niptuck skill runs,
+// Package cli is the niptuck command line: `niptuck mcp`, the MCP server
+// agents drive Niptuck through (ADR 0004), the watcher, the agents' hooks,
 // and `niptuck bridge`, which runs the bridge itself.
 package cli
 
@@ -38,30 +39,20 @@ func Run(args []string, env Env) int {
 		usage(env.Stderr)
 		return 2
 	}
+	// The session comes only from --session: a token (ADR 0004). Agents
+	// run their tools through niptuck mcp, and only the hooks read an
+	// agent's own session ID, from their input.
 	rest, session := sessionFlag(args[1:])
-	if session == "" {
-		session = env.Getenv("CLAUDE_CODE_SESSION_ID")
-	}
 	cmd := args[0]
 	if cmd == "hook" {
 		return runHook(rest, env)
 	}
 	commands := map[string]func(*context, []string) error{
 		"bridge":  runBridge,
-		"claim":   claim,
 		"claims":  listClaims,
-		"release": release,
 		"watch":   watch,
-		"work":    work,
-		"plan":    plan,
-		"ask":     ask,
-		"done":    done,
-		"decline": decline,
-		"queue":   queue,
-		"undo":    undo,
-		"undone":  undone,
-		"version": showVersion,
 		"mcp":     runMCP,
+		"version": showVersion,
 	}
 	f, ok := commands[cmd]
 	if !ok {
@@ -132,7 +123,7 @@ type usageError string
 
 func (u usageError) Error() string { return string(u) }
 
-var errNoSession = errors.New("no session ID: run niptuck inside Claude Code (CLAUDE_CODE_SESSION_ID), or pass --session <id>")
+var errNoSession = errors.New("no session: pass --session with the token the claim tool returned")
 
 // sessionFlag takes --session <id> or --session=<id> from anywhere in args.
 func sessionFlag(args []string) (rest []string, session string) {
@@ -152,25 +143,15 @@ func sessionFlag(args []string) (rest []string, session string) {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprint(w, `usage: niptuck <command> [--session <id>]
+	fmt.Fprint(w, `usage: niptuck <command>
 
 commands:
-  claim <url>        claim the pages matching a URL pattern for this session
-  claims             list every claim and its session
-  release [pattern]  release one claim, or all of this session's
-  watch              print one line per new tweak, reply, tweak sent again, undo conflict, claim released, restored or lost, or the extension connecting (the Monitor command)
-  work <n>           print tweak n's brief and mark it as being worked on
-  plan <n> <msg>     post a short plan for tweak n, naming the file
-  ask <n> <msg>      ask the developer a question about tweak n
-  done <n> <msg>     mark tweak n done, with one sentence on what changed
-  decline <n> <msg>  decline tweak n, with the reason; or refuse an undo asked of it, keeping the change
-  queue <n>...       mark tweaks as queued while other work finishes
-  undo <n>           print tweak n's change to reverse by hand, after an undo conflict
-  undone <n> <msg>   report tweak n's change reversed by hand, with what you did
-  version            print the binary and protocol versions
-
-The session ID comes from CLAUDE_CODE_SESSION_ID, or --session. A message
-argument of - reads the message from stdin.
+  mcp                         the MCP server agents drive Niptuck through: claim pages, then work on their tweaks
+  watch --session <token>     print one line per new tweak, reply, tweak sent again, undo conflict, claim released, restored or lost, or the extension connecting (for an agent without MCP Events, such as Claude Code's Monitor)
+  claims                      list every claim and its session
+  version                     print the binary and protocol versions
+  hook <name>                 run an agent hook: pre-edit, claimed or session-end
+  bridge                      run the bridge (started by the other commands as needed)
 `)
 }
 
