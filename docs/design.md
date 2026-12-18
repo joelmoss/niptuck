@@ -286,10 +286,13 @@ The claim tool's result gives the exact call or command.
   about 2 seconds after the line. No desktop fallback is needed. The claim's result tells the session
   to start the Monitor again when it expires (at most every 30 minutes) or a tool warns
   `no watcher running`. An unrecognised agent without Events is told to run
-  `<binary> watch --session <token> --agent other` in the background, naming the running binary
-  by its full path because such an agent (omp, for one) needn't have the plugin's `bin` folder on
-  `PATH`: `--agent` names whose update step a `bridge updated` line gives (`claude-code`, the
-  default, or `other`). Claude Code keeps the bare `niptuck`, which its allow rule matches.
+  `<binary> watch --session <token> --agent other` in the background: `--agent` names whose update
+  step a `bridge updated` line gives (`claude-code`, the default, or `other`). omp, which has no
+  Events, is told to start that watcher with its bash tool as a background job (`&`) with
+  `timeout: 0` and `notify: "."`, so each line wakes an idle session (ADR 0005); the bridge records
+  it as `other`. Both name the running binary by its full path, as one POSIX shell word (forward
+  slashes on Windows), because these agents needn't have the plugin's `bin` folder on `PATH`.
+  Claude Code keeps the bare `niptuck`, which its allow rule matches.
 
 Either way the line reaches the session as an ordinary message, which is acceptable only because it
 carries the developer's own words and never page text.

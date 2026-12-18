@@ -105,6 +105,9 @@ tweaks while the turn is active. Codex renews the wait automatically, even when 
 Press Esc to interrupt listening, then use `$niptuck:niptuck listen` to resume or
 `$niptuck:niptuck release` to release. A tweak can't wake an idle Codex conversation.
 
+In **omp**, which runs a plugin's skills as `/skill:<name>`, write `/skill:niptuck` in place of
+`/niptuck`. omp listens with `niptuck watch` as a background job, which wakes an idle session.
+
 Then, on a claimed page in Chrome:
 
 - **⌥-click** an element (or toggle pick mode with the toolbar button or **⌥⇧C**) and write what
@@ -200,8 +203,8 @@ make demo AGENT=omp ARGS="--model sonnet"  # extra arguments for the agent
 
 The agent's first message claims the app and gives its URL. Load the repo's `extension/` in Chrome
 and set **Niptuck's port** in its side panel to 47402, once. The copy is a git repository, so `git diff`
-shows the agent's edits and an Undo leaves it clean. When the agent exits, the bridge, the app
-and the copy go.
+shows the agent's edits and an Undo leaves it clean. When the agent exits, every Niptuck process
+the run started (bridge, MCP server, watchers), the app and the copy go.
 
 For omp, install the plugin first (see [Install](#install)): it supplies the MCP server and skill,
 running your build through `NIPTUCK_BIN`, and `make demo` loads the omp extension from this

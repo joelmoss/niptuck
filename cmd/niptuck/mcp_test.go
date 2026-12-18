@@ -900,6 +900,31 @@ func TestMCPAnUnknownAgentsWatcherNamesItsAgent(t *testing.T) {
 	}
 }
 
+// omp has no MCP Events, but a background job started with a notify pattern
+// wakes an idle session with each line it prints (ADR 0005). So omp's claim
+// says to start the watcher that way, by the binary's full path, and the
+// bridge records the session as another agent's.
+func TestMCPOmpStartsItsWatcherWithNotify(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	a := s.mcp(s.folder("ernie"))
+	a.initialize("omp-coding-agent")
+	r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*"})
+	tok := token(t, r)
+	for _, want := range []string{
+		fmt.Sprintf("`%s watch --session %s --agent other &`", s.exe(), tok),
+		"`timeout: 0`",
+		"`notify: \".\"`",
+	} {
+		if !strings.Contains(r.text(), want) {
+			t.Fatalf("claim text %q doesn't say %q", r.text(), want)
+		}
+	}
+	if got := a.call("claims", map[string]any{}).text(); !strings.Contains(got, "other") {
+		t.Fatalf("claims %q don't record the session as another agent's", got)
+	}
+}
+
 func TestMCPUnknownMethodIsMethodNotFound(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
