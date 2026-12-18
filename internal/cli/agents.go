@@ -64,6 +64,18 @@ var agentKinds = map[string]agentKind{
 		stop:       func(bool) string { return "Once the session has no claims left, stop calling wait.\n" },
 		updateStep: "update the Niptuck plugin",
 	},
+	// omp, by its MCP clientInfo name. It has no MCP Events, but a background
+	// job started with a notify pattern wakes an idle session with each line
+	// it prints (ADR 0005). The bridge, the browser and a bridge updated line
+	// treat it as another agent.
+	"omp-coding-agent": {
+		name: "other",
+		listen: func(token string, _ bool) string {
+			return fmt.Sprintf("Listen for tweaks: start `%s watch --session %s --agent other &` with the bash tool, with `timeout: 0` and `notify: \".\"`, so it runs in the background for good and each line it prints reaches you as an event.\n", thisBinary(), token)
+		},
+		stop:       eventsOrWatcher,
+		updateStep: otherUpdateStep,
+	},
 	"other": {
 		name: "other",
 		listen: func(token string, events bool) string {
@@ -73,9 +85,11 @@ var agentKinds = map[string]agentKind{
 			return fmt.Sprintf("Listen for tweaks: run `%s watch --session %s --agent other` in the background. Each line it prints is an event.\n", thisBinary(), token)
 		},
 		stop:       eventsOrWatcher,
-		updateStep: "update Niptuck's MCP server",
+		updateStep: otherUpdateStep,
 	},
 }
+
+const otherUpdateStep = "update Niptuck's MCP server"
 
 // agentNamed falls back to other for any agent Niptuck doesn't know.
 func agentNamed(name string) agentKind {
@@ -85,27 +99,32 @@ func agentNamed(name string) agentKind {
 	return agentKinds["other"]
 }
 
-// thisBinary is this binary's full path, quoted for a shell when it needs
-// it. An agent Niptuck doesn't know (omp, say) may not have the plugin's bin
-// folder on PATH, so `niptuck` alone wouldn't run. Claude Code does, and its
-// allow rule matches `niptuck watch`, so it keeps the bare name.
+// thisBinary is this binary's full path as one shell word. An agent without
+// Claude Code's plugin PATH (omp, say) wouldn't find `niptuck` alone. Claude
+// Code keeps the bare name, which its allow rule matches.
 func thisBinary() string {
 	exe, err := os.Executable()
 	if err != nil {
 		return "niptuck"
 	}
-	switch {
-	case plainPath.MatchString(exe):
-		return exe
-	case runtime.GOOS == "windows":
-		return `"` + exe + `"`
-	default:
-		return "'" + strings.ReplaceAll(exe, "'", `'\''`) + "'"
-	}
+	return shellWord(exe, runtime.GOOS)
 }
 
-// plainPath matches a path a shell takes as one word, unquoted.
-var plainPath = regexp.MustCompile(`^[A-Za-z0-9_./:\\-]+$`)
+// shellWord writes path as one word for a POSIX shell, the one these agents
+// run commands in, Windows included (omp and Claude Code use bash there).
+// Windows paths take forward slashes, which bash leaves alone.
+func shellWord(path, goos string) string {
+	if goos == "windows" {
+		path = strings.ReplaceAll(path, `\`, "/")
+	}
+	if plainPath.MatchString(path) {
+		return path
+	}
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
+}
+
+// plainPath matches a path a POSIX shell takes as one word, unquoted.
+var plainPath = regexp.MustCompile(`^[A-Za-z0-9_./:-]+$`)
 
 // subscribe is how an agent with MCP Events listens.
 func subscribe(token string) string {
