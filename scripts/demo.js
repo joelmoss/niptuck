@@ -19,10 +19,10 @@ const BUILD = join(ROOT, "dist/niptuck");
 
 // Each agent loads this checkout's plugin its own way. omp gets the MCP server and skill from
 // the installed niptuck@niptuck plugin, whose launcher runs NIPTUCK_BIN, and the omp extension
-// from this checkout.
+// from this checkout only: --no-extensions keeps an installed release's copy from loading too.
 const AGENTS = {
   claude: { cmd: "claude", args: ["--plugin-dir", PLUGIN] },
-  omp: { cmd: "omp", args: ["-e", join(PLUGIN, "omp.js")] },
+  omp: { cmd: "omp", args: ["--no-extensions", "-e", join(PLUGIN, "omp.js")] },
 };
 
 const split = process.argv.indexOf("--");
