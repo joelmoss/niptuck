@@ -160,6 +160,32 @@ test("it runs hook claimed after a successful claim, as the main session", async
   ]);
 });
 
+// omp can run MCP tools as commands in its bash tool. Its result then lists
+// each command it ran in details.toolCommands (shape recorded from omp 19.8),
+// and the extension treats each run like a direct call.
+test("it treats Niptuck's tools run as bash commands like direct calls", async () => {
+  const runs = recorder();
+  const emit = await load();
+  const run = (tool, args, rawContent, { isError = false, exitCode = 0, mode = "execute" } = {}) => ({
+    tool,
+    mode,
+    exitCode,
+    ...(mode === "execute" && { args, inner: { serverName: "niptuck:niptuck", mcpToolName: tool.slice(21), isError, rawContent } }),
+  });
+  const bash = (command, ...toolCommands) =>
+    emit("tool_result", { toolName: "bash", toolCallId: "b1", input: { command }, content: [{ type: "text", text: "…" }], details: { toolCommands }, isError: false }, session());
+  const a = "https://a.localhost/*";
+  await bash("mcp__niptuck_niptuck_claim --help", run("mcp__niptuck_niptuck_claim", {}, [], { mode: "help" }));
+  await bash(`mcp__niptuck_niptuck_claim '${a}'`, run("mcp__niptuck_niptuck_claim", { url: a }, claimResult(a)));
+  await bash("mcp__niptuck_niptuck_claim 'x'", run("mcp__niptuck_niptuck_claim", { url: "x" }, [{ type: "text", text: "overlaps" }], { isError: true, exitCode: 1 }));
+  await bash("mcp__other_claim 'y'", run("mcp__other_claim", { url: "y" }, claimResult("y", "nt_other")));
+  assert.deepEqual(runs(), [{ args: "hook claimed", input: { session_id: "0001-main", cwd: "/dev/ernie", tool_input: { url: a }, tool_response: claimResult(a) } }]);
+  const compact = async () => (await emit("session.compacting", { sessionId: "0001-main", messages: [] }, session()))?.context?.join("\n");
+  assert.match(await compact(), /nt_abc.*https:\/\/a\.localhost/s);
+  await bash("mcp__niptuck_niptuck_release", run("mcp__niptuck_niptuck_release", {}, [{ type: "text", text: `released ${a}\n` }]));
+  assert.doesNotMatch(await compact(), /a\.localhost/);
+});
+
 test("compaction keeps the session token and the claims it still holds", async () => {
   recorder();
   const emit = await load();

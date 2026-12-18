@@ -171,6 +171,7 @@ async function sessionOf(ctx) {
 }
 
 // The MCP tools of the plugin's niptuck server, as omp names them.
+const niptuckTool = "mcp__niptuck_niptuck_";
 const claimTool = "mcp__niptuck_niptuck_claim";
 const releaseTool = "mcp__niptuck_niptuck_release";
 
@@ -199,8 +200,18 @@ export default function niptuck(pi) {
     }
   });
 
+  // A Niptuck tool's result, called directly or run as a command in omp's
+  // bash tool, which lists each command it ran in details.toolCommands.
   pi.on("tool_result", async (event, ctx) => {
-    if (!event.toolName.startsWith("mcp__niptuck_niptuck_")) return;
+    if (event.toolName.startsWith(niptuckTool)) return niptuckResult(event, ctx);
+    for (const run of event.details?.toolCommands ?? []) {
+      if (run.mode !== "execute" || !run.tool?.startsWith(niptuckTool)) continue;
+      const isError = Boolean(run.inner?.isError) || run.exitCode !== 0;
+      await niptuckResult({ toolName: run.tool, input: run.args, content: run.inner?.rawContent, isError }, ctx);
+    }
+  });
+
+  async function niptuckResult(event, ctx) {
     const text = textOf(event.content);
     const session = ctx.sessionManager.getSessionId();
     const mine = held?.session === session ? held.claims : new Set();
@@ -219,7 +230,7 @@ export default function niptuck(pi) {
       if (pattern) held.claims.add(pattern);
     }
     await hook("claimed", { session_id: await sessionOf(ctx), cwd: ctx.cwd, tool_input: event.input, tool_response: event.content });
-  });
+  }
 
   // end releases a main session's claims and ends its capture. The next
   // session, or the cleared one, starts with no token. A subagent's session
