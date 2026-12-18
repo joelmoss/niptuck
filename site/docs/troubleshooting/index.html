@@ -95,7 +95,7 @@
 <dt>Does it work with agents other than Claude Code?</dt>
 <dd><p>Yes. Niptuck supports OpenCode and <a href="../#omp">omp</a>, and has an <a href="../#codex">experimental Codex CLI plugin</a>. Codex needs an active turn to receive tweaks. If you interrupted it, run <code>$niptuck:niptuck listen</code> in the same session.</p></dd>
 <dt>How do I update?</dt>
-<dd><p>Claude Code updates its plugin (then run <code>/reload-plugins</code>); OpenCode updates its plugin by itself, within the major version; omp updates with <code>omp plugin upgrade</code> (then start a new session). The binary, bridge and extension follow by themselves.</p></dd>
+<dd><p>Claude Code updates its plugin (then run <code>/reload-plugins</code>); OpenCode updates its plugin by itself, within the major version; omp updates with <code>omp plugin marketplace update niptuck</code>, then <code>omp plugin upgrade</code> (then start a new session); <code>upgrade</code> alone checks omp's saved copy of the marketplace, so it says everything is up to date. The binary, bridge and extension follow by themselves.</p></dd>
 </dl></section>
         <nav class="pager" aria-label="Previous and next"><a href="../../docs/how-it-works/"><small>Previous · D-03</small><strong>How it works</strong></a></nav>
       </main>
