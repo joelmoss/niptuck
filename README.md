@@ -198,8 +198,8 @@ make demo AGENT=omp FIXTURE=vite-vue       # any folder in fixtures/
 make demo AGENT=omp ARGS="--model sonnet"  # extra arguments for the agent
 ```
 
-It prints the app's URL and the claim command. Load the repo's `extension/` in Chrome and set
-**Niptuck's port** in its side panel to 47402, once. The copy is a git repository, so `git diff`
+The agent's first message claims the app and gives its URL. Load the repo's `extension/` in Chrome
+and set **Niptuck's port** in its side panel to 47402, once. The copy is a git repository, so `git diff`
 shows the agent's edits and an Undo leaves it clean. When the agent exits, the bridge, the app
 and the copy go.
 

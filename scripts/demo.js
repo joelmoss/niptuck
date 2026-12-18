@@ -1,8 +1,8 @@
 // `make demo`: try a development build end to end with a real agent, isolated from the live
 // bridge (AGENTS.md, "Keep development isolated"). Starts a fixture app from a temporary copy
 // under git, then runs the agent in that copy with this checkout's plugin, dist/niptuck, its own
-// bridge port and a fresh state folder. When the agent exits, the bridge, the app and both
-// temporary folders go.
+// bridge port and a fresh state folder, with a first message that claims the app. When the agent
+// exits, the bridge, the app and both temporary folders go.
 //
 //   node scripts/demo.js [claude|omp] [fixture] [-- agent args...]
 import { execFileSync, spawn } from "node:child_process";
@@ -19,8 +19,8 @@ const BIN = join(ROOT, "dist/niptuck");
 // the installed niptuck@niptuck plugin, whose launcher runs NIPTUCK_BIN, and the omp extension
 // from this checkout.
 const AGENTS = {
-  claude: { cmd: "claude", args: ["--plugin-dir", PLUGIN], claim: "/niptuck" },
-  omp: { cmd: "omp", args: ["-e", join(PLUGIN, "omp.js")], claim: "/niptuck" },
+  claude: { cmd: "claude", args: ["--plugin-dir", PLUGIN] },
+  omp: { cmd: "omp", args: ["-e", join(PLUGIN, "omp.js")] },
 };
 
 const split = process.argv.indexOf("--");
@@ -55,16 +55,16 @@ writeFileSync(join(app.folder, ".git/info/exclude"), "node_modules\nvendor\n.vit
 git("add", "-A");
 git("-c", "user.name=niptuck demo", "-c", "user.email=demo@niptuck.invalid", "commit", "-qm", "fixture");
 
-console.log(`
-  App           ${app.url()}   (${app.folder})
-  Bridge port   ${port}: set Niptuck's port in the side panel to this, with the repo's extension/ loaded
-  Claim with    ${agent.claim} ${app.url("/*")}
-`);
+// The agent's screen replaces anything printed here, so what the developer needs goes in its
+// first message, which stays in the conversation.
+const setup = `The app is at ${app.url()}. In Chrome, load the repo's extension/ and set Niptuck's port in its side panel to ${port}.`;
+const prompt = `Claim ${app.url("/*")} with Niptuck and listen for tweaks. (${setup})`;
+console.log(`\n  ${setup}\n  The app's copy: ${app.folder}\n`);
 
 // The agent owns the terminal; ⌃C is its to handle, not this script's.
 process.on("SIGINT", () => {});
 const env = { ...process.env, NIPTUCK_BIN: BIN, NIPTUCK_PORT: String(port), NIPTUCK_STATE_DIR: state };
-const child = spawn(agent.cmd, [...agent.args, ...extra], { cwd: app.folder, env, stdio: "inherit" });
+const child = spawn(agent.cmd, [...agent.args, ...extra, prompt], { cwd: app.folder, env, stdio: "inherit" });
 const code = await new Promise((done) => {
   child.once("error", (error) => {
     console.error(`demo: couldn't start ${agent.cmd}: ${error.message}`);
