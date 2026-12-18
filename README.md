@@ -187,6 +187,26 @@ NIPTUCK_BIN="$PWD/dist/niptuck" NIPTUCK_PORT=47400 NIPTUCK_STATE_DIR=/tmp/niptuc
 
 Set **Niptuck's port** in the extension's side panel to the `NIPTUCK_PORT` you chose.
 
+### Trying a change with a real agent
+
+`make demo` builds `dist/niptuck`, starts a fixture app from a temporary copy and opens an agent in
+that copy on an isolated development bridge (port 47402 unless you set `NIPTUCK_PORT`):
+
+```sh
+make demo                                  # Claude Code with this checkout's plugin, on vite-react19
+make demo AGENT=omp FIXTURE=vite-vue       # any folder in fixtures/
+make demo AGENT=omp ARGS="--model sonnet"  # extra arguments for the agent
+```
+
+It prints the app's URL and the claim command. Load the repo's `extension/` in Chrome and set
+**Niptuck's port** in its side panel to 47402, once. The copy is a git repository, so `git diff`
+shows the agent's edits and an Undo leaves it clean. When the agent exits, the bridge, the app
+and the copy go.
+
+For omp, install the plugin first (see [Install](#install)): it supplies the MCP server and skill,
+running your build through `NIPTUCK_BIN`, and `make demo` loads the omp extension from this
+checkout.
+
 ### Testing the Codex plugin locally
 
 From the repository root, with the port free:

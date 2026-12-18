@@ -8,7 +8,8 @@ tweak through the shared MCP server. See [the design](docs/design.md) and [gloss
 Never run `make install` from a task or test. It stops the developer's live bridge. Never test
 against that bridge or its sessions. For local plugin tests, run `make build` and set
 `NIPTUCK_BIN` to the absolute path of `dist/niptuck`, `NIPTUCK_PORT` to a free port other than
-47391 and `NIPTUCK_STATE_DIR` to a fresh temporary directory.
+47391 and `NIPTUCK_STATE_DIR` to a fresh temporary directory. `make demo` does all of this for an
+interactive agent on a fixture app.
 See [local setup](README.md#an-isolated-development-bridge).
 
 ## Before pushing
