@@ -1,6 +1,6 @@
 # Agents use Niptuck through an MCP server, woken by MCP Events or a watcher
 
-See the [addendum](#addendum) for Claude Code's Events beta and experimental Codex CLI support.
+See the [addendum](#addendum) for Claude Code's Events beta, experimental Codex CLI support and omp.
 
 Niptuck works with any agent and any model, not only Claude Code. Every agent drives it through one MCP server, `niptuck mcp`, whose tools (claim, claims, work, plan, ask, done, decline, queue, undo, undone, release) replace the CLI commands and whose instructions are the one copy of how to handle a tweak. Only the wake-up differs by agent: where the agent supports MCP Events (OpenCode today), the server's `tweaks` event wakes the session; where it doesn't (Claude Code today), the session runs `niptuck watch` as before. The session is identified by a token the bridge mints at its first claim, not by the agent's own session ID: MCP calls don't carry an agent's session ID (only OpenCode sends one), and the token works the same in every agent. Each agent's edit hook links the agent's own session ID to that token after the claim tool runs, so undo capture still records exactly the agent's edits (see ADR 0001).
 
@@ -49,3 +49,8 @@ Codex can wake an idle session. Its `wait` tool reads the same inbox. Codex hand
 and calls `wait` again with the last cursor, even after an empty batch. Listening keeps the
 turn open until interrupted, an error occurs or the last claim ends. See
 [Codex CLI: listening during a turn](../design.md#codex-cli-listening-during-a-turn).
+
+omp installs the Claude Code plugin from its marketplace but doesn't run Claude Code's hooks.
+The plugin folder also ships an omp extension that runs them. omp has no Events, so an omp
+session runs `niptuck watch` itself, as decided above. See
+[ADR 0005](0005-omp-through-an-extension-in-the-claude-code-plugin.md).
