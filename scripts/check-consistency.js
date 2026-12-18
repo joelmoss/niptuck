@@ -35,6 +35,12 @@ for (const [name, v] of shown) {
   if (v !== plugin) problems.push(`site/${name}: shows version ${JSON.stringify(v)}, want ${plugin}`);
 }
 
+// omp reads the extension's package.json; the release stamps the version in
+// plugin.json, which omp also reads, so this file carries none.
+if ("version" in JSON.parse(read("plugins/niptuck/package.json"))) {
+  problems.push("plugins/niptuck/package.json: set the version only in .claude-plugin/plugin.json");
+}
+
 const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));
 if (marketplace.plugins.some((p) => "version" in p)) {
   problems.push(".claude-plugin/marketplace.json: set the version only in plugin.json");

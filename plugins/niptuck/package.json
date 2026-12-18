@@ -1,0 +1,9 @@
+{
+  "name": "niptuck",
+  "private": true,
+  "description": "Niptuck's omp extension: Claude Code and Codex ignore this file. It has no version, so releases stamp nothing here.",
+  "type": "module",
+  "omp": {
+    "extensions": ["./omp.js"]
+  }
+}

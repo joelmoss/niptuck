@@ -245,6 +245,20 @@ Niptuck ships one plugin per agent from this repo. The binary carries the extens
 
 - **Codex CLI** (experimental): the plugin in `plugins/niptuck` provides `$niptuck:niptuck` and
   [listens during a turn](#codex-cli-listening-during-a-turn).
+- **omp**: installs the Claude Code plugin from the same marketplace
+  (`omp plugin marketplace add joelmoss/niptuck`, then `omp plugin install niptuck@niptuck`) and
+  loads its skill and MCP server, but not its command hooks. So the plugin also ships an omp
+  extension, `plugins/niptuck/omp.js`, declared in the plugin's `package.json` under
+  `omp.extensions` ([ADR 0005](adr/0005-omp-through-an-extension-in-the-claude-code-plugin.md)).
+  It runs the same `niptuck hook` commands through the plugin's launcher, with Claude Code's
+  hook input: `pre-edit` before `edit` and `write` (and `apply_patch`), once per file the call names
+  in any edit mode; `claimed` after `mcp__niptuck_niptuck_claim` succeeds; and `session-end` when
+  the main session closes, on `/clear`, and when `/new` or `/resume` leaves it. A task subagent's
+  edits and claims count as its main session's: its session header names its parent's session file,
+  which the extension follows to the main session's ID. A fork (`/fork`, `/btw`, a `/tan` clone)
+  has its own session ID, so it neither records edits for nor releases the original's claims.
+  `session.compacting` keeps the session's token and claims in the compaction summary. A hook that
+  fails or hangs never blocks an edit: the extension stops waiting after 6 seconds.
 
 `/niptuck` takes the same arguments in Claude Code and OpenCode (see
 [The /niptuck skill](#the-niptuck-skill)).
@@ -789,7 +803,8 @@ watcher counts as checking in, a lapse in practice means the watcher has been go
   `/clear` starts a new conversation, so claims are released, not re-keyed; run `/niptuck <URL>`
   again afterwards). OpenCode sessions never exit, so the OpenCode plugin runs it when a session is
   archived or deleted; a session left open keeps its pages until they are released or claimed from
-  another session. In Codex CLI the trusted session-end hook releases claims on exit.
+  another session. In Codex CLI the trusted session-end hook releases claims on exit. In omp the
+  extension runs it on exit, `/clear` (though omp keeps the session ID), `/new` and `/resume`.
 - Every claim a conversation makes belongs to one session: the claim tool returns the token on the
   first claim, and a later claim passes it back as `session` (say `/blog/*` after `/admin/*`).
 - As a backstop for crashes and missed hooks, a claim lapses after 10 minutes with no check-in from

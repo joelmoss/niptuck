@@ -10,4 +10,6 @@ skill and hooks that link a session to its claim and record changes for Undo.
 OpenCode has [its own plugin](https://github.com/joelmoss/niptuck/tree/main/plugins/opencode).
 
 In Claude Code, run `/plugin marketplace add joelmoss/niptuck`, then `/plugin install niptuck@niptuck`.
+In omp, run `omp plugin marketplace add joelmoss/niptuck`, then `omp plugin install niptuck@niptuck`:
+its extension (`omp.js`) runs the same hooks.
 For Codex CLI, see the [installation and hook setup](https://github.com/joelmoss/niptuck#install).

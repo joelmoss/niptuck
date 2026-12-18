@@ -36,6 +36,8 @@ function copyOfRepo() {
     "scripts/check-consistency.js",
     "docs/design.md",
     "plugins/niptuck/skills/niptuck/SKILL.md",
+    // omp's extension manifest, which must carry no version (ADR 0005).
+    "plugins/niptuck/package.json",
   ]) {
     cpSync(join(repo, file), join(root, file));
   }

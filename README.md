@@ -53,6 +53,17 @@ Chrome extension  ──HTTP (127.0.0.1)──>  niptuck bridge (Go, SQLite)  <�
    `/niptuck` below. See [Testing the Codex plugin locally](#testing-the-codex-plugin-locally)
    to run a development build.
 
+   **omp**: install the Claude Code plugin from the same marketplace:
+
+   ```sh
+   omp plugin marketplace add joelmoss/niptuck
+   omp plugin install niptuck@niptuck
+   ```
+
+   Start a new omp session in your app. The plugin's omp extension records edits for Undo,
+   including a task subagent's, and releases claims when the session ends, on `/clear` and on
+   `/new`.
+
    Each plugin's launcher downloads the `niptuck` binary for your platform on first run (macOS
    arm64 and Intel, Linux x64 and arm64; Windows x64 is untested) and checks its SHA-256.
 
@@ -117,7 +128,7 @@ are the same everywhere ([ADR 0004](docs/adr/0004-agents-use-niptuck-through-mcp
 
 In Claude Code, `/plugin uninstall niptuck@niptuck` (and `/plugin marketplace remove niptuck`); in
 OpenCode, remove the plugin entry from `opencode.json`. In Codex, run
-`codex plugin remove niptuck@niptuck`. Then remove the extension in
+`codex plugin remove niptuck@niptuck`. In omp, run `omp plugin uninstall niptuck@niptuck`. Then remove the extension in
 `chrome://extensions`, and delete `~/.local/state/niptuck/`.
 
 ## Working on Niptuck
