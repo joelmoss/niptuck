@@ -1,6 +1,12 @@
 package cli
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+	"regexp"
+	"runtime"
+	"strings"
+)
 
 // An agentKind is an agent Niptuck knows how to talk to (ADR 0004): its name
 // as the bridge records a session's agent, how its sessions listen for
@@ -64,7 +70,7 @@ var agentKinds = map[string]agentKind{
 			if events {
 				return subscribe(token)
 			}
-			return fmt.Sprintf("Listen for tweaks: run `niptuck watch --session %s --agent other` in the background. Each line it prints is an event.\n", token)
+			return fmt.Sprintf("Listen for tweaks: run `%s watch --session %s --agent other` in the background. Each line it prints is an event.\n", thisBinary(), token)
 		},
 		stop:       eventsOrWatcher,
 		updateStep: "update Niptuck's MCP server",
@@ -78,6 +84,28 @@ func agentNamed(name string) agentKind {
 	}
 	return agentKinds["other"]
 }
+
+// thisBinary is this binary's full path, quoted for a shell when it needs
+// it. An agent Niptuck doesn't know (omp, say) may not have the plugin's bin
+// folder on PATH, so `niptuck` alone wouldn't run. Claude Code does, and its
+// allow rule matches `niptuck watch`, so it keeps the bare name.
+func thisBinary() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "niptuck"
+	}
+	switch {
+	case plainPath.MatchString(exe):
+		return exe
+	case runtime.GOOS == "windows":
+		return `"` + exe + `"`
+	default:
+		return "'" + strings.ReplaceAll(exe, "'", `'\''`) + "'"
+	}
+}
+
+// plainPath matches a path a shell takes as one word, unquoted.
+var plainPath = regexp.MustCompile(`^[A-Za-z0-9_./:\\-]+$`)
 
 // subscribe is how an agent with MCP Events listens.
 func subscribe(token string) string {

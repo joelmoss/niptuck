@@ -879,7 +879,9 @@ func TestCodexWaitDeliversTweaksAndStopsAfterRelease(t *testing.T) {
 }
 
 // An agent Niptuck doesn't know is told to run niptuck watch with --agent
-// other, so a newer bridge's line names no Claude Code step.
+// other, so a newer bridge's line names no Claude Code step. It names the
+// binary by its full path: such an agent (omp, say) needn't have the plugin's
+// bin folder on PATH.
 func TestMCPAnUnknownAgentsWatcherNamesItsAgent(t *testing.T) {
 	t.Parallel()
 	s := newSandbox(t)
@@ -887,7 +889,7 @@ func TestMCPAnUnknownAgentsWatcherNamesItsAgent(t *testing.T) {
 	a.initialize("some-agent")
 	r := a.call("claim", map[string]any{"url": "https://ernie.localhost/*"})
 	tok := token(t, r)
-	if want := fmt.Sprintf("`niptuck watch --session %s --agent other`", tok); !strings.Contains(r.text(), want) {
+	if want := fmt.Sprintf("`%s watch --session %s --agent other`", s.exe(), tok); !strings.Contains(r.text(), want) {
 		t.Fatalf("claim text %q doesn't say %q", r.text(), want)
 	}
 	s.stopBridge()
