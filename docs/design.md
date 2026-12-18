@@ -252,7 +252,9 @@ Niptuck ships one plugin per agent from this repo. The binary carries the extens
   `omp.extensions` ([ADR 0005](adr/0005-omp-through-an-extension-in-the-claude-code-plugin.md)).
   It runs the same `niptuck hook` commands through the plugin's launcher, with Claude Code's
   hook input: `pre-edit` before `edit` and `write` (and `apply_patch`), once per file the call names
-  in any edit mode; `claimed` after `mcp__niptuck_niptuck_claim` succeeds; and `session-end` when
+  in any edit mode; `claimed` after `mcp__niptuck_niptuck_claim` succeeds, whether called directly
+  or run as a command in omp's bash tool (its result lists each such run in
+  `details.toolCommands`); and `session-end` when
   the main session closes, on `/clear`, and when `/new` or `/resume` leaves it. A task subagent's
   edits and claims count as its main session's: its session header names its parent's session file,
   which the extension follows to the main session's ID. A fork (`/fork`, `/btw`, a `/tan` clone)
