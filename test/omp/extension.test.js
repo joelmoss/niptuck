@@ -13,15 +13,22 @@ import { pathToFileURL } from "node:url";
 
 const pluginDir = resolve(import.meta.dirname, "../../plugins/niptuck");
 
-// recorder makes NIPTUCK_BIN a script that writes "<args>\n<stdin>" to a
-// file of its own in a fresh folder, and returns a function listing them,
-// sorted so runs started together compare in a fixed order.
-function recorder() {
+// bin makes NIPTUCK_BIN a script with this body, in a fresh folder, and
+// returns the folder.
+function bin(body) {
   const dir = mkdtempSync(join(tmpdir(), "niptuck-omp-"));
-  const script = join(dir, "record.sh");
-  writeFileSync(script, `#!/bin/sh\n{ printf '%s\\n' "$*"; cat; } > "${dir}/run-$$"\n`);
+  const script = join(dir, "niptuck.sh");
+  writeFileSync(script, `#!/bin/sh\n${body(dir)}\n`);
   chmodSync(script, 0o755);
   process.env.NIPTUCK_BIN = script;
+  return dir;
+}
+
+// recorder makes NIPTUCK_BIN a script that writes "<args>\n<stdin>" to a
+// file of its own, and returns a function listing them, sorted so runs
+// started together compare in a fixed order.
+function recorder() {
+  const dir = bin((dir) => `{ printf '%s\\n' "$*"; cat; } > "${dir}/run-$$"`);
   return () =>
     readdirSync(dir)
       .filter((f) => f.startsWith("run-"))
@@ -82,6 +89,11 @@ test("it runs hook pre-edit once per file an edit names, in every edit mode", as
       "edit",
       { input: "# src/a.py\n- In `f()`, add:\n```\n# a comment, not a file\n```\n# src/b.py\n- Rename x.\n" },
       ["src/a.py", "src/b.py"],
+    ],
+    "magic, describing a sloppy edit": [
+      "edit",
+      { input: "# docs/edits.md\n- Add this example:\n```text\n@@:open src/example.js\n@@:find\na\n```\n" },
+      ["docs/edits.md"],
     ],
     "write, a copied hashline header": ["write", { path: "[src/a.css#1A2B]", content: "a" }, ["src/a.css"]],
     "write, an internal URL": ["write", { path: "local://notes.md", content: "a" }, []],
@@ -163,10 +175,27 @@ test("compaction keeps the session token and the claims it still holds", async (
   assert.match(kept, /https:\/\/b\.localhost\/\*/);
   assert.match(kept, /https:\/\/c\.localhost\/\*/);
   assert.doesNotMatch(kept, /a\.localhost/);
-  await release("released https://b.localhost/*\nreleased https://c.localhost/*\n");
+  const lost = [{ type: "text", text: "brief" }, { type: "text", text: "claim lost: https://b.localhost/* is now claimed by the session in /dev/bert: leave its tweaks to that session, or …" }];
+  await emit("tool_result", { toolName: "mcp__niptuck_niptuck_work", toolCallId: "c3", input: {}, content: lost, isError: false }, session());
+  kept = await compact();
+  assert.doesNotMatch(kept, /b\.localhost/, "another session took it");
+  assert.match(kept, /https:\/\/c\.localhost\/\*/);
+  await release("released https://c.localhost/*\n");
   kept = await compact();
   assert.match(kept, /nt_abc/, "a later claim takes the same token");
   assert.doesNotMatch(kept, /localhost/);
+});
+
+test("a branch or fork, with a session ID of its own, keeps no token through compaction", async () => {
+  recorder();
+  const emit = await load();
+  let id = "0001-main";
+  const ctx = session();
+  ctx.sessionManager.getSessionId = () => id;
+  await emit("tool_result", { toolName: "mcp__niptuck_niptuck_claim", toolCallId: "c1", input: {}, content: claimResult("https://a.localhost/*"), isError: false }, ctx);
+  id = "0009-branch";
+  await emit("session_branch", { reason: "btw" }, ctx);
+  assert.equal(await emit("session.compacting", { sessionId: id, messages: [] }, ctx), undefined);
 });
 
 const ended = (id) => ({ args: "hook session-end", input: { session_id: id, cwd: "/dev/ernie" } });
@@ -204,19 +233,10 @@ test("/new and /resume end the session they leave; /fork doesn't", async () => {
   }
 });
 
-// failing makes NIPTUCK_BIN a script with this body.
-function failing(body) {
-  const dir = mkdtempSync(join(tmpdir(), "niptuck-omp-fail-"));
-  const script = join(dir, "fail.sh");
-  writeFileSync(script, `#!/bin/sh\n${body}\n`);
-  chmodSync(script, 0o755);
-  process.env.NIPTUCK_BIN = script;
-}
-
 test("a hook that fails, or an extension context that throws, never blocks the edit", async () => {
   const emit = await load();
   const call = { toolName: "edit", toolCallId: "c1", input: { path: "a.css", old_string: "a", new_string: "b" } };
-  failing("echo oops; echo worse >&2; exit 2");
+  bin(() => "echo oops; echo worse >&2; exit 2");
   assert.equal(await emit("tool_call", call, session()), undefined);
   process.env.NIPTUCK_BIN = "/no/such/niptuck";
   assert.equal(await emit("tool_call", call, session()), undefined);
@@ -228,7 +248,7 @@ test("a hook that fails, or an extension context that throws, never blocks the e
 });
 
 test("a hook that hangs stops holding up the edit after a few seconds", async () => {
-  failing("exec sleep 30");
+  bin(() => "exec sleep 30");
   const emit = await load();
   const started = Date.now();
   assert.equal(await emit("tool_call", { toolName: "write", toolCallId: "c1", input: { path: "a.css" } }, session()), undefined);

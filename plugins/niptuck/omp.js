@@ -8,6 +8,8 @@
 // - session-end when the main session closes, is cleared (/clear), or is left
 //   for another (/new, /resume).
 //
+// It also keeps the session's token and claims in omp's compaction summary.
+//
 // A hook prints nothing and never blocks an edit for long: the binary gives up
 // within its own deadline, and the extension stops waiting after 6 seconds.
 // omp blocks a tool call whose tool_call handler throws, so no handler here
@@ -58,17 +60,7 @@ function hook(name, input) {
   });
 }
 
-// The file paths each edit payload names (see omp's edit tool). Sloppy mode
-// (the default) opens each file with `@@:open path`; hashline mode heads each
-// file's section with `[path#TAG]` and may move it with `MV dest`; apply_patch,
-// and sloppy mode's patch recovery, use `*** <op> File: path` and `*** Move to:`;
-// magic mode heads each file with `# path`, outside code fences; replace and
-// patch modes, and write, take a path field.
-const sloppyFile = /^@@:open (.+)$/gm;
-const patchFile = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
-const hashlineFile = /^\[(.+)#[0-9A-Fa-f]{4}\]$/;
-const hashlineMove = /^MV\s+(.+)$/;
-const magicFile = /^# (.+)$/;
+const hashlineHeader = /^\[(.+)#[0-9A-Fa-f]{4}\]$/;
 const fence = /^\s*(```|~~~)/;
 
 // unquote reads a path the model JSON-quoted (spaces at either end), or
@@ -85,23 +77,39 @@ function unquote(path) {
   return path.startsWith("'") && path.endsWith("'") ? path.slice(1, -1) : path;
 }
 
+// The formats of an edit payload (see omp's edit tool), by the line that
+// names a file in each. Sloppy mode (the default) opens each file with
+// `@@:open path`; apply_patch, and sloppy mode's patch recovery, use
+// `*** <op> File: path` and `*** Move to: path`; hashline mode heads each
+// file's section with `[path#TAG]` and may move it with `MV dest`; magic mode
+// heads each file with `# path`, outside code fences.
+const formats = [
+  { file: /^@@:open (.+)$/, path: unquote },
+  { file: /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/, path: (p) => p.trim() },
+  { file: hashlineHeader, move: /^MV\s+(.+)$/, path: unquote },
+  { file: /^# (.+)$/, fenced: true, path: (p) => p.trim() },
+];
+
+// payloadPaths is every file an edit payload names. The first line naming a
+// file decides the payload's format, so a body (a magic edit's example of a
+// sloppy one) never counts as another format.
 function payloadPaths(text) {
-  const sloppy = [...text.matchAll(sloppyFile)].map((m) => unquote(m[1]));
-  if (sloppy.length) return sloppy;
-  const patch = [...text.matchAll(patchFile)].map((m) => m[1].trim());
-  if (patch.length) return patch;
-  const lines = text.split(/\r?\n/);
-  const hashline = lines.flatMap((line) => {
-    const m = hashlineFile.exec(line.trim()) ?? hashlineMove.exec(line);
-    return m ? [unquote(m[1])] : [];
-  });
-  if (hashline.length) return hashline;
+  let format;
   let fenced = false;
-  return lines.flatMap((line) => {
-    if (fence.test(line)) fenced = !fenced;
-    const m = !fenced && magicFile.exec(line);
-    return m ? [m[1].trim()] : [];
-  });
+  const paths = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (format?.fenced && fence.test(line)) fenced = !fenced;
+    if (fenced) continue;
+    for (const f of format ? [format] : formats) {
+      const m = f.file.exec(line) ?? (format && f.move?.exec(line));
+      if (m) {
+        format = f;
+        paths.push(f.path(m[1]));
+        break;
+      }
+    }
+  }
+  return paths;
 }
 
 // editedPaths is every file a call to an edit tool names, each once: plain
@@ -116,7 +124,7 @@ function editedPaths(tool, input) {
     }
     if (typeof input.input === "string") paths.push(...payloadPaths(input.input));
   }
-  const plain = paths.map((p) => hashlineFile.exec(p)?.[1] ?? p).filter((p) => p && !/^[a-z][a-z0-9+.-]*:\/\//i.test(p));
+  const plain = paths.map((p) => hashlineHeader.exec(p)?.[1] ?? p).filter((p) => p && !/^[a-z][a-z0-9+.-]*:\/\//i.test(p));
   return [...new Set(plain)];
 }
 
@@ -169,14 +177,16 @@ const releaseTool = "mcp__niptuck_niptuck_release";
 const tokenLine = /^Session token: (nt_[a-z0-9]+)$/m;
 const claimedLine = /^claimed (.+)$/m;
 const releasedLine = /^released (.+)$/gm;
+const lostLine = /^claim lost: (\S+) is now claimed by /gm;
 
 const textOf = (content) => (Array.isArray(content) ? content.map((c) => (c?.type === "text" ? c.text : "")).join("\n") : "");
 
 export default function niptuck(pi) {
-  // This session's token and the claims it made, from the claim and release
-  // tools' results, for its compaction summary.
-  let token;
-  const claims = new Set();
+  // The token this session's claims returned and the claims it still holds,
+  // from Niptuck's tool results, for its compaction summary. They belong to
+  // the session ID they were learned in: a fork or branch moves on to an ID
+  // of its own, and holds neither.
+  let held;
 
   pi.on("tool_call", async (event, ctx) => {
     try {
@@ -190,16 +200,24 @@ export default function niptuck(pi) {
   });
 
   pi.on("tool_result", async (event, ctx) => {
+    if (!event.toolName.startsWith("mcp__niptuck_niptuck_")) return;
+    const text = textOf(event.content);
+    const session = ctx.sessionManager.getSessionId();
+    const mine = held?.session === session ? held.claims : new Set();
+    // Any tool's result, or its warnings, can say another session took a lapsed claim.
+    for (const m of text.matchAll(lostLine)) mine.delete(m[1]);
     if (event.isError) return;
     if (event.toolName === releaseTool) {
-      for (const m of textOf(event.content).matchAll(releasedLine)) claims.delete(m[1]);
+      for (const m of text.matchAll(releasedLine)) mine.delete(m[1]);
       return;
     }
     if (event.toolName !== claimTool) return;
-    const text = textOf(event.content);
-    token = tokenLine.exec(text)?.[1] ?? token;
-    const pattern = claimedLine.exec(text)?.[1];
-    if (pattern) claims.add(pattern);
+    const token = tokenLine.exec(text)?.[1];
+    if (token) {
+      if (held?.session !== session || held.token !== token) held = { session, token, claims: new Set() };
+      const pattern = claimedLine.exec(text)?.[1];
+      if (pattern) held.claims.add(pattern);
+    }
     await hook("claimed", { session_id: await sessionOf(ctx), cwd: ctx.cwd, tool_input: event.input, tool_response: event.content });
   });
 
@@ -208,15 +226,14 @@ export default function niptuck(pi) {
   // ending (omp disposes of each) ends nothing.
   async function end(ctx, session_id) {
     if (ctx.agent?.kind !== "main") return;
-    token = undefined;
-    claims.clear();
+    held = undefined;
     await hook("session-end", { session_id, cwd: ctx.cwd });
   }
 
   pi.on("session_shutdown", (_event, ctx) => end(ctx, ctx.sessionManager.getSessionId()));
   pi.on("session_clear", (_event, ctx) => end(ctx, ctx.sessionManager.getSessionId()));
 
-  // /new and /resume leave the session; a fork (/fork, /btw) moves on to a new
+  // /new and /resume leave the session; a fork (/fork) moves on to a new
   // session ID and leaves the original's claims alone.
   let leaving;
   pi.on("session_before_switch", (_event, ctx) => {
@@ -225,19 +242,16 @@ export default function niptuck(pi) {
   pi.on("session_switch", async (event, ctx) => {
     const left = leaving;
     leaving = undefined;
-    if (event.reason === "fork") {
-      token = undefined;
-      claims.clear();
-    } else if (left && left !== ctx.sessionManager.getSessionId()) {
+    if ((event.reason === "new" || event.reason === "resume") && left && left !== ctx.sessionManager.getSessionId()) {
       await end(ctx, left);
     }
   });
 
   // Compaction would drop the token from the conversation, and every Niptuck
   // tool takes it.
-  pi.on("session.compacting", () => {
-    if (!token) return;
-    const held = claims.size ? `Its claims: ${[...claims].join(", ")}.` : "It holds no claims now.";
-    return { context: [`Niptuck: this conversation's session token is ${token}; pass it as \`session\` to every Niptuck tool. ${held}`] };
+  pi.on("session.compacting", (_event, ctx) => {
+    if (held?.session !== ctx.sessionManager.getSessionId()) return;
+    const claims = held.claims.size ? `Its claims: ${[...held.claims].join(", ")}.` : "It holds no claims now.";
+    return { context: [`Niptuck: this conversation's session token is ${held.token}; pass it as \`session\` to every Niptuck tool. ${claims}`] };
   });
 }
