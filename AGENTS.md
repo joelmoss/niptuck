@@ -26,5 +26,8 @@ See [local setup](README.md#an-isolated-development-bridge).
 
 - [Bridge contract](schema/README.md). For timing tests use `bridge.Options.Clock` in Go or
   `sandbox.extra` in CLI tests (test settings in `internal/cli/bridge.go`).
-- [GitHub issues](docs/agents/issue-tracker.md) and [triage labels](docs/agents/triage-labels.md).
+- Codaset is the only tracker: cards such as `NIPT-12`, through the `codaset` CLI. Before you read,
+  create, claim or close one, or name one in a commit or pull request, read
+  [the tracker commands](docs/agents/issue-tracker.md). Statuses and types stand in for
+  [triage labels](docs/agents/triage-labels.md).
 - [Domain terminology and decisions](docs/agents/domain.md).
