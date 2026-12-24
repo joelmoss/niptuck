@@ -28,6 +28,7 @@ See [local setup](README.md#an-isolated-development-bridge).
   `sandbox.extra` in CLI tests (test settings in `internal/cli/bridge.go`).
 - Codaset is the only tracker: cards such as `NIPT-12`, through the `codaset` CLI. Before you read,
   create, claim or close one, or name one in a commit or pull request, read
-  [the tracker commands](docs/agents/issue-tracker.md). Statuses and types stand in for
+  [the tracker commands](docs/agents/issue-tracker.md). Merging a pull request doesn't close its
+  card: close each one it names. Statuses and types stand in for
   [triage labels](docs/agents/triage-labels.md).
 - [Domain terminology and decisions](docs/agents/domain.md).
